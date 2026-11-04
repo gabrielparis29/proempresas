@@ -7,7 +7,7 @@
 !.env.example
 
 # Real seed data with personal information
-relational-database/modules/identity-access/seed-data/users.csv
+relational_database/modules/identity_access/seed_data/users.csv
 
 # Python (backend and worker)
 __pycache__/
