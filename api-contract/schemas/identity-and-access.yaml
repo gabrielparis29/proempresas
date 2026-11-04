@@ -1,0 +1,146 @@
+# ProEmpresas API · data shapes: identity-and-access
+# Users, tiers and the PIN. Written in step 3. Other files point to these
+# through ../openapi.yaml#/components/schemas/<Name>.
+
+UserStatus:
+  type: integer
+  description: >-
+    Catalog user-statuses: 0 PENDING, 1 ACTIVATED, 2 DEACTIVATED. A user
+    starts PENDING, becomes ACTIVATED when they set their PIN, and can be
+    DEACTIVATED by an administrator.
+  enum:
+    - 0
+    - 1
+    - 2
+  x-enum-varnames:
+    - PENDING
+    - ACTIVATED
+    - DEACTIVATED
+Tier:
+  type: object
+  description: A tier with the text the screens show (for example Ejecutivo).
+  required:
+    - tier_code
+    - description
+  properties:
+    tier_code:
+      $ref: ../openapi.yaml#/components/schemas/TierCode
+    description:
+      type: string
+      examples:
+        - Ejecutivo
+UserRef:
+  type: object
+  description: >-
+    A user as other records mention them, for example the responsible user of
+    an instance or the approver of a document.
+  required:
+    - user_id
+    - name
+  properties:
+    user_id:
+      type: string
+    name:
+      type: string
+Pin:
+  type: string
+  pattern: '^[0-9]{4}$'
+  writeOnly: true
+  description: A 4-digit PIN. Only ever sent, never returned.
+  examples:
+    - '4821'
+User:
+  type: object
+  description: A user of the system, as administrators see it.
+  required:
+    - user_id
+    - name
+    - user_document_type
+    - document_number
+    - tier
+    - user_status_id
+    - email
+    - contact_number
+  properties:
+    user_id:
+      type: string
+    name:
+      type: string
+    user_document_type:
+      $ref: ../openapi.yaml#/components/schemas/UserDocumentType
+    document_number:
+      $ref: ../openapi.yaml#/components/schemas/DocumentNumber
+    tier:
+      $ref: ../openapi.yaml#/components/schemas/Tier
+    user_status_id:
+      $ref: ../openapi.yaml#/components/schemas/UserStatus
+    email:
+      type: string
+      format: email
+    contact_number:
+      type: string
+  examples:
+    - user_id: u_8f2k1m
+      name: Aldemar Rojas
+      user_document_type: 1
+      document_number: '80123456'
+      tier:
+        tier_code: 1
+        description: Ejecutivo
+      user_status_id: 1
+      email: aldemar.rojas@example.com
+      contact_number: '3001234567'
+SignInOption:
+  type: object
+  description: >-
+    One row of the Iniciar sesión list. Public, so it shows only the name and
+    the tier.
+  required:
+    - user_id
+    - name
+    - tier
+  properties:
+    user_id:
+      type: string
+    name:
+      type: string
+    tier:
+      $ref: ../openapi.yaml#/components/schemas/Tier
+SessionUser:
+  type: object
+  description: Who is signed in, as GET /auth/me and POST /auth/login return it.
+  required:
+    - user_id
+    - name
+    - tier
+    - user_status_id
+  properties:
+    user_id:
+      type: string
+    name:
+      type: string
+    tier:
+      $ref: ../openapi.yaml#/components/schemas/Tier
+    user_status_id:
+      $ref: ../openapi.yaml#/components/schemas/UserStatus
+Session:
+  type: object
+  description: >-
+    What a successful sign-in or refresh returns. The refresh token is not
+    here: it travels only in the httpOnly cookie.
+  required:
+    - access_token
+    - expires_in
+    - user
+  properties:
+    access_token:
+      type: string
+      description: 'The JWT to send as Authorization: Bearer <access_token>.'
+    expires_in:
+      type: integer
+      minimum: 1
+      description: Seconds until the access token expires (900 is 15 minutes).
+      examples:
+        - 900
+    user:
+      $ref: ../openapi.yaml#/components/schemas/SessionUser

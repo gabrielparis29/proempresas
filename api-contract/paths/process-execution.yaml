@@ -1,0 +1,516 @@
+# ProEmpresas API · module: process-execution
+# 6 live route(s).
+# Step 1 generated this file from ARQUITECTURA, step 2 added the shared
+# parameters and step 4 the operationId, summary, request, responses and
+# examples. From now on it is edited by hand. The description holds the
+# Contract cell verbatim; the parameters and responses are the exact rules.
+
+/process-instances:
+  post:
+    operationId: startProcessInstance
+    summary: Start a visit from Primer contacto (Guardar)
+    tags:
+      - process-execution
+    description: >-
+      Primer contacto, then Guardar. For Process 1 the viewport must be phone, otherwise
+      403 viewport_rule. See the request below.
+    x-who: Tier 1
+    x-access:
+      tier: 1
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - process_id
+              - client
+              - upload_ids
+            properties:
+              process_id:
+                type: string
+              client:
+                type: object
+                description: The three fields of Primer contacto.
+                required:
+                  - client_name
+                  - user_document_type
+                  - client_document_number
+                properties:
+                  client_name:
+                    type: string
+                    minLength: 1
+                  user_document_type:
+                    $ref: ../openapi.yaml#/components/schemas/UserDocumentType
+                  client_document_number:
+                    $ref: ../openapi.yaml#/components/schemas/DocumentNumber
+              upload_ids:
+                type: array
+                description: >-
+                  The photos staged with POST /uploads (Foto rápida). They become
+                  files of type 1, Negocio e Inventario.
+                uniqueItems: true
+                items:
+                  type: string
+          example:
+            process_id: p_1
+            client:
+              client_name: Segismundo López Urrutia
+              user_document_type: 1
+              client_document_number: '1000000001'
+            upload_ids:
+              - up_7c2d
+              - up_9a1e
+    responses:
+      '201':
+        description: >-
+          Started. One transaction created the client, its data, the loan
+          (PENDING), the instance (IN_PROGRESS, step 0), its working data and
+          its first assignment.
+        headers:
+          Location:
+            $ref: ../openapi.yaml#/components/headers/Location
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProcessInstance
+                - type: object
+                  required:
+                    - completion
+                  properties:
+                    completion:
+                      $ref: ../openapi.yaml#/components/schemas/Completion
+            example:
+              process_instance_id: pi_5t9w4r
+              process:
+                process_id: p_1
+                name: LEVANTAMIENTO
+              client:
+                client_id: c_3n7q2p
+                client_name: Segismundo López Urrutia
+                user_document_type: 1
+                client_document_number: '1000000001'
+              loan_id: l_9k2m4x
+              initiating_user:
+                user_id: u_8f2k1m
+                name: Aldemar Rojas
+              current_responsible_user:
+                user_id: u_8f2k1m
+                name: Aldemar Rojas
+              current_step: 0
+              process_instance_status_id: 0
+              started_at: '2026-10-20T14:32:00Z'
+              completed_at: null
+              completion_percent: 9
+              completion:
+                percent: 9
+                tabs:
+                  client: false
+                  loan: false
+                  financial: false
+                sections:
+                  basic_data: false
+                  qualitative_report: false
+                  activity_photos: true
+                  loan_conditions: false
+                  personal_guarantees: false
+                  risk_bureau_queries: false
+                  financial_information: false
+                  co_debtors: false
+                  family_references: false
+                  sector_references: false
+                  commercial_references: false
+                  property_guarantee: false
+                  vehicular_guarantee: false
+                  extra_guarantee: false
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTierOrViewport
+      '409':
+        description: >-
+          client_exists (checked first: a repeated Guardar gets it with the open
+          process_instance_id, and the app opens that instance), or
+          upload_missing when a listed upload has no bytes in storage, has
+          expired, or is unknown or someone else's.
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemClientExists
+                - $ref: ../openapi.yaml#/components/schemas/ProblemUploadMissing
+            examples:
+              client_exists:
+                $ref: ../openapi.yaml#/components/examples/ClientExists
+              upload_missing:
+                $ref: ../openapi.yaml#/components/examples/UploadMissing
+      '422':
+        description: validation_error, or upload_invalid for a staged photo.
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemValidationError
+                - $ref: ../openapi.yaml#/components/schemas/ProblemUploadInvalid
+            examples:
+              validation_error:
+                $ref: ../openapi.yaml#/components/examples/ValidationError
+              upload_invalid:
+                $ref: ../openapi.yaml#/components/examples/UploadInvalid
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  get:
+    operationId: listProcessInstances
+    summary: List my open visits (PENDIENTES)
+    tags:
+      - process-execution
+    description: >-
+      PENDIENTES. ?status=0&q=&limit=&cursor= (0 is IN_PROGRESS). Returns the instances where
+      the caller is the current responsible user, each with client name and document,
+      process_name, completion_percent and resumable for the caller's viewport.
+    x-who: Authenticated
+    parameters:
+      - name: status
+        in: query
+        description: Catalog process-instance-statuses. PENDIENTES uses 0 (IN_PROGRESS).
+        schema:
+          $ref: ../openapi.yaml#/components/schemas/ProcessInstanceStatus
+          default: 0
+      - name: q
+        in: query
+        description: Matches the client's name or document number.
+        schema:
+          type: string
+      - $ref: ../openapi.yaml#/components/parameters/limit
+      - $ref: ../openapi.yaml#/components/parameters/cursor
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: One page of cards, newest first.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../openapi.yaml#/components/schemas/Page
+                - properties:
+                    items:
+                      items:
+                        $ref: ../openapi.yaml#/components/schemas/PendingItem
+            example:
+              items:
+              - process_instance_id: pi_5t9w4r
+                process:
+                  process_id: p_1
+                  name: LEVANTAMIENTO
+                client:
+                  client_id: c_3n7q2p
+                  client_name: Segismundo López Urrutia
+                  user_document_type: 1
+                  client_document_number: '1000000001'
+                completion_percent: 62
+                resumable: true
+                started_at: '2026-10-20T14:32:00Z'
+              - process_instance_id: pi_3q6w1z
+                process:
+                  process_id: p_1
+                  name: LEVANTAMIENTO
+                client:
+                  client_id: c_5d2f8h
+                  client_name: Carlos Andrés Mejía Torres
+                  user_document_type: 1
+                  client_document_number: '79456123'
+                completion_percent: 18
+                resumable: true
+                started_at: '2026-10-18T10:05:00Z'
+              next_cursor: null
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/process-instances/{id}:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: Opaque id of the ProcessInstance.
+      schema:
+        type: string
+  get:
+    operationId: getProcessInstance
+    summary: Get the header of a visit
+    tags:
+      - process-execution
+    description: >-
+      Header: process, client, loan, initiating and responsible users, current_step,
+      status, timestamps and completion.
+    x-who: Involved users
+    x-access:
+      role: involved
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The instance header.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ProcessInstance
+            example:
+              process_instance_id: pi_5t9w4r
+              process:
+                process_id: p_1
+                name: LEVANTAMIENTO
+              client:
+                client_id: c_3n7q2p
+                client_name: Segismundo López Urrutia
+                user_document_type: 1
+                client_document_number: '1000000001'
+              loan_id: l_9k2m4x
+              initiating_user:
+                user_id: u_8f2k1m
+                name: Aldemar Rojas
+              current_responsible_user:
+                user_id: u_8f2k1m
+                name: Aldemar Rojas
+              current_step: 0
+              process_instance_status_id: 0
+              started_at: '2026-10-20T14:32:00Z'
+              completed_at: null
+              completion_percent: 62
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  delete:
+    operationId: deleteProcessInstance
+    summary: Delete a visit
+    tags:
+      - process-execution
+    description: >-
+      Deletes an IN_PROGRESS instance and everything it created: its working
+      data, assignments, supporting files and documents (with their stored
+      files), its loan, and its client when the client has no other loan. A
+      COMPLETED instance cannot be deleted, because its data is consolidated
+      (409 data_locked). For now the responsible user can always delete; later
+      each subprocess will set its own authorization.
+    x-who: Responsible
+    x-access:
+      role: responsible
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '204':
+        description: Deleted, with everything it created.
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../openapi.yaml#/components/responses/DataLocked
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/process-instances/{id}/resume:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: Opaque id of the ProcessInstance.
+      schema:
+        type: string
+  post:
+    operationId: resumeProcessInstance
+    summary: Resume a visit (Reanudar)
+    tags:
+      - process-execution
+    description: >-
+      Reanudar. Returns the current subprocess, its methods, the access state of
+      each screen part and the data version. A POST because resuming on desktop
+      permanently locks the first-contact screen, and a GET must not change state
+      (although there will be processes where this is not the case)
+    x-who: Responsible
+    x-access:
+      role: responsible
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: Where the visit stands and which screen to open.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - process_instance_id
+                - current_step
+                - subprocess
+                - methods
+                - screen_parts
+                - version
+              properties:
+                process_instance_id:
+                  type: string
+                current_step:
+                  type: integer
+                  minimum: 0
+                subprocess:
+                  $ref: ../openapi.yaml#/components/schemas/ProcessStep
+                  description: The current subprocess, with its tier and viewport rule code.
+                methods:
+                  type: array
+                  items:
+                    $ref: ../openapi.yaml#/components/schemas/Method
+                screen_parts:
+                  type: object
+                  description: >-
+                    What each screen part allows right now on the caller's
+                    viewport. Process 1 has first_contact and info_inputs. Under
+                    viewport rule 0 every part is open.
+                  additionalProperties:
+                    $ref: ../openapi.yaml#/components/schemas/ScreenPartAccess
+                version:
+                  $ref: ../openapi.yaml#/components/schemas/DataVersion
+            example:
+              process_instance_id: pi_5t9w4r
+              current_step: 0
+              subprocess:
+                step_position: 0
+                subprocess_id: sp_1
+                name: Levantamiento
+                tier_code: 1
+                viewport_rules:
+                  viewport_rules_id: vr_1
+                  code: 1
+              methods:
+                - method_id: m_1
+                  subprocess_id: sp_1
+                  code: 1
+              screen_parts:
+                first_contact: locked
+                info_inputs: open
+              version: 3f9a1c
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTierRoleOrViewport
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../openapi.yaml#/components/responses/DataLocked
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/process-instances/{id}/advance:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: Opaque id of the ProcessInstance.
+      schema:
+        type: string
+  post:
+    operationId: advanceProcessInstance
+    summary: Move a visit to its next step
+    tags:
+      - process-execution
+    description: >-
+      Validates the current step and adds 1 to current_step. Process 1 has one subprocess,
+      so no screen calls it yet.
+    x-who: Responsible
+    x-access:
+      role: responsible
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The instance header with the new current_step.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ProcessInstance
+            example:
+              process_instance_id: pi_5t9w4r
+              process:
+                process_id: p_1
+                name: LEVANTAMIENTO
+              client:
+                client_id: c_3n7q2p
+                client_name: Segismundo López Urrutia
+                user_document_type: 1
+                client_document_number: '1000000001'
+              loan_id: l_9k2m4x
+              initiating_user:
+                user_id: u_8f2k1m
+                name: Aldemar Rojas
+              current_responsible_user:
+                user_id: u_8f2k1m
+                name: Aldemar Rojas
+              current_step: 1
+              process_instance_status_id: 0
+              started_at: '2026-10-20T14:32:00Z'
+              completed_at: null
+              completion_percent: 100
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTierOrRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../openapi.yaml#/components/responses/DataLocked
+      '422':
+        description: validation_error, or incomplete_data when the current step is not complete.
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemValidationError
+                - $ref: ../openapi.yaml#/components/schemas/ProblemIncompleteData
+            examples:
+              validation_error:
+                $ref: ../openapi.yaml#/components/examples/ValidationError
+              incomplete_data:
+                $ref: ../openapi.yaml#/components/examples/IncompleteData
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError

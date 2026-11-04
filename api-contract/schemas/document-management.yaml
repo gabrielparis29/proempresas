@@ -1,0 +1,75 @@
+# ProEmpresas API · data shapes: document-management
+# The Acta de Visita and its life cycle. Written in step 3. Other files point
+# to these through ../openapi.yaml#/components/schemas/<Name>.
+
+DocumentType:
+  type: integer
+  description: 'Catalog document-types: 0 VISIT_RECORD, the Acta de Visita.'
+  enum:
+    - 0
+  x-enum-varnames:
+    - VISIT_RECORD
+DocumentStatus:
+  type: integer
+  description: >-
+    Catalog document-statuses: 0 GENERATING, 1 GENERATED, 2 IN_REVIEW,
+    3 FAILED, 4 APPROVED, 5 FINALIZED. The life cycle: GENERATING, then
+    GENERATED or FAILED; the viewer moves GENERATED to IN_REVIEW; Aprobar
+    moves it to APPROVED and FINALIZED in one go. Modificar deletes the
+    document instead.
+  enum:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+  x-enum-varnames:
+    - GENERATING
+    - GENERATED
+    - IN_REVIEW
+    - FAILED
+    - APPROVED
+    - FINALIZED
+Document:
+  type: object
+  description: A generated document and where it is in its life cycle.
+  required:
+    - document_id
+    - process_instance_id
+    - document_type_id
+    - document_status_id
+    - generated_at
+    - approved_at
+    - approved_by
+  properties:
+    document_id:
+      type: string
+      description: Also the code printed on the acta after Primera Solicitud.
+    process_instance_id:
+      type: string
+    document_type_id:
+      $ref: ../openapi.yaml#/components/schemas/DocumentType
+    document_status_id:
+      $ref: ../openapi.yaml#/components/schemas/DocumentStatus
+    generated_at:
+      type: [string, 'null']
+      format: date-time
+      description: null while GENERATING or after FAILED.
+    approved_at:
+      type: [string, 'null']
+      format: date-time
+      description: null until Aprobar.
+    approved_by:
+      description: The user who approved it; null until Aprobar.
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/UserRef
+        - type: 'null'
+  examples:
+    - document_id: d_1x6z8b
+      process_instance_id: pi_5t9w4r
+      document_type_id: 0
+      document_status_id: 2
+      generated_at: '2026-10-21T16:05:00Z'
+      approved_at: null
+      approved_by: null

@@ -1,0 +1,58 @@
+# ProEmpresas API · module: health
+# 2 live route(s).
+# Step 1 generated this file from ARQUITECTURA and step 4 added the
+# operationId, summary and responses. From now on it is edited by hand. The
+# description holds the Contract cell verbatim.
+
+/health/live:
+  servers:
+    - url: /
+  get:
+    operationId: getLiveness
+    summary: Is the process running
+    tags:
+      - health
+    description: Liveness check for the load balancer. No authentication.
+    x-who: Public
+    security: []
+    responses:
+      '200':
+        description: The process is up.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  const: ok
+            example:
+              status: ok
+/health/ready:
+  servers:
+    - url: /
+  get:
+    operationId: getReadiness
+    summary: Can the service take traffic
+    tags:
+      - health
+    description: Readiness check for the load balancer. No authentication.
+    x-who: Public
+    security: []
+    responses:
+      '200':
+        description: Ready. The database and object storage answer.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  const: ok
+            example:
+              status: ok
+      '503':
+        $ref: ../openapi.yaml#/components/responses/ServiceUnavailable

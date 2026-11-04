@@ -1,0 +1,205 @@
+# ProEmpresas API · module: history
+# 3 live route(s).
+# Step 1 generated this file from ARQUITECTURA, step 2 added the shared
+# parameters and step 4 the operationId, summary, request, responses and
+# examples. From now on it is edited by hand. The description holds the
+# Contract cell verbatim; the parameters and responses are the exact rules.
+
+/history/years:
+  get:
+    operationId: listHistoryYears
+    summary: List the years that have finished visits (year chips)
+    tags:
+      - history
+    description: >-
+      Years with at least one completed instance the caller was involved in, newest
+      first: the 2026, 2025 and 2024 chips
+    x-who: Authenticated
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The years, newest first. A short list, so it is not paginated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: integer
+            example:
+              items:
+                - 2026
+                - 2025
+                - 2024
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/history:
+  get:
+    operationId: listHistory
+    summary: List finished visits (HISTORIAL)
+    tags:
+      - history
+    description: >-
+      ?year=&q=&limit=&cursor= newest completed_at first. Each item has process_instance_id,
+      completed_at, process name, client name and document_id. The client groups
+      by day (Hoy, Ayer, 13 de Febrero) in America/Bogotá and shortens the name
+      to Segismundo L.
+    x-who: Authenticated
+    parameters:
+      - name: year
+        in: query
+        description: Only visits completed in this year (America/Bogotá).
+        schema:
+          type: integer
+          minimum: 2000
+      - name: q
+        in: query
+        description: >-
+          Every word must match the client name, document number, process name,
+          or a date written as YYYY, YYYY-MM or YYYY-MM-DD.
+        schema:
+          type: string
+      - $ref: ../openapi.yaml#/components/parameters/limit
+      - $ref: ../openapi.yaml#/components/parameters/cursor
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: One page of finished visits, newest completed_at first.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../openapi.yaml#/components/schemas/Page
+                - properties:
+                    items:
+                      items:
+                        $ref: ../openapi.yaml#/components/schemas/HistoryItem
+            example:
+              items:
+              - process_instance_id: pi_7k3m9q
+                completed_at: '2026-10-15T21:10:00Z'
+                process:
+                  process_id: p_1
+                  name: LEVANTAMIENTO
+                client:
+                  client_id: c_8w2e5t
+                  client_name: Martha Lucía Gómez Ríos
+                  user_document_type: 1
+                  client_document_number: '52345678'
+                document_id: d_4r9t2y
+              - process_instance_id: pi_9b4n6c
+                completed_at: '2026-10-09T17:45:00Z'
+                process:
+                  process_id: p_1
+                  name: LEVANTAMIENTO
+                client:
+                  client_id: c_1j5h7g
+                  client_name: Ferretería El Tornillo S.A.S.
+                  user_document_type: 0
+                  client_document_number: '900123456'
+                document_id: d_6h2k5w
+              next_cursor: null
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/history/{process_instance_id}:
+  parameters:
+    - name: process_instance_id
+      in: path
+      required: true
+      description: Opaque id of the ProcessInstance.
+      schema:
+        type: string
+  get:
+    operationId: getHistoryRecord
+    summary: Get a finished visit with its documents
+    tags:
+      - history
+    description: >-
+      The completed record and its documents. The desktop open icon then calls GET
+      /documents/{id}/file-url, and Descargar uses disposition=attachment
+    x-who: Involved users
+    x-access:
+      role: involved
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The instance header plus its documents.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProcessInstance
+                - type: object
+                  required:
+                    - documents
+                  properties:
+                    documents:
+                      type: array
+                      items:
+                        $ref: ../openapi.yaml#/components/schemas/Document
+            example:
+              process_instance_id: pi_7k3m9q
+              process:
+                process_id: p_1
+                name: LEVANTAMIENTO
+              client:
+                client_id: c_8w2e5t
+                client_name: Martha Lucía Gómez Ríos
+                user_document_type: 1
+                client_document_number: '52345678'
+              loan_id: l_6v1n8b
+              initiating_user:
+                user_id: u_3t7y2b
+                name: Diana Pérez
+              current_responsible_user:
+                user_id: u_3t7y2b
+                name: Diana Pérez
+              current_step: 0
+              process_instance_status_id: 1
+              started_at: '2026-10-02T15:20:00Z'
+              completed_at: '2026-10-15T21:10:00Z'
+              completion_percent: 100
+              documents:
+              - document_id: d_4r9t2y
+                process_instance_id: pi_7k3m9q
+                document_type_id: 0
+                document_status_id: 5
+                generated_at: '2026-10-15T20:30:00Z'
+                approved_at: '2026-10-15T21:10:00Z'
+                approved_by:
+                  user_id: u_3t7y2b
+                  name: Diana Pérez
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError

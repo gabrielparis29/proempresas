@@ -1,0 +1,1179 @@
+# ProEmpresas API · data shapes: client-and-process-data
+# Written in step 3. Other files point to these through
+# ../openapi.yaml#/components/schemas/<Name>.
+#
+# Two kinds of data live here:
+#   draft         the working payload of an instance (ProcessData). It
+#                 autosaves half-filled forms, so every box may be empty
+#                 (null), and a merge patch erases a value by sending null.
+#   consolidated  the final Client and Loan records that Aprobar writes.
+#                 They reuse the draft field sets and add their ids.
+
+# ---- Small values and statuses -------------------------------------------
+
+ClientType:
+  type: integer
+  description: >-
+    Catalog client-types: 0 Natural (a person), 1 Jurídico (a company).
+    Taken from the first-contact document: NIT is Jurídico; CC and CE are
+    Natural.
+  enum:
+    - 0
+    - 1
+  x-enum-varnames:
+    - NATURAL
+    - JURIDICO
+LoanStatus:
+  type: integer
+  description: >-
+    Catalog loan-statuses: 0 PENDING, 1 ACTIVE, 2 TERMINATED, 3 OVERDUE. A
+    loan starts PENDING.
+  enum:
+    - 0
+    - 1
+    - 2
+    - 3
+  x-enum-varnames:
+    - PENDING
+    - ACTIVE
+    - TERMINATED
+    - OVERDUE
+ConsolidationStatus:
+  type: integer
+  description: >-
+    Catalog data-consolidation-statuses: 0 IN_PROGRESS, 1 PENDING_REVIEW,
+    2 CONSOLIDATED. IN_PROGRESS while editing, PENDING_REVIEW once Generar
+    Acta is accepted (editing locks), CONSOLIDATED after Aprobar. Modificar
+    sets it back to IN_PROGRESS.
+  enum:
+    - 0
+    - 1
+    - 2
+  x-enum-varnames:
+    - IN_PROGRESS
+    - PENDING_REVIEW
+    - CONSOLIDATED
+FileFormat:
+  type: integer
+  description: 'Catalog file-formats: 0 PDF, 1 XLSX, 2 JPG, 3 PNG.'
+  enum:
+    - 0
+    - 1
+    - 2
+    - 3
+  x-enum-varnames:
+    - PDF
+    - XLSX
+    - JPG
+    - PNG
+
+# ---- Dropdown catalogs with fixed ids (Architecture, list of values) ------
+# ciiu-codes is the one catalog without fixed numbers: it is keyed by its
+# 4-digit code (CiiuCode in common.yaml) and comes from the seed data.
+
+Kinship:
+  type: integer
+  description: >-
+    Catalog kinships (Parentesco, Referencias familiares): 0 Hijo / Hija,
+    1 Padre / Madre, 2 Nieto / Nieta, 3 Abuelo / Abuela,
+    4 Hermano / Hermana, 5 Tío / Tía, 6 Sobrino / Sobrina, 7 Primo / Prima,
+    8 Cónyuge, 9 Suegro / Suegra, 10 Cuñado / Cuñada, 11 Otro.
+  enum:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+  x-enum-varnames:
+    - HIJO_HIJA
+    - PADRE_MADRE
+    - NIETO_NIETA
+    - ABUELO_ABUELA
+    - HERMANO_HERMANA
+    - TIO_TIA
+    - SOBRINO_SOBRINA
+    - PRIMO_PRIMA
+    - CONYUGE
+    - SUEGRO_SUEGRA
+    - CUNADO_CUNADA
+    - OTRO
+PaymentMethod:
+  type: integer
+  description: >-
+    Catalog payment-methods (Forma de pago, Referencias comerciales):
+    0 Contado, 1 A crédito.
+  enum:
+    - 0
+    - 1
+  x-enum-varnames:
+    - CONTADO
+    - A_CREDITO
+LoanDestination:
+  type: integer
+  description: >-
+    Catalog loan-destinations (Destino): 0 Capital de Trabajo, 1 Compra de
+    Cartera, 2 Activo Fijo.
+  enum:
+    - 0
+    - 1
+    - 2
+  x-enum-varnames:
+    - CAPITAL_DE_TRABAJO
+    - COMPRA_DE_CARTERA
+    - ACTIVO_FIJO
+LoanPaymentFrequency:
+  type: integer
+  description: >-
+    Catalog loan-payment-frequencies (Frecuencia de Pago): 0 Semanal,
+    1 Mensual, 2 Anual.
+  enum:
+    - 0
+    - 1
+    - 2
+  x-enum-varnames:
+    - SEMANAL
+    - MENSUAL
+    - ANUAL
+Portfolio:
+  type: integer
+  description: >-
+    Catalog portfolios (Portafolio): 0 Promociones, 1 Finnet, 2 Finance,
+    3 Oscorp.
+  enum:
+    - 0
+    - 1
+    - 2
+    - 3
+  x-enum-varnames:
+    - PROMOCIONES
+    - FINNET
+    - FINANCE
+    - OSCORP
+PropertyType:
+  type: integer
+  description: >-
+    Catalog property-types (Tipo Inmueble): 0 Apartamento, 1 Casa, 2 Local
+    comercial, 3 Oficina, 4 Bodega, 5 Finca, 6 Terreno urbano, 7 Lote rural,
+    8 Depósito, 9 Copropiedad sobre inmueble.
+  enum:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+  x-enum-varnames:
+    - APARTAMENTO
+    - CASA
+    - LOCAL_COMERCIAL
+    - OFICINA
+    - BODEGA
+    - FINCA
+    - TERRENO_URBANO
+    - LOTE_RURAL
+    - DEPOSITO
+    - COPROPIEDAD_SOBRE_INMUEBLE
+VehicleType:
+  type: integer
+  description: >-
+    Catalog vehicle-types (Tipo Vehículo): 0 Otro, 1 Automóvil particular,
+    2 Camioneta SUV, 3 Camioneta Pickup, 4 Furgón / Van, 5 Taxi,
+    6 Motocicleta, 7 Motocarro, 8 Camión ligero, 9 Camión pesado,
+    10 Tractocamión, 11 Bus, 12 Microbús / Buseta, 13 Maquinaria amarilla,
+    14 Tractor agrícola, 15 Remolque / Semirremolque.
+  enum:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+  x-enum-varnames:
+    - OTRO
+    - AUTOMOVIL_PARTICULAR
+    - CAMIONETA_SUV
+    - CAMIONETA_PICKUP
+    - FURGON_VAN
+    - TAXI
+    - MOTOCICLETA
+    - MOTOCARRO
+    - CAMION_LIGERO
+    - CAMION_PESADO
+    - TRACTOCAMION
+    - BUS
+    - MICROBUS_BUSETA
+    - MAQUINARIA_AMARILLA
+    - TRACTOR_AGRICOLA
+    - REMOLQUE_SEMIRREMOLQUE
+PersonalGuaranteeKinship:
+  type: integer
+  description: >-
+    Catalog personal-guarantee-kinships (Garantía - Personales): 0 Conocido,
+    1 Socio / Coasociado, 2 Hijo / Hija, 3 Padre / Madre, 4 Nieto / Nieta,
+    5 Abuelo / Abuela, 6 Hermano / Hermana, 7 Tío / Tía,
+    8 Sobrino / Sobrina, 9 Primo / Prima, 10 Cónyuge, 11 Suegro / Suegra,
+    12 Cuñado / Cuñada, 13 Otro.
+  enum:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+  x-enum-varnames:
+    - CONOCIDO
+    - SOCIO_COASOCIADO
+    - HIJO_HIJA
+    - PADRE_MADRE
+    - NIETO_NIETA
+    - ABUELO_ABUELA
+    - HERMANO_HERMANA
+    - TIO_TIA
+    - SOBRINO_SOBRINA
+    - PRIMO_PRIMA
+    - CONYUGE
+    - SUEGRO_SUEGRA
+    - CUNADO_CUNADA
+    - OTRO
+PersonalGuaranteeType:
+  type: integer
+  description: >-
+    Catalog personal-guarantee-types (the kind of co-debtor): 0 Suficiente,
+    1 Insuficiente.
+  enum:
+    - 0
+    - 1
+  x-enum-varnames:
+    - SUFICIENTE
+    - INSUFICIENTE
+FileType:
+  type: integer
+  description: >-
+    The slot a file fills. 0 is only for the documents the server generates;
+    1 to 10 are uploaded. Catalog file-types: 0 Documentos Generados y
+    Consolidados, 1 Negocio e Inventario, 2 Garantía Inmueble, 3 Garantía
+    Vehicular, 4 Garantía - Otras Prendas, 5 Consulta CR - Cédula +
+    Autorización, 6 Consulta CR, 7 Certificado de Tradición y Libertad,
+    8 Información Financiera, 9 Imágenes Información Financiera,
+    10 Información Codeudores.
+  enum:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+  x-enum-varnames:
+    - DOCUMENTOS_GENERADOS_Y_CONSOLIDADOS
+    - NEGOCIO_E_INVENTARIO
+    - GARANTIA_INMUEBLE
+    - GARANTIA_VEHICULAR
+    - GARANTIA_OTRAS_PRENDAS
+    - CONSULTA_CR_CEDULA_AUTORIZACION
+    - CONSULTA_CR
+    - CERTIFICADO_TRADICION_LIBERTAD
+    - INFORMACION_FINANCIERA
+    - IMAGENES_INFORMACION_FINANCIERA
+    - INFORMACION_CODEUDORES
+
+# ---- Shared small shapes ---------------------------------------------------
+
+DataVersion:
+  type: string
+  description: >-
+    Opaque version of the working data. It changes on every save. Send it
+    back, in double quotes, as If-Match when generating the acta.
+  examples:
+    - 3f9a1c
+ClientSummary:
+  type: object
+  description: A client as lists and headers mention it.
+  required:
+    - client_id
+    - client_name
+    - user_document_type
+    - client_document_number
+  properties:
+    client_id:
+      type: string
+    client_name:
+      type: string
+    user_document_type:
+      $ref: ../openapi.yaml#/components/schemas/UserDocumentType
+    client_document_number:
+      $ref: ../openapi.yaml#/components/schemas/DocumentNumber
+
+# ---- Draft field sets: the boxes of each screen section ------------------
+
+BasicDataFields:
+  type: object
+  description: >-
+    Datos básicos. For a Jurídico client, user_document_type is NIT,
+    client_document_number is the NIT and birth_date holds the Fecha de
+    fundación.
+  properties:
+    client_type_id:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/ClientType
+        - type: 'null'
+    client_name:
+      type: [string, 'null']
+    user_document_type:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/UserDocumentType
+        - type: 'null'
+    client_document_number:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/DocumentNumber
+        - type: 'null'
+    birth_date:
+      type: [string, 'null']
+      format: date
+    client_ciiu_code:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/CiiuCode
+        - type: 'null'
+      description: >-
+        Código CIIU. Required: it may be empty only while the draft is being
+        filled. Datos básicos is not complete, and Aprobar fails with
+        consolidation_failed, without it.
+    client_email:
+      type: [string, 'null']
+      format: email
+    client_contact_number:
+      type: [string, 'null']
+    client_main_address:
+      type: [string, 'null']
+    client_height:
+      type: [number, 'null']
+      exclusiveMinimum: 0
+      description: In centimetres.
+    client_weight:
+      type: [number, 'null']
+      exclusiveMinimum: 0
+      description: In kilograms.
+QualitativeReportFields:
+  type: object
+  description: >-
+    Informe cualitativo: ten answers kept apart while editing. Aprobar joins
+    and numbers them into the client's qualitative_report.
+  properties:
+    main_activity:
+      type: [string, 'null']
+    products_services:
+      type: [string, 'null']
+    business_organization:
+      type: [string, 'null']
+    willingness_to_pay:
+      type: [string, 'null']
+    investment_plan:
+      type: [string, 'null']
+    cash_flow_basis:
+      type: [string, 'null']
+    risks:
+      type: [string, 'null']
+    weaknesses:
+      type: [string, 'null']
+    strengths:
+      type: [string, 'null']
+    final_impressions:
+      type: [string, 'null']
+FamilyReferenceFields:
+  type: object
+  description: One card of Referencias familiares.
+  properties:
+    reference_name:
+      type: [string, 'null']
+    reference_contact_number:
+      type: [string, 'null']
+    reference_occupation:
+      type: [string, 'null']
+    kinship_id:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Kinship
+        - type: 'null'
+      description: Parentesco.
+    observations:
+      type: [string, 'null']
+SectorReferenceFields:
+  type: object
+  description: One card of Referencias del sector.
+  properties:
+    name:
+      type: [string, 'null']
+    reference_address:
+      type: [string, 'null']
+      description: Ubicación.
+    observations:
+      type: [string, 'null']
+CommercialReferenceFields:
+  type: object
+  description: One card of Referencias comerciales.
+  properties:
+    name:
+      type: [string, 'null']
+    reference_address:
+      type: [string, 'null']
+    reference_contact_number:
+      type: [string, 'null']
+    reference_business_relation:
+      type: [string, 'null']
+    reference_birth_date:
+      type: [string, 'null']
+      format: date
+      description: Fecha de fundación of the business.
+    payment_method_id:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/PaymentMethod
+        - type: 'null'
+      description: Forma de pago.
+    reference_amount:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Money
+        - type: 'null'
+    observations:
+      type: [string, 'null']
+LoanConditionsFields:
+  type: object
+  description: >-
+    Condiciones comerciales. Valor cuota is not here: the server computes it
+    and returns it as derived.monthly_fee.
+  properties:
+    loan_destination_id:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/LoanDestination
+        - type: 'null'
+      description: Destino.
+    intended_ciiu_code:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/CiiuCode
+        - type: 'null'
+      description: >-
+        Actividad Comercial del Préstamo. Required: it may be empty only while
+        the draft is being filled. Condiciones comerciales is not complete,
+        and Aprobar fails with consolidation_failed, without it.
+    loan_payment_frequency_id:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/LoanPaymentFrequency
+        - type: 'null'
+      description: Frecuencia de Pago.
+    portfolio_id:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Portfolio
+        - type: 'null'
+      description: Portafolio.
+    loan_amount:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Money
+        - type: 'null'
+      description: Monto.
+    loan_term:
+      type: [integer, 'null']
+      minimum: 1
+      description: Plazo, in months.
+    loan_rate:
+      type: [number, 'null']
+      minimum: 0
+      maximum: 100
+      description: >-
+        Tasa, the effective annual rate (E.A.) as a percentage from 0 to 100.
+        derived.monthly_fee shows how it becomes the rate of each period.
+    payday:
+      type: [integer, 'null']
+      minimum: 1
+      maximum: 31
+      description: Fecha de Pago, the day of the month.
+PersonalGuaranteeFields:
+  type: object
+  description: One card of Garantía - Personales.
+  properties:
+    personal_guarantee_kinship_id:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/PersonalGuaranteeKinship
+        - type: 'null'
+    name:
+      type: [string, 'null']
+    personal_guarantee_type_id:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/PersonalGuaranteeType
+        - type: 'null'
+    user_document_type:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/UserDocumentType
+        - type: 'null'
+    guarantee_document_number:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/DocumentNumber
+        - type: 'null'
+PropertyGuaranteeFields:
+  type: object
+  description: >-
+    Garantía - Bien Inmueble. Its images and the Certificado de Tradición y
+    Libertad are files, attached through POST .../files.
+  properties:
+    property_type_id:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/PropertyType
+        - type: 'null'
+      description: Tipo Inmueble.
+    property_registration_number:
+      type: [string, 'null']
+      description: No. Matrícula.
+    property_commercial_value:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Money
+        - type: 'null'
+    property_cadastral_value:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Money
+        - type: 'null'
+    description:
+      type: [string, 'null']
+VehicularGuaranteeFields:
+  type: object
+  description: Garantía - Vehículo Prendado. Its images are files.
+  properties:
+    vehicle_type_id:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/VehicleType
+        - type: 'null'
+      description: Tipo Vehículo.
+    license_plate:
+      type: [string, 'null']
+      description: No. Placa.
+    market_value:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Money
+        - type: 'null'
+    real_value:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Money
+        - type: 'null'
+    description:
+      type: [string, 'null']
+ExtraGuaranteeFields:
+  type: object
+  description: Garantía - Otras prendas. Its images are files.
+  properties:
+    identification_number:
+      type: [string, 'null']
+      description: Identificación.
+    market_value:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Money
+        - type: 'null'
+    real_value:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Money
+        - type: 'null'
+    description:
+      type: [string, 'null']
+PayloadMeta:
+  type: object
+  readOnly: true
+  description: System flags. The server sets them; the client never sends them.
+  properties:
+    first_contact_locked:
+      type: boolean
+      description: >-
+        true once the instance was resumed on desktop. From then on the
+        first-contact screen is closed for this instance.
+
+# ---- The draft as a whole --------------------------------------------------
+
+LevantamientoPayload:
+  type: object
+  description: >-
+    The working payload of Process 1, subprocess 1. One key per screen
+    section, using the persistence model's column names. Repeating groups
+    (the three reference lists and the personal guarantees) are maps keyed
+    by an id the client makes up, so adding, editing or removing one card is
+    one small patch. A section or card set to null is erased.
+  properties:
+    client:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/BasicDataFields
+        - type: 'null'
+    qualitative_report:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/QualitativeReportFields
+        - type: 'null'
+    family_references:
+      type: [object, 'null']
+      additionalProperties:
+        anyOf:
+          - $ref: ../openapi.yaml#/components/schemas/FamilyReferenceFields
+          - type: 'null'
+    sector_references:
+      type: [object, 'null']
+      additionalProperties:
+        anyOf:
+          - $ref: ../openapi.yaml#/components/schemas/SectorReferenceFields
+          - type: 'null'
+    commercial_references:
+      type: [object, 'null']
+      additionalProperties:
+        anyOf:
+          - $ref: ../openapi.yaml#/components/schemas/CommercialReferenceFields
+          - type: 'null'
+    loan:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/LoanConditionsFields
+        - type: 'null'
+    personal_guarantees:
+      type: [object, 'null']
+      additionalProperties:
+        anyOf:
+          - $ref: ../openapi.yaml#/components/schemas/PersonalGuaranteeFields
+          - type: 'null'
+    property_guarantee:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/PropertyGuaranteeFields
+        - type: 'null'
+    vehicular_guarantee:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/VehicularGuaranteeFields
+        - type: 'null'
+    extra_guarantee:
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/ExtraGuaranteeFields
+        - type: 'null'
+    _meta:
+      $ref: ../openapi.yaml#/components/schemas/PayloadMeta
+  examples:
+    - client:
+        client_type_id: 0
+        client_name: Segismundo López Urrutia
+        user_document_type: 1
+        client_document_number: '1000000001'
+      loan:
+        loan_amount: 15000000
+        loan_term: 12
+      family_references:
+        '6f1c0a52':
+          reference_name: Ana Pérez
+          kinship_id: 4
+      _meta:
+        first_contact_locked: true
+ProcessDataEntry:
+  type: object
+  description: The saved payload of one subprocess.
+  required:
+    - subprocess_id
+    - payload
+    - updated_at
+  properties:
+    subprocess_id:
+      type: string
+    payload:
+      $ref: ../openapi.yaml#/components/schemas/LevantamientoPayload
+    updated_at:
+      type: string
+      format: date-time
+Completion:
+  type: object
+  description: >-
+    How much of Process 1 is filled. It follows the screens: 3 tabs and 14
+    sections. A section is true when it is complete. An optional section
+    that was never started stays false but does not block Generar Acta; a
+    started one must be complete.
+  required:
+    - percent
+    - tabs
+    - sections
+  properties:
+    percent:
+      type: integer
+      minimum: 0
+      maximum: 100
+      description: >-
+        Share of required inputs that are filled, as a whole number.
+        Approximate by design.
+    tabs:
+      type: object
+      description: A tab is true when all its required sections are complete.
+      required:
+        - client
+        - loan
+        - financial
+      properties:
+        client:
+          type: boolean
+          description: Información del cliente.
+        loan:
+          type: boolean
+          description: Información del préstamo.
+        financial:
+          type: boolean
+          description: Información financiera.
+    sections:
+      type: object
+      description: >-
+        Eight required sections first, then the six optional ones (three
+        reference lists, three guarantees).
+      required:
+        - basic_data
+        - qualitative_report
+        - activity_photos
+        - loan_conditions
+        - personal_guarantees
+        - risk_bureau_queries
+        - financial_information
+        - co_debtors
+        - family_references
+        - sector_references
+        - commercial_references
+        - property_guarantee
+        - vehicular_guarantee
+        - extra_guarantee
+      properties:
+        basic_data:
+          type: boolean
+        qualitative_report:
+          type: boolean
+        activity_photos:
+          type: boolean
+        loan_conditions:
+          type: boolean
+        personal_guarantees:
+          type: boolean
+        risk_bureau_queries:
+          type: boolean
+        financial_information:
+          type: boolean
+        co_debtors:
+          type: boolean
+        family_references:
+          type: boolean
+        sector_references:
+          type: boolean
+        commercial_references:
+          type: boolean
+        property_guarantee:
+          type: boolean
+        vehicular_guarantee:
+          type: boolean
+        extra_guarantee:
+          type: boolean
+  examples:
+    - percent: 62
+      tabs:
+        client: true
+        loan: false
+        financial: false
+      sections:
+        basic_data: true
+        qualitative_report: true
+        activity_photos: true
+        loan_conditions: false
+        personal_guarantees: false
+        risk_bureau_queries: false
+        financial_information: false
+        co_debtors: false
+        family_references: false
+        sector_references: false
+        commercial_references: false
+        property_guarantee: false
+        vehicular_guarantee: false
+        extra_guarantee: false
+Derived:
+  type: object
+  description: Values the server computes from the payload. The client never sends them.
+  required:
+    - monthly_fee
+    - recommended_co_debtors
+  properties:
+    monthly_fee:
+      description: >-
+        Valor cuota: the fixed payment of each period (French amortization),
+        from amount, term, rate and payment frequency. null until all four
+        are filled. k is the payments per year (52 Semanal, 12 Mensual,
+        1 Anual); i = (1 + loan_rate / 100)^(1 / k) - 1 is the rate of one
+        period; n = ceil(loan_term * k / 12) is the number of payments;
+        monthly_fee = loan_amount * i / (1 - (1 + i)^-n), or loan_amount / n
+        when loan_rate is 0, rounded to the nearest peso. Example: 15000000
+        over 12 months at 24 % E.A., Mensual, gives i = 1.8088 % and
+        1401788.
+      anyOf:
+        - $ref: ../openapi.yaml#/components/schemas/Money
+        - type: 'null'
+    recommended_co_debtors:
+      type: [object, 'null']
+      description: >-
+        How many co-debtors of each kind are recommended, keyed by
+        personal_guarantee_type_id (0 Suficiente, 1 Insuficiente). null until
+        the loan conditions are complete.
+      propertyNames:
+        enum: ['0', '1']
+      additionalProperties:
+        type: integer
+        minimum: 0
+  examples:
+    - monthly_fee: null
+      recommended_co_debtors: null
+ProcessData:
+  type: object
+  description: >-
+    Everything the info-inputs screens need: the status of the data, every
+    saved payload, the attached files, the completion tree and the computed
+    values.
+  required:
+    - process_instance_id
+    - consolidation_status_id
+    - last_completed_step
+    - version
+    - consolidated_at
+    - entries
+    - files
+    - completion
+    - derived
+  properties:
+    process_instance_id:
+      type: string
+    consolidation_status_id:
+      $ref: ../openapi.yaml#/components/schemas/ConsolidationStatus
+    last_completed_step:
+      type: integer
+      minimum: 0
+    version:
+      $ref: ../openapi.yaml#/components/schemas/DataVersion
+    consolidated_at:
+      type: [string, 'null']
+      format: date-time
+      description: null until Aprobar.
+    entries:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/ProcessDataEntry
+    files:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/SupportingFile
+    completion:
+      $ref: ../openapi.yaml#/components/schemas/Completion
+    derived:
+      $ref: ../openapi.yaml#/components/schemas/Derived
+
+# ---- Files -----------------------------------------------------------------
+
+SupportingFile:
+  type: object
+  description: >-
+    A file attached to an instance: a photo, PDF or Excel. file_type_id says
+    which slot it fills (1 Negocio e Inventario to 10 Información
+    Codeudores).
+  required:
+    - file_id
+    - file_type_id
+    - file_format_id
+    - original_name
+    - size_bytes
+    - created_at
+  properties:
+    file_id:
+      type: string
+    file_type_id:
+      $ref: ../openapi.yaml#/components/schemas/FileType
+    file_format_id:
+      $ref: ../openapi.yaml#/components/schemas/FileFormat
+    original_name:
+      type: string
+    size_bytes:
+      type: integer
+      minimum: 1
+    created_at:
+      type: string
+      format: date-time
+Upload:
+  type: object
+  description: >-
+    A staged upload. The browser PUTs the bytes to upload_url with
+    upload_headers within 15 minutes, then the upload is attached to an
+    instance before expires_at, 24 hours after it was created. Attaching
+    copies the bytes to the supporting files and deletes the staged copy. An
+    upload never attached expires: it can no longer be attached, and the
+    worker deletes it with its staged bytes within the hour.
+  required:
+    - upload_id
+    - file_type_id
+    - original_name
+    - size_bytes
+    - upload_url
+    - upload_headers
+    - expires_at
+  properties:
+    upload_id:
+      type: string
+    file_type_id:
+      $ref: ../openapi.yaml#/components/schemas/FileType
+    original_name:
+      type: string
+    size_bytes:
+      type: integer
+      minimum: 1
+    upload_url:
+      type: string
+      format: uri
+      description: Presigned PUT URL straight to object storage. It works for 15 minutes.
+    upload_headers:
+      type: object
+      description: Headers the PUT must carry, for example Content-Type.
+      additionalProperties:
+        type: string
+    expires_at:
+      type: string
+      format: date-time
+      description: 24 hours after creation. After it the upload cannot be attached.
+
+# ---- Consolidated records (written by Aprobar, read-only) ------------------
+
+Client:
+  description: >-
+    A client with its consolidated personal data and its three reference
+    lists. Aprobar writes it, so the four always-filled columns of
+    PersonalData (name, document type, document number and CIIU code) are
+    never null here.
+  allOf:
+    - type: object
+      required:
+        - client_id
+        - client_type_id
+        - client_name
+        - user_document_type
+        - client_document_number
+        - client_ciiu_code
+        - qualitative_report
+        - family_references
+        - sector_references
+        - commercial_references
+      properties:
+        client_id:
+          type: string
+        client_type_id:
+          $ref: ../openapi.yaml#/components/schemas/ClientType
+        client_name:
+          type: string
+        user_document_type:
+          $ref: ../openapi.yaml#/components/schemas/UserDocumentType
+        client_document_number:
+          $ref: ../openapi.yaml#/components/schemas/DocumentNumber
+        client_ciiu_code:
+          $ref: ../openapi.yaml#/components/schemas/CiiuCode
+        qualitative_report:
+          type: [string, 'null']
+          description: The ten answers of the informe cualitativo, joined and numbered.
+        family_references:
+          type: array
+          items:
+            $ref: ../openapi.yaml#/components/schemas/FamilyReference
+        sector_references:
+          type: array
+          items:
+            $ref: ../openapi.yaml#/components/schemas/SectorReference
+        commercial_references:
+          type: array
+          items:
+            $ref: ../openapi.yaml#/components/schemas/CommercialReference
+    - $ref: ../openapi.yaml#/components/schemas/BasicDataFields
+FamilyReference:
+  allOf:
+    - type: object
+      required:
+        - family_reference_id
+      properties:
+        family_reference_id:
+          type: string
+    - $ref: ../openapi.yaml#/components/schemas/FamilyReferenceFields
+SectorReference:
+  allOf:
+    - type: object
+      required:
+        - sector_reference_id
+      properties:
+        sector_reference_id:
+          type: string
+    - $ref: ../openapi.yaml#/components/schemas/SectorReferenceFields
+CommercialReference:
+  allOf:
+    - type: object
+      required:
+        - commercial_reference_id
+      properties:
+        commercial_reference_id:
+          type: string
+    - $ref: ../openapi.yaml#/components/schemas/CommercialReferenceFields
+Loan:
+  description: >-
+    A loan with its consolidated conditions and its guarantees. A loan has
+    any number of personal guarantees and at most one of each other kind.
+    Aprobar writes it, so intended_ciiu_code is never null here.
+  allOf:
+    - type: object
+      required:
+        - loan_id
+        - client_id
+        - loan_status_id
+        - intended_ciiu_code
+        - monthly_fee
+        - created_at
+        - personal_guarantees
+        - property_guarantee
+        - vehicular_guarantee
+        - extra_guarantee
+      properties:
+        loan_id:
+          type: string
+        client_id:
+          type: string
+        loan_status_id:
+          $ref: ../openapi.yaml#/components/schemas/LoanStatus
+        intended_ciiu_code:
+          $ref: ../openapi.yaml#/components/schemas/CiiuCode
+        monthly_fee:
+          description: Valor cuota, computed by the server.
+          readOnly: true
+          anyOf:
+            - $ref: ../openapi.yaml#/components/schemas/Money
+            - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        personal_guarantees:
+          type: array
+          items:
+            $ref: ../openapi.yaml#/components/schemas/PersonalGuarantee
+        property_guarantee:
+          anyOf:
+            - $ref: ../openapi.yaml#/components/schemas/PropertyGuarantee
+            - type: 'null'
+        vehicular_guarantee:
+          anyOf:
+            - $ref: ../openapi.yaml#/components/schemas/VehicularGuarantee
+            - type: 'null'
+        extra_guarantee:
+          anyOf:
+            - $ref: ../openapi.yaml#/components/schemas/ExtraGuarantee
+            - type: 'null'
+    - $ref: ../openapi.yaml#/components/schemas/LoanConditionsFields
+PersonalGuarantee:
+  allOf:
+    - type: object
+      required:
+        - personal_guarantee_id
+      properties:
+        personal_guarantee_id:
+          type: string
+    - $ref: ../openapi.yaml#/components/schemas/PersonalGuaranteeFields
+PropertyGuarantee:
+  allOf:
+    - type: object
+      required:
+        - property_guarantee_id
+      properties:
+        property_guarantee_id:
+          type: string
+    - $ref: ../openapi.yaml#/components/schemas/PropertyGuaranteeFields
+VehicularGuarantee:
+  allOf:
+    - type: object
+      required:
+        - vehicular_guarantee_id
+      properties:
+        vehicular_guarantee_id:
+          type: string
+    - $ref: ../openapi.yaml#/components/schemas/VehicularGuaranteeFields
+ExtraGuarantee:
+  allOf:
+    - type: object
+      required:
+        - extra_guarantee_id
+      properties:
+        extra_guarantee_id:
+          type: string
+    - $ref: ../openapi.yaml#/components/schemas/ExtraGuaranteeFields
+
+# ---- Catalogs --------------------------------------------------------------
+
+CatalogName:
+  type: string
+  description: >-
+    The 21 catalogs the screens use. job-types and job-statuses are left out
+    on purpose: jobs never leave the server.
+  enum:
+    - tiers
+    - user-statuses
+    - user-document-types
+    - client-types
+    - ciiu-codes
+    - kinships
+    - payment-methods
+    - loan-statuses
+    - loan-destinations
+    - loan-payment-frequencies
+    - portfolios
+    - property-types
+    - vehicle-types
+    - personal-guarantee-kinships
+    - personal-guarantee-types
+    - file-types
+    - file-formats
+    - document-types
+    - document-statuses
+    - process-instance-statuses
+    - data-consolidation-statuses
+CatalogItem:
+  type: object
+  description: >-
+    One option of a dropdown: an ID and the text it stands for. The ID is a
+    number in every catalog except ciiu-codes, where it is the 4-digit code
+    as text. description is the text the screens show, exactly as stored.
+  required:
+    - id
+    - description
+  properties:
+    id:
+      oneOf:
+        - type: integer
+          minimum: 0
+        - $ref: ../openapi.yaml#/components/schemas/CiiuCode
+    description:
+      type: string
+  examples:
+    - id: 1
+      description: CC
+    - id: '0010'
+      description: Asalariados

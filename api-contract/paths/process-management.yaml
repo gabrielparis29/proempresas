@@ -1,0 +1,549 @@
+# ProEmpresas API · module: process-management
+# 4 live route(s), 7 reserved (x-reserved: true).
+# Step 1 generated this file from ARQUITECTURA, step 2 added the shared
+# parameters and step 4 the operationId, summary, request, responses and
+# examples. From now on it is edited by hand. The description holds the
+# Contract cell verbatim; the parameters and responses are the exact rules.
+
+/processes:
+  get:
+    operationId: listProcesses
+    summary: List processes (the CREAR tab)
+    tags:
+      - process-management
+    description: >-
+      The CREAR tab. ?creatable=true returns the processes whose first_tier_required_code
+      equals the caller's tier. Each item has process_id, name (LEVANTAMIENTO) and
+      description (Recopilación de información)
+    x-who: Authenticated
+    parameters:
+      - name: creatable
+        in: query
+        description: true keeps only the processes the caller's tier can start.
+        schema:
+          type: boolean
+          default: false
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The processes. A short list, so it is not paginated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../openapi.yaml#/components/schemas/ProcessSummary
+            example:
+              items:
+                - process_id: p_1
+                  name: LEVANTAMIENTO
+                  description: Recopilación de información
+                  first_tier_required_code: 1
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  post:
+    operationId: createProcess
+    summary: Create a process definition
+    tags:
+      - process-management
+    x-reserved: true
+    description: Create and update a process definition
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - description
+              - first_tier_required_code
+            properties:
+              name:
+                type: string
+                minLength: 1
+              description:
+                type: string
+              first_tier_required_code:
+                $ref: ../openapi.yaml#/components/schemas/TierCode
+    responses:
+      '201':
+        description: Created, with no subprocesses yet.
+        headers:
+          Location:
+            $ref: ../openapi.yaml#/components/headers/Location
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Process
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/processes/{process_id}:
+  parameters:
+    - name: process_id
+      in: path
+      required: true
+      description: Opaque id of the Process definition.
+      schema:
+        type: string
+  get:
+    operationId: getProcess
+    summary: Get a process with its subprocesses in order
+    tags:
+      - process-management
+    description: >-
+      The process with its ordered subprocesses: step_position, tier_code and viewport_rules.
+    x-who: Authenticated
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The process.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Process
+            example:
+              process_id: p_1
+              name: LEVANTAMIENTO
+              description: Recopilación de información
+              first_tier_required_code: 1
+              subprocesses:
+              - step_position: 0
+                subprocess_id: sp_1
+                name: Levantamiento
+                tier_code: 1
+                viewport_rules:
+                  viewport_rules_id: vr_1
+                  code: 1
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  patch:
+    operationId: updateProcess
+    summary: Change a process definition
+    tags:
+      - process-management
+    x-reserved: true
+    description: Create and update a process definition
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            description: Send only the fields that change.
+            minProperties: 1
+            properties:
+              name:
+                type: string
+                minLength: 1
+              description:
+                type: string
+              first_tier_required_code:
+                $ref: ../openapi.yaml#/components/schemas/TierCode
+    responses:
+      '200':
+        description: The updated process.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Process
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/subprocesses/{subprocess_id}:
+  parameters:
+    - name: subprocess_id
+      in: path
+      required: true
+      description: Opaque id of the Subprocess definition.
+      schema:
+        type: string
+  get:
+    operationId: getSubprocess
+    summary: Get a subprocess with its rules and methods
+    tags:
+      - process-management
+    description: >-
+      Tier requirement, viewport rules and the subprocess methods (method_id, code)
+    x-who: Authenticated
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The subprocess.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Subprocess
+            example:
+              subprocess_id: sp_1
+              name: Levantamiento
+              tier_code: 1
+              viewport_rules:
+                viewport_rules_id: vr_1
+                code: 1
+              methods:
+              - method_id: m_1
+                subprocess_id: sp_1
+                code: 1
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  patch:
+    operationId: updateSubprocess
+    summary: Change a subprocess definition
+    tags:
+      - process-management
+    x-reserved: true
+    description: Create and update a subprocess definition
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            description: Send only the fields that change.
+            minProperties: 1
+            properties:
+              name:
+                type: string
+                minLength: 1
+              tier_code:
+                $ref: ../openapi.yaml#/components/schemas/TierCode
+              viewport_rules_id:
+                type: string
+    responses:
+      '200':
+        description: The updated subprocess.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Subprocess
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/methods/{method_id}:
+  parameters:
+    - name: method_id
+      in: path
+      required: true
+      description: Opaque id of the Method definition.
+      schema:
+        type: string
+  get:
+    operationId: getMethod
+    summary: Get a method definition
+    tags:
+      - process-management
+    description: One method definition
+    x-who: Authenticated
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The method.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Method
+            example:
+              method_id: m_1
+              subprocess_id: sp_1
+              code: 1
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  patch:
+    operationId: updateMethod
+    summary: Change a method definition
+    tags:
+      - process-management
+    x-reserved: true
+    description: Create and update a method definition
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - code
+            properties:
+              code:
+                type: integer
+                minimum: 0
+    responses:
+      '200':
+        description: The updated method.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Method
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/processes/{process_id}/subprocesses:
+  parameters:
+    - name: process_id
+      in: path
+      required: true
+      description: Opaque id of the Process definition.
+      schema:
+        type: string
+  put:
+    operationId: replaceProcessSubprocesses
+    summary: Replace the ordered list of a process's subprocesses
+    tags:
+      - process-management
+    x-reserved: true
+    description: Replace the ordered subprocess list
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - subprocess_ids
+            properties:
+              subprocess_ids:
+                type: array
+                description: In order. The first one gets step_position 0.
+                minItems: 1
+                uniqueItems: true
+                items:
+                  type: string
+    responses:
+      '200':
+        description: The process with its new order.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Process
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/subprocesses:
+  post:
+    operationId: createSubprocess
+    summary: Create a subprocess definition
+    tags:
+      - process-management
+    x-reserved: true
+    description: Create and update a subprocess definition
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - tier_code
+            properties:
+              name:
+                type: string
+                minLength: 1
+              tier_code:
+                $ref: ../openapi.yaml#/components/schemas/TierCode
+              viewport_rules_id:
+                type: string
+                description: Leave it out to get rule 0, which enforces nothing.
+    responses:
+      '201':
+        description: Created, with no methods yet.
+        headers:
+          Location:
+            $ref: ../openapi.yaml#/components/headers/Location
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Subprocess
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/methods:
+  post:
+    operationId: createMethod
+    summary: Create a method definition
+    tags:
+      - process-management
+    x-reserved: true
+    description: Create and update a method definition
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - subprocess_id
+              - code
+            properties:
+              subprocess_id:
+                type: string
+              code:
+                type: integer
+                minimum: 0
+    responses:
+      '201':
+        description: Created.
+        headers:
+          Location:
+            $ref: ../openapi.yaml#/components/headers/Location
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Method
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError

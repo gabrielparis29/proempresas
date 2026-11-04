@@ -1,0 +1,131 @@
+# ProEmpresas API · data shapes: process-management
+# The definitions: a Process is an ordered list of Subprocesses, and each
+# Subprocess has Methods. Written in step 3. Other files point to these
+# through ../openapi.yaml#/components/schemas/<Name>.
+
+ProcessRef:
+  type: object
+  description: A process as other records mention it.
+  required:
+    - process_id
+    - name
+  properties:
+    process_id:
+      type: string
+    name:
+      type: string
+      examples:
+        - LEVANTAMIENTO
+ProcessSummary:
+  type: object
+  description: One card of the CREAR tab.
+  required:
+    - process_id
+    - name
+    - description
+    - first_tier_required_code
+  properties:
+    process_id:
+      type: string
+    name:
+      type: string
+      examples:
+        - LEVANTAMIENTO
+    description:
+      type: string
+      examples:
+        - Recopilación de información
+    first_tier_required_code:
+      $ref: ../openapi.yaml#/components/schemas/TierCode
+Process:
+  description: A process with its subprocesses in order.
+  allOf:
+    - $ref: ../openapi.yaml#/components/schemas/ProcessSummary
+    - type: object
+      required:
+        - subprocesses
+      properties:
+        subprocesses:
+          type: array
+          description: Ordered by step_position, starting at 0.
+          items:
+            $ref: ../openapi.yaml#/components/schemas/ProcessStep
+ProcessStep:
+  type: object
+  description: One subprocess in the order of a process.
+  required:
+    - step_position
+    - subprocess_id
+    - name
+    - tier_code
+    - viewport_rules
+  properties:
+    step_position:
+      type: integer
+      minimum: 0
+    subprocess_id:
+      type: string
+    name:
+      type: string
+    tier_code:
+      $ref: ../openapi.yaml#/components/schemas/TierCode
+    viewport_rules:
+      $ref: ../openapi.yaml#/components/schemas/ViewportRules
+ViewportRules:
+  type: object
+  description: >-
+    Which viewport may open which part of a subprocess. Every subprocess has
+    exactly one rule. Code 0 is the default and enforces nothing: every
+    screen part opens on any viewport. Code 1 is the Process 1 rule: first
+    contact on the phone until the first desktop resume, info inputs on
+    desktop. The API returns the code; resume also returns what it means
+    right now for each screen part.
+  required:
+    - viewport_rules_id
+    - code
+  properties:
+    viewport_rules_id:
+      type: string
+    code:
+      type: integer
+      minimum: 0
+      examples:
+        - 0
+        - 1
+Subprocess:
+  type: object
+  description: A subprocess with its tier requirement, viewport rules and methods.
+  required:
+    - subprocess_id
+    - name
+    - tier_code
+    - viewport_rules
+    - methods
+  properties:
+    subprocess_id:
+      type: string
+    name:
+      type: string
+    tier_code:
+      $ref: ../openapi.yaml#/components/schemas/TierCode
+    viewport_rules:
+      $ref: ../openapi.yaml#/components/schemas/ViewportRules
+    methods:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Method
+Method:
+  type: object
+  description: An operation available in a subprocess.
+  required:
+    - method_id
+    - subprocess_id
+    - code
+  properties:
+    method_id:
+      type: string
+    subprocess_id:
+      type: string
+    code:
+      type: integer
+      minimum: 0

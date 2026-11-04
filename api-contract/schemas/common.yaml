@@ -1,0 +1,91 @@
+# ProEmpresas API · data shapes: common
+# Small building blocks that several modules share.
+# Written in step 3. Every shape is listed in ../openapi.yaml under
+# components.schemas, and other files always point to it through there:
+# ../openapi.yaml#/components/schemas/<Name>.
+
+Money:
+  type: number
+  exclusiveMinimum: 0
+  description: An amount in Colombian pesos (COP). Always more than 0.
+  examples:
+    - 15000000
+DocumentNumber:
+  type: string
+  pattern: '^[0-9]+$'
+  description: >-
+    An identity document number (CC, CE or NIT), digits only. The screens add
+    the thousand dots.
+  examples:
+    - '1000000001'
+UserDocumentType:
+  type: integer
+  description: >-
+    Catalog user-document-types: 0 NIT, 1 CC, 2 CE. NIT is a company (client
+    type 1 Jurídico); CC and CE are people (client type 0 Natural).
+  enum:
+    - 0
+    - 1
+    - 2
+  x-enum-varnames:
+    - NIT
+    - CC
+    - CE
+CiiuCode:
+  type: string
+  pattern: '^[0-9]{4}$'
+  description: >-
+    The ID of catalog ciiu-codes: always a 4-digit code, kept as text so the
+    leading zeros survive (0010 is Asalariados). The screens show it as code
+    + " - " + description (0010 - Asalariados), and its input is a search
+    box that filters by code, description or alias (GET
+    /catalogs/ciiu-codes?q=).
+  examples:
+    - '0010'
+TierCode:
+  type: integer
+  description: 'Catalog tiers: 0 Administrador, 1 Ejecutivo.'
+  enum:
+    - 0
+    - 1
+  x-enum-varnames:
+    - ADMINISTRADOR
+    - EJECUTIVO
+  examples:
+    - 1
+Viewport:
+  type: string
+  description: The kind of screen a call comes from.
+  enum:
+    - phone
+    - desktop
+Page:
+  type: object
+  description: >-
+    The wrapper of every paginated list. Each list says in step 4 what its
+    items are.
+  required:
+    - items
+    - next_cursor
+  properties:
+    items:
+      type: array
+    next_cursor:
+      type: [string, 'null']
+      description: >-
+        Send it back as ?cursor= to get the next page. null on the last page.
+SignedUrl:
+  type: object
+  description: >-
+    A short-lived link straight to object storage, for viewing or downloading
+    a file. It stops working at expires_at.
+  required:
+    - url
+    - expires_at
+  properties:
+    url:
+      type: string
+      format: uri
+    expires_at:
+      type: string
+      format: date-time

@@ -1,0 +1,1203 @@
+# ProEmpresas API · module: client-and-process-data
+# 15 live route(s).
+# Step 1 generated this file from ARQUITECTURA, step 2 added the shared
+# parameters and step 4 the operationId, summary, request, responses and
+# examples. From now on it is edited by hand. The description holds the
+# Contract cell verbatim; the parameters and responses are the exact rules.
+
+/process-instances/{id}/data:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: Opaque id of the ProcessInstance.
+      schema:
+        type: string
+  get:
+    operationId: getProcessData
+    summary: Get everything the info-inputs screens need
+    tags:
+      - client-and-process-data
+    description: >-
+      Process data header (consolidation_status, last_completed_step, version),
+      all entries, files, completion and derived.
+    x-who: Responsible
+    x-access:
+      role: responsible
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The working data of the instance.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ProcessData
+            example:
+              process_instance_id: pi_5t9w4r
+              consolidation_status_id: 0
+              last_completed_step: 0
+              version: 3f9a1c
+              consolidated_at: null
+              entries:
+              - subprocess_id: sp_1
+                updated_at: '2026-10-21T15:48:00Z'
+                payload:
+                  client:
+                    client_type_id: 0
+                    client_name: Segismundo López Urrutia
+                    user_document_type: 1
+                    client_document_number: '1000000001'
+                    birth_date: '1981-04-12'
+                    client_ciiu_code: '4711'
+                    client_email: segismundo.lopez@example.com
+                    client_contact_number: '3157778899'
+                    client_main_address: 'Calle 45 # 12-30, Bogotá'
+                    client_height: 172
+                    client_weight: 80
+                  qualitative_report:
+                    main_activity: Tienda de barrio con venta de víveres y licores.
+                    products_services: Abarrotes, lácteos, aseo y recargas.
+                    business_organization: Atiende con su esposa; un empleado los fines de semana.
+                    willingness_to_pay: Buena; pagó a tiempo un crédito anterior.
+                    investment_plan: Comprar una nevera exhibidora y ampliar inventario.
+                    cash_flow_basis: Ventas diarias de contado.
+                    risks: Competencia de un supermercado cercano.
+                    weaknesses: Sin registros contables formales.
+                    strengths: Clientela fija de 12 años en el barrio.
+                    final_impressions: Negocio estable y ordenado.
+                  family_references:
+                    6f1c0a52:
+                      reference_name: Ana Pérez
+                      reference_contact_number: '3104455667'
+                      reference_occupation: Docente
+                      kinship_id: 4
+                      observations: Conoce el negocio desde que abrió.
+                  loan:
+                    loan_amount: 15000000
+                    loan_term: 12
+                  _meta:
+                    first_contact_locked: true
+              files:
+              - file_id: f_2a7k9d
+                file_type_id: 1
+                file_format_id: 2
+                original_name: negocio.jpg
+                size_bytes: 2483112
+                created_at: '2026-10-20T14:32:00Z'
+              - file_id: f_5m1q8z
+                file_type_id: 1
+                file_format_id: 2
+                original_name: inventario.jpg
+                size_bytes: 2190554
+                created_at: '2026-10-20T14:32:00Z'
+              completion:
+                percent: 62
+                tabs:
+                  client: true
+                  loan: false
+                  financial: false
+                sections:
+                  basic_data: true
+                  qualitative_report: true
+                  activity_photos: true
+                  loan_conditions: false
+                  personal_guarantees: false
+                  risk_bureau_queries: false
+                  financial_information: false
+                  co_debtors: false
+                  family_references: true
+                  sector_references: false
+                  commercial_references: false
+                  property_guarantee: false
+                  vehicular_guarantee: false
+                  extra_guarantee: false
+              derived:
+                monthly_fee: null
+                recommended_co_debtors: null
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/process-instances/{id}/data/entries/{subprocess_id}:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: Opaque id of the ProcessInstance.
+      schema:
+        type: string
+    - name: subprocess_id
+      in: path
+      required: true
+      description: Opaque id of the Subprocess definition.
+      schema:
+        type: string
+  get:
+    operationId: getProcessDataEntry
+    summary: Get the saved payload of one subprocess
+    tags:
+      - client-and-process-data
+    description: One payload with its ETag
+    x-who: Responsible
+    x-access:
+      role: responsible
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The payload.
+        headers:
+          ETag:
+            $ref: ../openapi.yaml#/components/headers/ETag
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ProcessDataEntry
+            example:
+              subprocess_id: sp_1
+              updated_at: '2026-10-21T15:48:00Z'
+              payload:
+                client:
+                  client_type_id: 0
+                  client_name: Segismundo López Urrutia
+                  user_document_type: 1
+                  client_document_number: '1000000001'
+                  birth_date: '1981-04-12'
+                  client_ciiu_code: '4711'
+                  client_email: segismundo.lopez@example.com
+                  client_contact_number: '3157778899'
+                  client_main_address: 'Calle 45 # 12-30, Bogotá'
+                  client_height: 172
+                  client_weight: 80
+                qualitative_report:
+                  main_activity: Tienda de barrio con venta de víveres y licores.
+                  products_services: Abarrotes, lácteos, aseo y recargas.
+                  business_organization: Atiende con su esposa; un empleado los fines de semana.
+                  willingness_to_pay: Buena; pagó a tiempo un crédito anterior.
+                  investment_plan: Comprar una nevera exhibidora y ampliar inventario.
+                  cash_flow_basis: Ventas diarias de contado.
+                  risks: Competencia de un supermercado cercano.
+                  weaknesses: Sin registros contables formales.
+                  strengths: Clientela fija de 12 años en el barrio.
+                  final_impressions: Negocio estable y ordenado.
+                family_references:
+                  6f1c0a52:
+                    reference_name: Ana Pérez
+                    reference_contact_number: '3104455667'
+                    reference_occupation: Docente
+                    kinship_id: 4
+                    observations: Conoce el negocio desde que abrió.
+                loan:
+                  loan_amount: 15000000
+                  loan_term: 12
+                _meta:
+                  first_contact_locked: true
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  patch:
+    operationId: saveProcessDataEntry
+    summary: Autosave part of the form
+    tags:
+      - client-and-process-data
+    description: Autosave. A JSON merge patch (RFC 7396). See below.
+    x-who: Responsible
+    x-access:
+      role: responsible
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      description: >-
+        Only what changed. A value of null erases that key; a card set to null
+        is removed. The save checks types and ranges only, never completeness,
+        so half-filled forms are accepted. The client sends one patch at a time
+        per instance.
+      content:
+        application/merge-patch+json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/LevantamientoPayload
+          example:
+            loan:
+              loan_amount: 15000000
+              loan_term: 12
+            family_references:
+              '6f1c0a52':
+                reference_name: Ana Pérez
+                kinship_id: 4
+              'a93d77b1': null
+    responses:
+      '200':
+        description: Saved. The new version, the completion tree and the computed values.
+        headers:
+          ETag:
+            $ref: ../openapi.yaml#/components/headers/ETag
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - version
+                - completion
+                - derived
+              properties:
+                version:
+                  $ref: ../openapi.yaml#/components/schemas/DataVersion
+                completion:
+                  $ref: ../openapi.yaml#/components/schemas/Completion
+                derived:
+                  $ref: ../openapi.yaml#/components/schemas/Derived
+            example:
+              version: 3f9a1d
+              completion:
+                percent: 62
+                tabs:
+                  client: false
+                  loan: false
+                  financial: false
+                sections:
+                  basic_data: true
+                  qualitative_report: true
+                  activity_photos: true
+                  loan_conditions: false
+                  personal_guarantees: false
+                  risk_bureau_queries: false
+                  financial_information: false
+                  co_debtors: false
+                  family_references: false
+                  sector_references: false
+                  commercial_references: false
+                  property_guarantee: false
+                  vehicular_guarantee: false
+                  extra_guarantee: false
+              derived:
+                monthly_fee: null
+                recommended_co_debtors: null
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTierRoleOrViewport
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../openapi.yaml#/components/responses/DataLocked
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/uploads:
+  post:
+    operationId: createUpload
+    summary: Start a staged upload and get a URL to send the bytes to
+    tags:
+      - client-and-process-data
+    description: Starts a staged upload and returns a presigned PUT URL.
+    x-who: Tier 1
+    x-access:
+      tier: 1
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - file_type_id
+              - content_type
+              - size_bytes
+              - original_name
+            properties:
+              file_type_id:
+                $ref: ../openapi.yaml#/components/schemas/FileType
+                minimum: 1
+                description: >-
+                  Catalog file-types, 1 to 10 (0 is only for generated documents).
+                  It decides which formats and sizes are allowed.
+              content_type:
+                type: string
+                description: The file's media type. The server turns it into file_format_id.
+                enum:
+                  - application/pdf
+                  - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+                  - image/jpeg
+                  - image/png
+              size_bytes:
+                type: integer
+                minimum: 1
+              original_name:
+                type: string
+                minLength: 1
+          example:
+            file_type_id: 1
+            content_type: image/jpeg
+            size_bytes: 2483112
+            original_name: negocio.jpg
+    responses:
+      '201':
+        description: >-
+          Staged. PUT the bytes to upload_url with upload_headers within 15
+          minutes, then attach the upload before expires_at (24 hours).
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Upload
+            example:
+              upload_id: up_7c2d
+              file_type_id: 1
+              original_name: negocio.jpg
+              size_bytes: 2483112
+              upload_url: https://storage.example.com/staging/up_7c2d?signature=abc
+              upload_headers:
+                Content-Type: image/jpeg
+              expires_at: '2026-10-26T18:00:00Z'
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '422':
+        description: validation_error, or upload_invalid when the type, format or size does not fit the slot.
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemValidationError
+                - $ref: ../openapi.yaml#/components/schemas/ProblemUploadInvalid
+            examples:
+              validation_error:
+                $ref: ../openapi.yaml#/components/examples/ValidationError
+              upload_invalid:
+                $ref: ../openapi.yaml#/components/examples/UploadInvalid
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/uploads/{upload_id}:
+  parameters:
+    - name: upload_id
+      in: path
+      required: true
+      description: Opaque id of the staged Upload.
+      schema:
+        type: string
+  delete:
+    operationId: deleteUpload
+    summary: Remove a staged photo before Guardar
+    tags:
+      - client-and-process-data
+    description: >-
+      Removes a staged file: the X on Primer Contacto before Guardar.
+    x-who: Uploader
+    x-access:
+      role: uploader
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '204':
+        description: Removed.
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/process-instances/{id}/files:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: Opaque id of the ProcessInstance.
+      schema:
+        type: string
+  post:
+    operationId: attachFile
+    summary: Attach a staged upload to a slot
+    tags:
+      - client-and-process-data
+    description: >-
+      Attaches a staged upload to a slot. Returns the file and the new completion.
+    x-who: Responsible
+    x-access:
+      role: responsible
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - upload_id
+              - file_type_id
+            properties:
+              upload_id:
+                type: string
+              file_type_id:
+                $ref: ../openapi.yaml#/components/schemas/FileType
+                minimum: 1
+                description: The slot, 1 to 10. A single-file slot replaces its previous file.
+          example:
+            upload_id: up_4b8f
+            file_type_id: 5
+    responses:
+      '201':
+        description: >-
+          Attached: the bytes were copied to the supporting files and the
+          staged copy deleted. The new file and the new completion.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - file
+                - completion
+              properties:
+                file:
+                  $ref: ../openapi.yaml#/components/schemas/SupportingFile
+                completion:
+                  $ref: ../openapi.yaml#/components/schemas/Completion
+            example:
+              file:
+                file_id: f_8c3v1n
+                file_type_id: 5
+                file_format_id: 0
+                original_name: consulta_cr_cedula.pdf
+                size_bytes: 412876
+                created_at: '2026-10-21T15:52:00Z'
+              completion:
+                percent: 65
+                tabs:
+                  client: true
+                  loan: false
+                  financial: false
+                sections:
+                  basic_data: true
+                  qualitative_report: true
+                  activity_photos: true
+                  loan_conditions: false
+                  personal_guarantees: false
+                  risk_bureau_queries: false
+                  financial_information: false
+                  co_debtors: false
+                  family_references: true
+                  sector_references: false
+                  commercial_references: false
+                  property_guarantee: false
+                  vehicular_guarantee: false
+                  extra_guarantee: false
+      '200':
+        description: The upload was already attached; its existing file is returned.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - file
+                - completion
+              properties:
+                file:
+                  $ref: ../openapi.yaml#/components/schemas/SupportingFile
+                completion:
+                  $ref: ../openapi.yaml#/components/schemas/Completion
+            example:
+              file:
+                file_id: f_8c3v1n
+                file_type_id: 5
+                file_format_id: 0
+                original_name: consulta_cr_cedula.pdf
+                size_bytes: 412876
+                created_at: '2026-10-21T15:52:00Z'
+              completion:
+                percent: 65
+                tabs:
+                  client: true
+                  loan: false
+                  financial: false
+                sections:
+                  basic_data: true
+                  qualitative_report: true
+                  activity_photos: true
+                  loan_conditions: false
+                  personal_guarantees: false
+                  risk_bureau_queries: false
+                  financial_information: false
+                  co_debtors: false
+                  family_references: true
+                  sector_references: false
+                  commercial_references: false
+                  property_guarantee: false
+                  vehicular_guarantee: false
+                  extra_guarantee: false
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTierRoleOrViewport
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        description: upload_missing (the bytes are not in storage yet), or data_locked.
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemUploadMissing
+                - $ref: ../openapi.yaml#/components/schemas/ProblemDataLocked
+            examples:
+              upload_missing:
+                $ref: ../openapi.yaml#/components/examples/UploadMissing
+              data_locked:
+                $ref: ../openapi.yaml#/components/examples/DataLocked
+      '422':
+        description: validation_error, or upload_invalid when the file does not fit the slot.
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemValidationError
+                - $ref: ../openapi.yaml#/components/schemas/ProblemUploadInvalid
+            examples:
+              validation_error:
+                $ref: ../openapi.yaml#/components/examples/ValidationError
+              upload_invalid:
+                $ref: ../openapi.yaml#/components/examples/UploadInvalid
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  get:
+    operationId: listFiles
+    summary: List the files of a visit
+    tags:
+      - client-and-process-data
+    description: >-
+      Files with file_type_id, original_name, size_bytes and created_at. ?file_type_id=
+      filters.
+    x-who: Responsible
+    x-access:
+      role: responsible
+    parameters:
+      - name: file_type_id
+        in: query
+        description: Only files of this slot (catalog file-types).
+        schema:
+          $ref: ../openapi.yaml#/components/schemas/FileType
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The files. Bounded by the instance, so not paginated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../openapi.yaml#/components/schemas/SupportingFile
+            example:
+              items:
+              - file_id: f_2a7k9d
+                file_type_id: 1
+                file_format_id: 2
+                original_name: negocio.jpg
+                size_bytes: 2483112
+                created_at: '2026-10-20T14:32:00Z'
+              - file_id: f_5m1q8z
+                file_type_id: 1
+                file_format_id: 2
+                original_name: inventario.jpg
+                size_bytes: 2190554
+                created_at: '2026-10-20T14:32:00Z'
+              - file_id: f_8c3v1n
+                file_type_id: 5
+                file_format_id: 0
+                original_name: consulta_cr_cedula.pdf
+                size_bytes: 412876
+                created_at: '2026-10-21T15:52:00Z'
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/files/{file_id}/download-url:
+  parameters:
+    - name: file_id
+      in: path
+      required: true
+      description: Opaque id of the SupportingFileReference.
+      schema:
+        type: string
+  get:
+    operationId: getFileDownloadUrl
+    summary: Get a short-lived link to a file
+    tags:
+      - client-and-process-data
+    description: A short-lived presigned GET
+    x-who: Involved users
+    x-access:
+      role: involved
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The link.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/SignedUrl
+            example:
+              url: https://storage.example.com/supporting-files/f_2a7k9d?signature=abc
+              expires_at: '2026-10-21T16:05:00Z'
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/process-instances/{id}/files/{file_id}:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: Opaque id of the ProcessInstance.
+      schema:
+        type: string
+    - name: file_id
+      in: path
+      required: true
+      description: Opaque id of the SupportingFileReference.
+      schema:
+        type: string
+  delete:
+    operationId: deleteFile
+    summary: Remove a file while editing is open
+    tags:
+      - client-and-process-data
+    description: >-
+      Removes a file while editing is open: the X beside a file name. Returns the
+      new completion.
+    x-who: Responsible
+    x-access:
+      role: responsible
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: Removed. The new completion.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - completion
+              properties:
+                completion:
+                  $ref: ../openapi.yaml#/components/schemas/Completion
+            example:
+              completion:
+                percent: 60
+                tabs:
+                  client: true
+                  loan: false
+                  financial: false
+                sections:
+                  basic_data: true
+                  qualitative_report: true
+                  activity_photos: true
+                  loan_conditions: false
+                  personal_guarantees: false
+                  risk_bureau_queries: false
+                  financial_information: false
+                  co_debtors: false
+                  family_references: true
+                  sector_references: false
+                  commercial_references: false
+                  property_guarantee: false
+                  vehicular_guarantee: false
+                  extra_guarantee: false
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTierRoleOrViewport
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../openapi.yaml#/components/responses/DataLocked
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/clients:
+  get:
+    operationId: listClients
+    summary: Search clients
+    tags:
+      - client-and-process-data
+    description: ?q= by name or document. No screen yet
+    x-who: Tier 1
+    x-access:
+      tier: 1
+    parameters:
+      - name: q
+        in: query
+        description: Matches the client's name or document number.
+        schema:
+          type: string
+      - $ref: ../openapi.yaml#/components/parameters/limit
+      - $ref: ../openapi.yaml#/components/parameters/cursor
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: One page of clients.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../openapi.yaml#/components/schemas/Page
+                - properties:
+                    items:
+                      items:
+                        $ref: ../openapi.yaml#/components/schemas/ClientSummary
+            example:
+              items:
+              - client_id: c_8w2e5t
+                client_name: Martha Lucía Gómez Ríos
+                user_document_type: 1
+                client_document_number: '52345678'
+              - client_id: c_1j5h7g
+                client_name: Ferretería El Tornillo S.A.S.
+                user_document_type: 0
+                client_document_number: '900123456'
+              next_cursor: null
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/clients/{client_id}:
+  parameters:
+    - name: client_id
+      in: path
+      required: true
+      description: Opaque id of the Client.
+      schema:
+        type: string
+  get:
+    operationId: getClient
+    summary: Get a client's consolidated data
+    tags:
+      - client-and-process-data
+    description: >-
+      Consolidated PersonalData and the three reference lists. No screen yet.
+    x-who: Tier 1
+    x-access:
+      tier: 1
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: >-
+          The client, once Aprobar has consolidated its first visit. Before
+          that it answers 404 not_found: its data still lives in the instance.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Client
+            example:
+              client_id: c_8w2e5t
+              client_type_id: 0
+              client_name: Martha Lucía Gómez Ríos
+              user_document_type: 1
+              client_document_number: '52345678'
+              birth_date: '1975-09-03'
+              client_ciiu_code: '4711'
+              client_email: martha.gomez@example.com
+              client_contact_number: '3209876543'
+              client_main_address: 'Carrera 7 # 80-15, Bogotá'
+              client_height: 160
+              client_weight: 62
+              qualitative_report: 1. Tienda de barrio. 2. Víveres, lácteos y aseo. 3. Atiende
+                con su hija. 4. Buena; sin moras. 5. Ampliar el local. 6. Ventas diarias de contado.
+                7. Arriendo del local. 8. Sin contabilidad formal. 9. Clientela fija. 10. Negocio
+                estable.
+              family_references:
+              - family_reference_id: fr_1
+                reference_name: Luis Gómez
+                reference_contact_number: '3001112233'
+                reference_occupation: Conductor
+                kinship_id: 4
+                observations: Hermano; vive en el mismo barrio.
+              sector_references:
+              - sector_reference_id: sr_1
+                name: Panadería La Espiga
+                reference_address: 'Carrera 7 # 80-21, Bogotá'
+                observations: Vecina del negocio hace 10 años.
+              commercial_references:
+              - commercial_reference_id: cr_1
+                name: Distribuidora Lácteos del Norte
+                reference_address: 'Calle 80 # 20-10, Bogotá'
+                reference_contact_number: '6017654321'
+                reference_business_relation: Proveedor
+                reference_birth_date: '2010-02-01'
+                payment_method_id: 1
+                reference_amount: 1200000
+                observations: Paga a 30 días sin retrasos.
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/clients/{client_id}/loans:
+  parameters:
+    - name: client_id
+      in: path
+      required: true
+      description: Opaque id of the Client.
+      schema:
+        type: string
+  get:
+    operationId: listClientLoans
+    summary: List a client's loans
+    tags:
+      - client-and-process-data
+    description: The loans of a client. No screen yet
+    x-who: Tier 1
+    x-access:
+      tier: 1
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: >-
+          The client's consolidated loans; a loan whose visit is not approved
+          yet is left out. A client has few, so the list is not paginated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../openapi.yaml#/components/schemas/Loan
+            example:
+              items:
+              - loan_id: l_6v1n8b
+                client_id: c_8w2e5t
+                loan_status_id: 1
+                loan_destination_id: 0
+                intended_ciiu_code: '4711'
+                loan_payment_frequency_id: 1
+                portfolio_id: 1
+                loan_amount: 8000000
+                loan_term: 18
+                loan_rate: 26.8
+                payday: 15
+                monthly_fee: 533541
+                created_at: '2026-10-02T15:20:00Z'
+                personal_guarantees:
+                - personal_guarantee_id: pg_1
+                  personal_guarantee_kinship_id: 10
+                  name: Jorge Enrique Ríos Peña
+                  personal_guarantee_type_id: 0
+                  user_document_type: 1
+                  guarantee_document_number: '79888777'
+                property_guarantee: null
+                vehicular_guarantee:
+                  vehicular_guarantee_id: vg_1
+                  vehicle_type_id: 6
+                  license_plate: ABC12D
+                  market_value: 6500000
+                  real_value: 5200000
+                  description: Motocicleta 150 cc, modelo 2021.
+                extra_guarantee: null
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/loans/{loan_id}:
+  parameters:
+    - name: loan_id
+      in: path
+      required: true
+      description: Opaque id of the Loan.
+      schema:
+        type: string
+  get:
+    operationId: getLoan
+    summary: Get a loan with its guarantees
+    tags:
+      - client-and-process-data
+    description: LoanData and its guarantees. No screen yet
+    x-who: Tier 1
+    x-access:
+      tier: 1
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: >-
+          The loan, once Aprobar has consolidated it. Before that it answers
+          404 not_found: its data still lives in the instance.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Loan
+            example:
+              loan_id: l_6v1n8b
+              client_id: c_8w2e5t
+              loan_status_id: 1
+              loan_destination_id: 0
+              intended_ciiu_code: '4711'
+              loan_payment_frequency_id: 1
+              portfolio_id: 1
+              loan_amount: 8000000
+              loan_term: 18
+              loan_rate: 26.8
+              payday: 15
+              monthly_fee: 533541
+              created_at: '2026-10-02T15:20:00Z'
+              personal_guarantees:
+              - personal_guarantee_id: pg_1
+                personal_guarantee_kinship_id: 10
+                name: Jorge Enrique Ríos Peña
+                personal_guarantee_type_id: 0
+                user_document_type: 1
+                guarantee_document_number: '79888777'
+              property_guarantee: null
+              vehicular_guarantee:
+                vehicular_guarantee_id: vg_1
+                vehicle_type_id: 6
+                license_plate: ABC12D
+                market_value: 6500000
+                real_value: 5200000
+                description: Motocicleta 150 cc, modelo 2021.
+              extra_guarantee: null
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/catalogs:
+  get:
+    operationId: listCatalogs
+    summary: Get all 21 dropdown catalogs at once
+    tags:
+      - client-and-process-data
+    description: >-
+      The 21 screen catalogs in one ETag-cached response, so every dropdown loads
+      at once.
+    x-who: Authenticated
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/If-None-Match
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: Every catalog, keyed by its name.
+        headers:
+          ETag:
+            $ref: ../openapi.yaml#/components/headers/ETag
+          Cache-Control:
+            $ref: ../openapi.yaml#/components/headers/Cache-Control
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - catalogs
+              properties:
+                catalogs:
+                  type: object
+                  propertyNames:
+                    $ref: ../openapi.yaml#/components/schemas/CatalogName
+                  additionalProperties:
+                    type: array
+                    items:
+                      $ref: ../openapi.yaml#/components/schemas/CatalogItem
+            example:
+              catalogs:
+                user-document-types:
+                  - id: 0
+                    description: NIT
+                  - id: 1
+                    description: CC
+                  - id: 2
+                    description: CE
+                ciiu-codes:
+                  - id: '0010'
+                    description: Asalariados
+      '304':
+        description: Not modified. The copy the client has is still current.
+        headers:
+          ETag:
+            $ref: ../openapi.yaml#/components/headers/ETag
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/catalogs/{catalog_name}:
+  parameters:
+    - name: catalog_name
+      in: path
+      required: true
+      description: Catalog name in kebab-case, as listed by GET /catalogs (e.g.
+        ciiu-codes).
+      schema:
+        $ref: ../openapi.yaml#/components/schemas/CatalogName
+  get:
+    operationId: getCatalog
+    summary: Get one catalog, or search the CIIU codes
+    tags:
+      - client-and-process-data
+    description: >-
+      One catalog. ciiu-codes accepts ?q= for the Código CIIU search.
+    x-who: Authenticated
+    parameters:
+      - name: q
+        in: query
+        description: >-
+          Only for ciiu-codes, ignored elsewhere. Keeps the codes whose code,
+          description or one of its aliases contains the text, ignoring case
+          and accents, so "0010", "asalariados" and "nomina" all find
+          0010 - Asalariados. Aliases are everyday search words that are not
+          in the description (tienda finds 4711); they are stored with the
+          code but never returned.
+        schema:
+          type: string
+      - $ref: ../openapi.yaml#/components/parameters/If-None-Match
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The catalog's options.
+        headers:
+          ETag:
+            $ref: ../openapi.yaml#/components/headers/ETag
+          Cache-Control:
+            $ref: ../openapi.yaml#/components/headers/Cache-Control
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../openapi.yaml#/components/schemas/CatalogItem
+            example:
+              items:
+                - id: '0010'
+                  description: Asalariados
+      '304':
+        description: Not modified. The copy the client has is still current.
+        headers:
+          ETag:
+            $ref: ../openapi.yaml#/components/headers/ETag
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError

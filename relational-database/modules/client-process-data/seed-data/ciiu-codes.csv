@@ -1,0 +1,507 @@
+ciiu_code,description,aliases
+0010,Asalariados,empleado|trabajador dependiente|nómina|sueldo|contrato laboral
+0020,Pensionados,jubilado|retirado|mesada pensional|colpensiones
+0081,"Sin Actividad económica, solo personas naturales",desempleado|ama de casa|sin empleo|estudiante|cesante
+0082,Personas Naturales Subsidiadas por Terceros,dependiente económico|mantenido|ayuda familiar|remesas
+0090,"Rentistas de Capital, solo personas naturales",arrendador|arriendos|inversionista|cdt|dividendos|intereses|renta de inmuebles
+0111,"Cultivo de cereales (excepto arroz), legumbres y semillas oleaginosas",maíz|soya|fríjol|trigo|cebada|sorgo|ajonjolí|garbanzo|lenteja
+0112,Cultivo de arroz,arrocero|arrozal|siembra de arroz
+0113,"Cultivo de hortalizas, raíces y tubérculos",papa|yuca|cebolla|tomate|zanahoria|ñame|huerta|verduras
+0114,Cultivo de tabaco,tabacalero|hoja de tabaco|picadura
+0115,Cultivo de plantas textiles,algodón|fique|cabuya|lino|sisal
+0119,Otros cultivos transitorios n.c.p.,forrajes|pasto de corte|sandía|melón|cultivo de ciclo corto
+0121,Cultivo de frutas tropicales y subtropicales,mango|piña|papaya|aguacate|guayaba|maracuyá|lulo|cítricos|naranja|fruticultor
+0122,Cultivo de plátano y banano,platanero|bananero|guineo|bananera
+0123,Cultivo de café,caficultor|cafetero|finca cafetera|cafetal
+0124,Cultivo de caña de azúcar,cañicultor|cañero|trapiche|ingenio|caña panelera
+0125,Cultivo de flor de corte,floricultor|floricultura|rosas|claveles|cultivo de flores|crisantemos
+0126,Cultivo de palma para aceite (palma africana) y otros frutos oleaginosos,palmicultor|palmero|fruto de palma|coco
+0127,Cultivo de plantas con las que se preparan bebidas,cacao|cacaotero|cultivo de té|yerba mate|infusiones
+0128,Cultivo de especias y de plantas aromáticas y medicinales,hierbas|albahaca|cilantro|orégano|jengibre|cúrcuma|manzanilla|pimienta|plantas curativas
+0129,Otros cultivos permanentes n.c.p.,caucho natural|frutales|nueces|marañón
+0130,"Propagación de plantas (actividades de los viveros, excepto viveros forestales)",plántulas|semilleros|jardinería|plantas ornamentales|venta de matas
+0141,Cría de ganado bovino y bufalino,ganadería|ganadero|vacas|reses|lechería|ceba|búfalos|hato|terneros
+0142,Cría de caballos y otros equinos,caballeriza|yeguada|mulas|burros|haras
+0143,Cría de ovejas y cabras,ovinos|caprinos|chivos|corderos|lana
+0144,Cría de ganado porcino,cerdos|porcicultor|porcicultura|marranos|cochinos|porqueriza
+0145,Cría de aves de corral,avícola|avicultura|pollos|gallinas|huevos|galpón|pollos de engorde|codornices|pavos
+0149,Cría de otros animales n.c.p.,apicultura|abejas|miel|cuyes|conejos|zoocría|lombricultura
+0150,Explotación mixta (agrícola y pecuaria),finca|granja|agropecuario|parcela|campesino|agricultura y ganadería
+0161,Actividades de apoyo a la agricultura,fumigación|arado|maquinaria agrícola|recolección de cosecha|jornalero|tractorista
+0162,Actividades de apoyo a la ganadería,inseminación|herraje|esquila|vaquero|ordeño|veterinario rural|marcación de ganado
+0163,Actividades posteriores a la cosecha,secado de granos|beneficio de café|selección de frutas|empaque de frutas|postcosecha
+0164,Tratamiento de semillas para propagación,semillas certificadas|semillas mejoradas|certificación de semillas
+0170,Caza ordinaria y mediante trampas y actividades de servicios conexas,cacería|cazador|trampero|captura de animales
+0210,Silvicultura y otras actividades forestales,reforestación|plantación forestal|bosques|árboles maderables|pinos|eucalipto|teca
+0220,Extracción de madera,tala|leñador|corte de árboles|explotación maderera|leña|motosierrista
+0230,Recolección de productos forestales diferentes a la madera,resinas|látex|frutos silvestres|musgo|hongos|guadua
+0240,Servicios de apoyo a la silvicultura,inventario forestal|control de incendios forestales|vivero forestal|manejo de bosques
+0311,Pesca marítima,pescador|pesca en mar|lancha pesquera|atún|camarón|pesca artesanal
+0312,Pesca de agua dulce,pescador de río|pesca en río|bocachico|bagre|ciénaga|pesca continental
+0321,Acuicultura marítima,camaronera|cultivo de camarón|maricultura|ostras|langostinos
+0322,Acuicultura de agua dulce,piscicultura|tilapia|mojarra|trucha|cachama|estanques de peces
+0510,Extracción de hulla (carbón de piedra),minería de carbón|mina de carbón|carbonero|socavón|carbón mineral|antracita
+0520,Extracción de carbón lignito,carbón café|carbón pardo|minería de lignito
+0610,Extracción de petróleo crudo,hidrocarburos|pozos petroleros|perforación|petrolera
+0620,Extracción de gas natural,hidrocarburos|gasífera|pozo de gas|gas metano
+0710,Extracción de minerales de hierro,mina de hierro|hematita|magnetita|mineral ferroso
+0721,Extracción de minerales de uranio y de torio,minerales radiactivos|mina de uranio
+0722,Extracción de oro y otros metales preciosos,minería de oro|mina de oro|barequero|barequeo|mazamorreo|plata|platino|minería artesanal
+0723,Extracción de minerales de níquel,mina de níquel|ferroníquel
+0729,Extracción de otros minerales metalíferos no ferrosos n.c.p.,cobre|zinc|plomo|estaño|bauxita|coltán
+0811,"Extracción de piedra, arena, arcillas comunes, yeso y anhidrita",cantera|arenera|balastro|gravilla|grava|recebo|material de río
+0812,"Extracción de arcillas de uso industrial, caliza, caolín y bentonitas",calera|mina de cal|mármol|feldespato|dolomita
+0820,"Extracción de esmeraldas, piedras preciosas y semipreciosas",guaquero|gemas|mina de esmeraldas|zafiros|rubíes
+0891,Extracción de minerales para la fabricación de abonos y productos químicos,fosfatos|roca fosfórica|azufre|potasio
+0892,Extracción de halita (sal),salina|mina de sal|sal gema|sal marina
+0899,Extracción de otros minerales no metálicos n.c.p.,talco|grafito|cuarzo|mica|baritina|sílice
+0910,Actividades de apoyo para la extracción de petróleo y de gas natural,servicios petroleros|perforación de pozos|workover|sísmica|contratista petrolero
+0990,Actividades de apoyo para otras actividades de explotación de minas y canteras,servicios mineros|voladuras|exploración minera|perforación minera|topografía minera
+1011,Procesamiento y conservación de carne y productos cárnicos,frigorífico|matadero|carnicería|embutidos|salchichas|chorizo|jamón|desposte|salsamentaria
+1012,"Procesamiento y conservación de pescados, crustáceos y moluscos",pescadería|mariscos|atún enlatado|sardinas|camarón congelado|langostinos
+1020,"Procesamiento y conservación de frutas, legumbres, hortalizas y tubérculos",pulpa de fruta|mermelada|bocadillo|compota|encurtidos|vegetales congelados|fruta deshidratada
+1031,Extracción de aceites de origen vegetal crudos,extractora|aceite de palma crudo|torta de soya|prensado de semillas
+1032,Elaboración de aceites y grasas de origen vegetal refinados,aceite de cocina|aceite comestible|margarina|manteca vegetal|refinería de aceite
+1033,Elaboración de aceites y grasas de origen animal,sebo|manteca de cerdo|aceite de pescado|grasa animal
+1040,Elaboración de productos lácteos,quesera|quesos|yogur|kumis|leche pasteurizada|mantequilla|arequipe|cuajada|helados
+1051,Elaboración de productos de molinería,molino|harina de trigo|harina de maíz|molino de arroz|trilladora de arroz|sémola
+1052,Elaboración de almidones y productos derivados del almidón,fécula|maicena|almidón de yuca|glucosa|dextrina
+1061,Trilla de café,trilladora|café pergamino|café verde|café de exportación|excelso
+1062,"Descafeinado, tostión y molienda del café",tostadora de café|torrefactora|café molido|café tostado|café en grano
+1063,Otros derivados del café,café instantáneo|café liofilizado|extracto de café|café soluble
+1071,Elaboración y refinación de azúcar,ingenio azucarero|ingenio|azucarera|melaza
+1072,Elaboración de panela,trapiche|panelero|molienda de caña|rapadura|panela pulverizada
+1081,Elaboración de productos de panadería,panadero|pastelería|repostería|tortas|ponqué|galletas|almojábanas|pandebono|buñuelos|bizcochería
+1082,"Elaboración de cacao, chocolate y productos de confitería",dulces|golosinas|caramelos|chocolatinas|bombones|chicles|dulcería
+1083,"Elaboración de macarrones, fideos, alcuzcuz y productos farináceos similares",pasta|espaguetis|pastas alimenticias|tallarines|lasaña
+1084,Elaboración de comidas y platos preparados,comida congelada|comidas listas|catering industrial|tamales|empanadas congeladas
+1089,Elaboración de otros productos alimenticios n.c.p.,arepas|pasabocas|snacks|salsas|condimentos|vinagre|sopas en sobre|gelatinas|levadura
+1090,Elaboración de alimentos preparados para animales,concentrado|comida para perros|comida para mascotas|alimento balanceado|pienso|sal mineralizada
+1101,"Destilación, rectificación y mezcla de bebidas alcohólicas",licorera|destilería|aguardiente|ron|whisky|vodka|ginebra
+1102,Elaboración de bebidas fermentadas no destiladas,vino|vinícola|chicha|guarapo|sidra|bodega de vinos
+1103,"Producción de malta, elaboración de cervezas y otras bebidas malteadas",cervecería|cerveza artesanal|maltería|pola|birra
+1104,"Elaboración de bebidas no alcohólicas, producción de aguas minerales y otras aguas embotelladas",gaseosas|refrescos|jugos|agua en bolsa|bebidas energizantes|hidratantes|té helado
+1200,Elaboración de productos de tabaco,cigarrillos|tabacalera|puros|cigarros|picadura
+1311,Preparación e hilatura de fibras textiles,hilandería|hilos|hilaza|hilado de algodón
+1312,Tejeduría de productos textiles,telares|telas|tejidos planos|fábrica de telas|textilera
+1313,Acabado de productos textiles,tintorería industrial|estampado textil|teñido de telas|blanqueo de telas|sublimación
+1391,Fabricación de tejidos de punto y ganchillo,telas de punto|tricot|jersey|crochet|tejido circular
+1392,"Confección de artículos con materiales textiles, excepto prendas de vestir",lencería de hogar|sábanas|cortinas|toallas|cobijas|carpas|lonas|cojines|forros
+1393,Fabricación de tapetes y alfombras para pisos,moquetas|tapices|felpudos|alfombrado
+1394,"Fabricación de cuerdas, cordeles, cables, bramantes y redes",lazos|sogas|mallas|cabuyería|piola
+1399,Fabricación de otros artículos textiles n.c.p.,cintas|encajes|bordados|etiquetas tejidas|fieltro|guata|marquillas
+1410,"Confección de prendas de vestir, excepto prendas de piel",confeccionista|taller de confección|modista|sastrería|costurera|ropa|maquila de ropa|uniformes|jeans|dotaciones
+1420,Fabricación de artículos de piel,peletería|abrigos de piel|pieles finas
+1430,Fabricación de artículos de punto y ganchillo,sacos tejidos|suéteres|buzos|medias|calcetines|ropa tejida|crochet|chompas
+1511,Curtido y recurtido de cueros; recurtido y teñido de pieles,curtiembre|tenería|curtidor|cuero crudo
+1512,"Fabricación de artículos de viaje, bolsos de mano y artículos similares elaborados en cuero, y fabricación de artículos de talabartería y guarnicionería",marroquinería|maletas|carteras|billeteras|correas|cinturones|sillas de montar|monturas|aperos
+1513,"Fabricación de artículos de viaje, bolsos de mano y artículos similares; artículos de talabartería y guarnicionería elaborados en otros materiales",morrales|mochilas|maletines|tulas|canguros|marroquinería sintética
+1521,"Fabricación de calzado de cuero y piel, con cualquier tipo de suela",zapatería|zapatero|zapatos de cuero|botas de cuero|mocasines
+1522,"Fabricación de otros tipos de calzado, excepto calzado de cuero y piel",tenis|chanclas|sandalias|botas de caucho|zapatos sintéticos|alpargatas|zapatillas
+1523,Fabricación de partes del calzado,suelas|plantillas|capelladas|tacones|hormas
+1610,"Aserrado, acepillado e impregnación de la madera",aserrío|aserradero|tablas|vigas|madera inmunizada|cepillado de madera
+1620,"Fabricación de hojas de madera para enchapado; fabricación de tableros contrachapados, tableros laminados, tableros de partículas y otros tableros y paneles",triplex|aglomerado|mdf|enchapes|chapilla
+1630,"Fabricación de partes y piezas de madera, de carpintería y ebanistería para la construcción",puertas de madera|ventanas de madera|closets|pisos de madera|escaleras de madera|carpintero|marcos
+1640,Fabricación de recipientes de madera,estibas|cajas de madera|guacales|barriles|toneles|pallets
+1690,"Fabricación de otros productos de madera; fabricación de artículos de corcho, cestería y espartería",artesanías en madera|canastos|mimbre|palillos|ganchos de ropa|tallas en madera|bambú
+1701,Fabricación de pulpas (pastas) celulósicas; papel y cartón,papelera|celulosa|papel bond|papel kraft|cartulina
+1702,"Fabricación de papel y cartón ondulado (corrugado); fabricación de envases, empaques y de embalajes de papel y cartón",cajas de cartón|corrugadora|bolsas de papel|cajas plegadizas|empaques de cartón
+1709,Fabricación de otros artículos de papel y cartón,papel higiénico|servilletas|cuadernos|pañales|toallas de cocina|sobres|vasos de papel|platos desechables
+1811,Actividades de impresión,imprenta|litografía|tipografía|serigrafía|impresos|tarjetas|volantes|publicidad impresa|offset
+1812,Actividades de servicios relacionados con la impresión,encuadernación|troquelado|diseño editorial|preprensa|plastificado|acabados gráficos
+1820,Producción de copias a partir de grabaciones originales,duplicación de cd|copias de dvd|quemado de discos|reproducción de software
+1910,Fabricación de productos de hornos de coque,coquería|coquizadora|carbón coquizable
+1921,Fabricación de productos de la refinación del petróleo,refinería|gasolina|diésel|acpm|asfalto|lubricantes|parafina
+1922,Actividad de mezcla de combustibles,biodiésel|etanol|gasolina oxigenada|mezcladora
+2012,Fabricación de abonos y compuestos inorgánicos nitrogenados,fertilizantes|urea|nitrógeno|amoníaco|fertilizadora
+2013,Fabricación de plásticos en formas primarias,resinas|pvc|polietileno|polipropileno|pellets plásticos|granulado plástico
+2014,Fabricación de caucho sintético en formas primarias,elastómeros|neopreno|látex sintético
+2021,Fabricación de plaguicidas y otros productos químicos de uso agropecuario,insecticidas|herbicidas|fungicidas|agroquímicos|veneno para plagas|fumigantes
+2022,"Fabricación de pinturas, barnices y revestimientos similares, tintas para impresión y masillas",lacas|esmaltes|vinilos|anticorrosivos|thinner|estuco|selladores
+2023,"Fabricación de jabones y detergentes, preparados para limpiar y pulir; perfumes y preparados de tocador",cosméticos|champú|cremas|maquillaje|desodorantes|productos de aseo|limpiadores|blanqueador|cloro|suavizante|lociones
+2029,Fabricación de otros productos químicos n.c.p.,pegantes|adhesivos|explosivos|pólvora|aditivos|reactivos|químicos industriales
+2030,Fabricación de fibras sintéticas y artificiales,nylon|poliéster|rayón|acrílico|licra|spandex
+2100,"Fabricación de productos farmacéuticos, sustancias químicas medicinales y productos botánicos de uso farmacéutico",medicamentos|laboratorio farmacéutico|fármacos|vitaminas|vacunas|genéricos|fitoterapéuticos|naturistas
+2211,Fabricación de llantas y neumáticos de caucho,cauchos|gomas|fábrica de llantas|neumáticos de moto
+2212,Reencauche de llantas usadas,reencauchadora|reencauchado|vulcanizado|llantas reencauchadas
+2219,"Fabricación de formas básicas de caucho y otros productos de caucho, n.c.p.",empaques|mangueras|guantes de látex|globos|bandas transportadoras|tapetes de caucho
+2221,Fabricación de formas básicas de plástico,láminas plásticas|tubería pvc|perfiles plásticos|películas plásticas|tubos de pvc
+2229,Fabricación de artículos de plástico n.c.p.,bolsas plásticas|envases plásticos|desechables|botellas pet|baldes|sillas plásticas|vasos plásticos|tanques plásticos
+2310,Fabricación de vidrio y productos de vidrio,cristalería|vidriería|espejos|frascos|fibra de vidrio|vidrio templado
+2391,Fabricación de productos refractarios,ladrillo de horno|crisoles|cerámica refractaria|hornos industriales
+2392,Fabricación de materiales de arcilla para la construcción,ladrillera|chircal|ladrillos|tejas de barro|baldosas de barro|adobe|tablón
+2393,Fabricación de otros productos de cerámica y porcelana,vajillas|loza|sanitarios|lavamanos|alfarería|pisos cerámicos|enchapes
+2394,"Fabricación de cemento, cal y yeso",cementera|clinker|calera|planta de cemento
+2395,"Fabricación de artículos de hormigón, cemento y yeso",prefabricados|bloquera|adoquines|concreto|postes de concreto|tubos de concreto|drywall|bordillos
+2396,"Corte, tallado y acabado de la piedra",marmolería|lápidas|mármol|granito|mesones|enchapes en piedra
+2399,Fabricación de otros productos minerales no metálicos n.c.p.,mezcla asfáltica|abrasivos|lijas|lana mineral|aislantes|fibrocemento|tejas de asbesto
+2410,Industrias básicas de hierro y de acero,siderúrgica|acería|varilla corrugada|lingotes|palanquilla|alambrón
+2421,Industrias básicas de metales preciosos,refinería de oro|fundidora de oro|lingotes de oro|platería industrial
+2429,Industrias básicas de otros metales no ferrosos,aluminio|cobre|zinc|plomo|estaño|laminado de aluminio
+2431,Fundición de hierro y de acero,fundidora|piezas fundidas|hierro gris|moldeo de metal
+2432,Fundición de metales no ferrosos,fundidora de aluminio|bronce|latón|piezas de aluminio
+2511,Fabricación de productos metálicos para uso estructural,estructuras metálicas|puertas metálicas|ventanas de aluminio|rejas|cerchas|soldadura|ornamentación|herrería|marquesinas
+2512,"Fabricación de tanques, depósitos y recipientes de metal, excepto los utilizados para el envase o transporte de mercancías",tanques de agua|silos|contenedores metálicos|cisternas|tanques de combustible
+2513,"Fabricación de generadores de vapor, excepto calderas de agua caliente para calefacción central",calderería|caldera industrial|condensadores de vapor
+2520,Fabricación de armas y municiones,armería|cartuchos|balas|pistolas|escopetas
+2591,"Forja, prensado, estampado y laminado de metal; pulvimetalurgia",troquelado de metal|embutido de lámina|piezas forjadas|metalmecánica
+2592,Tratamiento y revestimiento de metales; mecanizado,galvanizado|cromado|niquelado|pintura electrostática|tornería|taller de torno|fresado|anodizado
+2593,"Fabricación de artículos de cuchillería, herramientas de mano y artículos de ferretería",cuchillos|machetes|tijeras|candados|cerraduras|bisagras|alicates|martillos|palas
+2599,Fabricación de otros productos elaborados de metal n.c.p.,tornillos|clavos|puntillas|alambre|ollas|utensilios de cocina|latas|envases metálicos|resortes|cajas fuertes
+2610,Fabricación de componentes y tableros electrónicos,circuitos impresos|tarjetas electrónicas|chips|semiconductores|resistencias|condensadores
+2620,Fabricación de computadoras y de equipo periférico,ensamble de computadores|computadores|portátiles|impresoras|monitores|teclados|servidores
+2630,Fabricación de equipos de comunicación,celulares|teléfonos|radios|antenas|módems|routers|radioteléfonos|telecomunicaciones
+2640,Fabricación de aparatos electrónicos de consumo,televisores|equipos de sonido|parlantes|audífonos|amplificadores|consolas de juego
+2651,"Fabricación de equipo de medición, prueba, navegación y control",medidores|contadores de energía|termómetros|gps|instrumentos de laboratorio|sensores|manómetros
+2652,Fabricación de relojes,relojería|relojero|cronómetros
+2660,Fabricación de equipo de irradiación y equipo electrónico de uso médico y terapéutico,rayos x|equipos médicos|marcapasos|ecógrafos|electromedicina
+2670,Fabricación de instrumentos ópticos y equipo fotográfico,lentes|binoculares|microscopios|cámaras fotográficas|telescopios|láseres
+2680,Fabricación de medios magnéticos y ópticos para almacenamiento de datos,cd vírgenes|dvd|memorias usb|cintas magnéticas|discos duros
+2711,"Fabricación de motores, generadores y transformadores eléctricos",plantas eléctricas|bobinado de motores|embobinado|dinamos|alternadores
+2712,Fabricación de aparatos de distribución y control de la energía eléctrica,tableros eléctricos|breakers|interruptores|fusibles|celdas de media tensión|subestaciones
+2720,"Fabricación de pilas, baterías y acumuladores eléctricos",baterías para carro|baterías de litio|pilas recargables|power bank
+2731,Fabricación de hilos y cables eléctricos y de fibra óptica,alambre eléctrico|cable de cobre|cable coaxial|cable utp
+2732,Fabricación de dispositivos de cableado,tomacorrientes|enchufes|interruptores de pared|clavijas|canaletas|conectores
+2740,Fabricación de equipos eléctricos de iluminación,lámparas|bombillos|luminarias|reflectores|led|alumbrado|apliques
+2750,Fabricación de aparatos de uso doméstico,electrodomésticos|neveras|lavadoras|estufas|licuadoras|ventiladores|planchas|hornos microondas|calentadores
+2790,Fabricación de otros tipos de equipo eléctrico n.c.p.,cargadores|ups|reguladores de voltaje|inversores|letreros luminosos|extensiones eléctricas
+2811,"Fabricación de motores, turbinas, y partes para motores de combustión interna",motores diésel|motores fuera de borda|pistones|culatas|válvulas de motor
+2812,Fabricación de equipos de potencia hidráulica y neumática,cilindros hidráulicos|gatos hidráulicos|actuadores neumáticos|mangueras hidráulicas
+2813,"Fabricación de otras bombas, compresores, grifos y válvulas",motobombas|electrobombas|grifería|llaves de paso|registros de agua|compresores de aire
+2814,"Fabricación de cojinetes, engranajes, trenes de engranajes y piezas de transmisión",rodamientos|piñones|chumaceras|ejes de transmisión|poleas|cajas reductoras
+2815,"Fabricación de hornos, hogares y quemadores industriales",hornos de panadería|incineradores|calefactores industriales|hornos de fundición|estufas industriales
+2816,Fabricación de equipo de elevación y manipulación,grúas|montacargas|ascensores|polipastos|elevadores|bandas transportadoras|malacates
+2817,Fabricación de maquinaria y equipo de oficina (excepto computadoras y equipo periférico),fotocopiadoras|calculadoras|cajas registradoras|destructoras de papel|máquinas de escribir
+2818,Fabricación de herramientas manuales con motor,taladros|pulidoras|motosierras|sierras eléctricas|esmeriles|herramientas eléctricas
+2819,Fabricación de otros tipos de maquinaria y equipo de uso general n.c.p.,balanzas|básculas|aires acondicionados|refrigeración industrial|cuartos fríos|ventiladores industriales|empacadoras|extintores
+2821,Fabricación de maquinaria agropecuaria y forestal,tractores|guadañadoras|fumigadoras|despulpadoras de café|ordeñadoras|sembradoras|picapastos
+2822,Fabricación de máquinas formadoras de metal y de máquinas herramienta,tornos|fresadoras|dobladoras|cizallas|prensas hidráulicas|cortadoras láser
+2823,Fabricación de maquinaria para la metalurgia,laminadoras|coladas continuas|convertidores|equipo siderúrgico
+2824,Fabricación de maquinaria para explotación de minas y canteras y para obras de construcción,retroexcavadoras|mezcladoras de concreto|trompos|perforadoras|buldóceres|maquinaria amarilla|vibrocompactadores
+2825,"Fabricación de maquinaria para la elaboración de alimentos, bebidas y tabaco",molinos de maíz|amasadoras|batidoras industriales|peladoras|embutidoras|pasteurizadoras
+2826,"Fabricación de maquinaria para la elaboración de productos textiles, prendas de vestir y cueros",máquinas de coser|fileteadoras|bordadoras|telares mecánicos|cortadoras de tela
+2829,Fabricación de otros tipos de maquinaria y equipo de uso especial n.c.p.,inyectoras|extrusoras|maquinaria para plástico|maquinaria para papel|maquinaria de imprenta|robots industriales
+2910,Fabricación de vehículos automotores y sus motores,ensambladora|carros|automóviles|camiones|buses|camionetas
+2920,Fabricación de carrocerías para vehículos automotores; fabricación de remolques y semirremolques,carrocero|furgones|tráileres|planchones|volcos|cajas de carga
+2930,"Fabricación de partes, piezas (autopartes) y accesorios (lujos) para vehículos automotores",repuestos|frenos|exhostos|silenciadores|radiadores|bómperes|tapicería automotriz
+3011,Construcción de barcos y de estructuras flotantes,astillero|buques|lanchas|chalupas|botes|plataformas flotantes
+3012,Construcción de embarcaciones de recreo y deporte,yates|veleros|kayaks|canoas|jet ski|motos de agua
+3020,Fabricación de locomotoras y de material rodante para ferrocarriles,trenes|vagones|metro|tranvía
+3030,"Fabricación de aeronaves, naves espaciales y de maquinaria conexa",aviones|helicópteros|drones|avionetas|aeronáutica
+3040,Fabricación de vehículos militares de combate,tanques de guerra|blindados|tanquetas
+3091,Fabricación de motocicletas,motos|ensambladora de motos|ciclomotores|scooters|motocarros
+3092,Fabricación de bicicletas y de sillas de ruedas para personas con discapacidad,cicla|bicis|triciclos|caminadores|monopatines
+3099,Fabricación de otros tipos de equipo de transporte n.c.p.,carretas|carretillas|coches de bebé|zorras
+3110,Fabricación de muebles,mueblería|ebanista|salas|comedores|camas|sillas|escritorios|muebles de oficina|tapicería de muebles
+3120,Fabricación de colchones y somieres,colchonería|bases de cama|almohadas|espumas|colchonetas
+3211,Fabricación de joyas y artículos conexos,joyería|joyero|orfebrería|anillos|aretes|cadenas de oro|argollas|platería
+3212,Fabricación de bisutería y artículos conexos,accesorios de moda|aretes de fantasía|collares|pulseras|manillas|chaquiras|joyería de fantasía
+3220,Fabricación de instrumentos musicales,guitarras|lutier|tiples|tambores|pianos|flautas
+3230,Fabricación de artículos y equipo para la práctica del deporte,balones|implementos deportivos|raquetas|pesas|mancuernas|máquinas de gimnasio|bates
+3240,"Fabricación de juegos, juguetes y rompecabezas",muñecas|peluches|carritos|juegos de mesa|didácticos|piñatas
+3250,"Fabricación de instrumentos, aparatos y materiales médicos y odontológicos (incluido mobiliario)",prótesis|gafas|lentes oftálmicos|ortopedia|camillas|jeringas|guantes quirúrgicos|laboratorio dental|mecánico dental|implantes
+3290,Otras industrias manufactureras n.c.p.,velas|escobas|traperos|cepillos|artesanías|sombreros|botones|cremalleras|paraguas|flores artificiales|encendedores|esferos|lápices
+3311,Mantenimiento y reparación especializado de productos elaborados en metal,soldador|taller de soldadura|reparación de tanques|reparación de rejas
+3312,Mantenimiento y reparación especializado de maquinaria y equipo,mecánico industrial|taller de maquinaria|reparación de montacargas|reparación de máquinas de coser|reparación de motores industriales
+3313,Mantenimiento y reparación especializado de equipo electrónico y óptico,técnico electrónico|reparación de equipos médicos|reparación de instrumentos|calibración
+3314,Mantenimiento y reparación especializado de equipo eléctrico,embobinado de motores|rebobinado|reparación de transformadores|electricista industrial
+3315,"Mantenimiento y reparación especializado de equipo de transporte, excepto los vehículos automotores, motocicletas y bicicletas",reparación de barcos|mantenimiento de aeronaves|taller aeronáutico|reparación de trenes
+3319,Mantenimiento y reparación de otros tipos de equipos y sus componentes n.c.p.,reparación de redes de pesca|reparación de lonas|reparación de carpas|reparación de estibas
+3320,Instalación especializada de maquinaria y equipo industrial,montaje industrial|montaje de maquinaria|instalación de plantas|puesta en marcha
+3511,Generación de energía eléctrica,hidroeléctrica|termoeléctrica|paneles solares|energía solar|parque eólico|planta eléctrica
+3512,Transmisión de energía eléctrica,redes de alta tensión|torres de energía|líneas de transmisión
+3513,Distribución de energía eléctrica,electrificadora|redes eléctricas|empresa de energía|servicio de luz
+3514,Comercialización de energía eléctrica,comercializadora de energía|venta de energía|recibo de luz|empresa de servicios públicos
+3520,Producción de gas; distribución de combustibles gaseosos por tuberías,gas domiciliario|gas natural|empresa de gas|gasoducto|redes de gas
+3530,Suministro de vapor y aire acondicionado,climatización|calefacción|enfriamiento distrital|agua helada|frío industrial
+3600,"Captación, tratamiento y distribución de agua",acueducto|acueducto veredal|potabilizadora|agua potable|empresa de servicios públicos
+3700,Evacuación y tratamiento de aguas residuales,alcantarillado|ptar|aguas negras|pozos sépticos|vactor|desagües
+3811,Recolección de desechos no peligrosos,recolección de basuras|aseo urbano|empresa de aseo|carro de la basura|residuos sólidos
+3812,Recolección de desechos peligrosos,residuos hospitalarios|residuos químicos|residuos biológicos|aceite usado|respel
+3821,Tratamiento y disposición de desechos no peligrosos,relleno sanitario|botadero|compostaje|escombrera|disposición final
+3822,Tratamiento y disposición de desechos peligrosos,incineración|incinerador hospitalario|celda de seguridad|residuos tóxicos
+3830,Recuperación de materiales,reciclaje|reciclador|chatarrería|bodega de reciclaje|chatarra|recuperador ambiental
+3900,Actividades de saneamiento ambiental y otros servicios de gestión de desechos,descontaminación|remediación de suelos|limpieza de derrames|desminado
+4111,Construcción de edificios residenciales,constructora|vivienda|casas|apartamentos|maestro de obra|obra negra|urbanización
+4112,Construcción de edificios no residenciales,bodegas|locales comerciales|centros comerciales|oficinas|colegios|hospitales|naves industriales
+4210,Construcción de carreteras y vías de ferrocarril,pavimentación|puentes|túneles|autopistas|asfaltado|obras viales
+4220,Construcción de proyectos de servicio público,redes de acueducto|alcantarillado|redes eléctricas|gasoductos|redes de telecomunicaciones|represas
+4290,Construcción de otras obras de ingeniería civil,canales|muelles|puertos|obras hidráulicas|canchas|estadios|obras portuarias
+4311,Demolición,demoledor|derribo|tumbar casas|desmonte de estructuras
+4312,Preparación del terreno,movimiento de tierras|excavaciones|nivelación|descapote|explanación|rellenos
+4321,Instalaciones eléctricas,electricista|cableado eléctrico|acometidas|alumbrado|cableado estructurado
+4322,"Instalaciones de fontanería, calefacción y aire acondicionado",plomero|plomería|gasfiter|redes hidráulicas|redes de gas|instalación de aires
+4329,Otras instalaciones especializadas,ascensores|aislamientos|impermeabilización|puertas automáticas|sistemas contra incendio|antenas
+4330,Terminación y acabado de edificios y obras de ingeniería civil,pintor de casas|enchapador|estucador|drywall|pisos|cielos rasos|carpintería de obra|resanes
+4390,Otras actividades especializadas para la construcción de edificios y obras de ingeniería civil,techador|cubiertas|pilotaje|cimentaciones|andamios|mampostería|fachadas|alquiler de equipo con operador
+4511,Comercio de vehículos automotores nuevos,concesionario|vitrina de carros|venta de carros|agencia de carros
+4512,Comercio de vehículos automotores usados,compraventa de carros|carros de segunda|carros usados|parqueadero de venta
+4520,Mantenimiento y reparación de vehículos automotores,taller mecánico|mecánico|latonería|pintura de carros|montallantas|lavadero de carros|alineación|balanceo|cambio de aceite|electricista automotriz|sincronización
+4530,"Comercio de partes, piezas (autopartes) y accesorios (lujos) para vehículos automotores",repuestos|almacén de repuestos|llantería|baterías para carro|lujos para carros
+4541,"Comercio de motocicletas y de sus partes, piezas y accesorios",venta de motos|concesionario de motos|repuestos de motos|almacén de motos
+4542,Mantenimiento y reparación de motocicletas y de sus partes y piezas,taller de motos|mecánico de motos|motoservicio
+4610,Comercio al por mayor a cambio de una retribución o por contrata,comisionista|intermediario|corredor de mercancías|agente comercial|representante de ventas
+4620,Comercio al por mayor de materias primas agropecuarias; animales vivos,comprador de café|acopiador|subasta ganadera|comercio de ganado|compraventa de cosechas|feria ganadera|centro de acopio
+4631,Comercio al por mayor de productos alimenticios,distribuidora de alimentos|mayorista de víveres|central de abastos|abarrotes al por mayor|granero mayorista
+4632,Comercio al por mayor de bebidas y tabaco,distribuidora de licores|distribuidora de cerveza|depósito de bebidas|distribuidora de gaseosas
+4641,"Comercio al por mayor de productos textiles, productos confeccionados para uso doméstico",distribuidora de telas|mayorista de telas|lencería al por mayor
+4642,Comercio al por mayor de prendas de vestir,mayorista de ropa|distribuidora de ropa|ropa al por mayor
+4643,Comercio al por mayor de calzado,mayorista de zapatos|distribuidora de zapatos|zapatos al por mayor
+4644,Comercio al por mayor de aparatos y equipo de uso doméstico,distribuidora de electrodomésticos|mayorista de electrodomésticos
+4645,"Comercio al por mayor de productos farmacéuticos, medicinales, cosméticos y de tocador",droguería mayorista|distribuidora de medicamentos|depósito de drogas|distribuidora de cosméticos
+4649,Comercio al por mayor de otros utensilios domésticos n.c.p.,distribuidora de cacharrería|mayorista de ollas|menaje al por mayor
+4651,"Comercio al por mayor de computadores, equipo periférico y programas de informática",mayorista de tecnología|distribuidora de computadores|licencias de software|distribuidor de software
+4652,"Comercio al por mayor de equipo, partes y piezas electrónicos y de telecomunicaciones",distribuidora de celulares|mayorista de electrónica|distribuidor de equipos de red
+4653,Comercio al por mayor de maquinaria y equipo agropecuarios,distribuidora de tractores|venta de maquinaria agrícola|concesionario de tractores
+4659,Comercio al por mayor de otros tipos de maquinaria y equipo n.c.p.,distribuidora de maquinaria|maquinaria industrial al por mayor|equipos industriales|venta de montacargas
+4661,"Comercio al por mayor de combustibles sólidos, líquidos, gaseosos y productos conexos",distribuidora de combustibles|distribuidora de gas|carbón al por mayor|depósito de cilindros de gas|acpm al por mayor
+4662,Comercio al por mayor de metales y productos metalíferos,distribuidora de acero|venta de varilla|láminas de acero|perfiles metálicos|tubería metálica
+4663,"Comercio al por mayor de materiales de construcción, artículos de ferretería, pinturas, productos de vidrio, equipo y materiales de fontanería y calefacción",depósito de materiales|distribuidora de cemento|ferretería mayorista|venta de ladrillos|bloques|arena|tubería pvc|sanitarios|cerámicas
+4664,"Comercio al por mayor de productos químicos básicos, cauchos y plásticos en formas primarias y productos químicos de uso agropecuario",distribuidora de químicos|agroinsumos|venta de fertilizantes|almacén agropecuario mayorista
+4665,"Comercio al por mayor de desperdicios, desechos y chatarra",chatarrería|compra de chatarra|bodega de reciclaje|reciclaje al por mayor|compraventa de metales
+4669,Comercio al por mayor de otros productos n.c.p.,distribuidora|mayorista|papel al por mayor|empaques al por mayor
+4690,Comercio al por mayor no especializado,mayorista general|distribuidora general|surtidora|bodega mayorista|comercializadora
+4711,"Comercio al por menor en establecimientos no especializados con surtido compuesto principalmente por alimentos, bebidas (alcohólicas y no alcohólicas) o tabaco",tienda|tienda de barrio|supermercado|minimercado|autoservicio|abarrotes|granero|mercado|víveres|miscelánea|cigarrería
+4719,"Comercio al por menor en establecimientos no especializados, con surtido compuesto principalmente por productos diferentes de alimentos (víveres en general), bebidas (alcohólicas y no alcohólicas) y tabaco",almacén por departamentos|tienda por departamentos|miscelánea|cacharrería|bazar|variedades|todo a mil
+4721,Comercio al por menor de productos agrícolas para el consumo en establecimientos especializados,frutería|verdulería|fruver|plaza de mercado|puesto de frutas|legumbrería
+4722,"Comercio al por menor de leche, productos lácteos y huevos, en establecimientos especializados",lechería|quesería|venta de huevos|venta de quesos
+4723,"Comercio al por menor de carnes (incluye aves de corral), productos cárnicos, pescados y productos de mar, en establecimientos especializados",carnicería|fama|pollería|pescadería|salsamentaria|expendio de carnes|venta de pollo
+4724,"Comercio al por menor de bebidas y productos del tabaco, en establecimientos especializados",licorera|estanco|cigarrería|depósito de cerveza|venta de licores|vinos y licores
+4729,"Comercio al por menor de otros productos alimenticios n.c.p., en establecimientos especializados",panadería|dulcería|tienda naturista|venta de café|granos y cereales|venta de arepas
+4731,Comercio al por menor de combustible para automotores,estación de servicio|bomba de gasolina|gasolinera|eds|venta de gasolina|acpm
+4732,"Comercio al por menor de lubricantes (aceites, grasas), aditivos y productos de limpieza para vehículos automotores",lubricentro|cambio de aceite|aceite para motor|refrigerante|ceras para carro|shampoo para carros
+4741,"Comercio al por menor de computadores, equipos periféricos, programas de informática y equipos de telecomunicaciones en establecimientos especializados",tienda de tecnología|venta de celulares|accesorios para celular|tienda de computadores|venta de portátiles
+4742,"Comercio al por menor de equipos y aparatos de sonido y de video, en establecimientos especializados",venta de televisores|tienda de audio|parlantes|equipos de sonido|cámaras de video
+4751,Comercio al por menor de productos textiles en establecimientos especializados,almacén de telas|venta de telas|mercería|lencería|retazos|cortinas
+4752,"Comercio al por menor de artículos de ferretería, pinturas y productos de vidrio en establecimientos especializados",ferretero|depósito de materiales|vidriería|venta de pintura|cerrajería|herramientas|tornillería|eléctricos
+4753,"Comercio al por menor de tapices, alfombras y recubrimientos para paredes y pisos en establecimientos especializados",papel de colgadura|papel tapiz|pisos laminados|baldosas|enchapes|guardaescobas|persianas
+4754,"Comercio al por menor de electrodomésticos y gasodomésticos de uso doméstico, muebles y equipos de iluminación en establecimientos especializados",mueblería|almacén de electrodomésticos|venta de neveras|venta de estufas|lámparas|colchones|almacén de cadena
+4755,Comercio al por menor de artículos y utensilios de uso doméstico en establecimientos especializados,cacharrería|menaje|ollas|vajillas|cubiertos|artículos para el hogar|plásticos para el hogar
+4759,Comercio al por menor de otros artículos domésticos en establecimientos especializados,decoración|artículos de decoración|cuadros|velas decorativas|tienda de hogar
+4761,"Comercio al por menor de libros, periódicos, materiales y artículos de papelería y escritorio, en establecimientos especializados",librería|útiles escolares|cuadernos|revistería|kiosco de revistas|tienda de útiles
+4762,"Comercio al por menor de artículos deportivos, en establecimientos especializados",tienda deportiva|implementos deportivos|bicicletería|venta de balones|ropa deportiva
+4769,Comercio al por menor de otros artículos culturales y de entretenimiento n.c.p. en establecimientos especializados,juguetería|tienda de música|venta de instrumentos musicales|tienda de videojuegos|venta de discos|artículos de arte
+4771,Comercio al por menor de prendas de vestir y sus accesorios (incluye artículos de piel) en establecimientos especializados,almacén de ropa|boutique|tienda de ropa|venta de ropa|lencería|ropa interior|ropa infantil
+4772,Comercio al por menor de todo tipo de calzado y artículos de cuero y sucedáneos del cuero en establecimientos especializados,zapatería|almacén de zapatos|venta de zapatos|tenis|bolsos|marroquinería|carteras
+4773,"Comercio al por menor de productos farmacéuticos y medicinales, cosméticos y artículos de tocador en establecimientos especializados",droguería|farmacia|botica|perfumería|tienda de belleza|productos naturales
+4774,Comercio al por menor de otros productos nuevos en establecimientos especializados,óptica|joyería|relojería|floristería|tienda de mascotas|venta de gas en cilindro|souvenirs|artesanías
+4775,Comercio al por menor de artículos de segunda mano,compraventa|casa de empeño|prendería|ropa de segunda|usados|bazar|anticuario|venta de garaje
+4781,"Comercio al por menor de alimentos, bebidas y tabaco en puestos de venta móviles",vendedor ambulante|puesto callejero|chacero|carreta de frutas|venta informal
+4782,"Comercio al por menor de productos textiles, prendas de vestir y calzado, en puestos de venta móviles",vendedor ambulante de ropa|venta de ropa en la calle|feria de ropa|mercado de las pulgas
+4789,Comercio al por menor de otros productos en puestos de venta móviles,vendedor ambulante|venta informal|chacero|venta de minutos|recargas
+4791,Comercio al por menor realizado a través de internet,tienda en línea|ecommerce|comercio electrónico|ventas por redes sociales|venta por whatsapp|marketplace|tienda virtual
+4792,Comercio al por menor realizado a través de casas de venta o por correo,venta por catálogo|catálogo|televentas|venta por teléfono
+4799,"Otros tipos de comercio al por menor no realizado en establecimientos, puestos de venta o mercados",venta puerta a puerta|venta directa|multinivel|vendedor a domicilio|máquinas expendedoras|subastas
+4911,Transporte férreo de pasajeros,tren de pasajeros|metro|tranvía|tren turístico
+4912,Transporte férreo de carga,tren de carga|carga por tren|ferrocarril de carga
+4921,Transporte de pasajeros,bus|buseta|taxi|taxista|transporte intermunicipal|transporte escolar|transporte urbano|colectivo|conductor|servicio especial|mototaxi
+4922,Transporte mixto,chiva|campero|jeep|transporte veredal|transporte rural|willys
+4923,Transporte de carga por carretera,camionero|transportador|trasteos|mudanzas|tractomula|volqueta|fletes|acarreos|camión de carga
+4930,Transporte por tuberías,oleoducto|gasoducto|poliducto|transporte de crudo
+5011,Transporte de pasajeros marítimo y de cabotaje,ferry|cruceros|lancha de pasajeros|transporte en lancha
+5012,Transporte de carga marítimo y de cabotaje,naviera|buque de carga|transporte de contenedores|flete marítimo
+5021,Transporte fluvial de pasajeros,lancha de río|chalupa|canoa|transporte por río|planchón
+5022,Transporte fluvial de carga,barcaza|remolcador|planchón de carga|carga por río
+5111,Transporte aéreo nacional de pasajeros,aerolínea|vuelos nacionales|aerotaxi|chárter
+5112,Transporte aéreo internacional de pasajeros,aerolínea internacional|vuelos internacionales
+5121,Transporte aéreo nacional de carga,carga aérea|aerocarga|flete aéreo
+5122,Transporte aéreo internacional de carga,carga aérea internacional|flete aéreo internacional|aerocarga internacional
+5210,Almacenamiento y depósito,bodega|bodegaje|centro de distribución|cuarto frío|zona franca|silos|depósito aduanero
+5221,"Actividades de estaciones, vías y servicios complementarios para el transporte terrestre",parqueadero|estacionamiento|peaje|terminal de buses|báscula de pesaje|patios
+5222,Actividades de puertos y servicios complementarios para el transporte acuático,muelle|sociedad portuaria|operador portuario|marina|agencia marítima
+5223,"Actividades de aeropuertos, servicios de navegación aérea y demás actividades conexas al transporte aéreo",torre de control|operador aeroportuario|hangar|servicios en tierra|handling
+5224,Manipulación de carga,estibador|cargue y descargue|coteros|montacarguista|bracero
+5229,Otras actividades complementarias al transporte,agencia de aduanas|agente de carga|operador logístico|logística|tramitador|comisionista de transporte
+5310,Actividades postales nacionales,correo|oficina de correos|envíos postales|giros postales
+5320,Actividades de mensajería,mensajero|motomensajero|domicilios|domiciliario|courier|paquetería|envíos
+5511,Alojamiento en hoteles,hospedaje|hotelería|cadena hotelera|habitaciones
+5512,Alojamiento en apartahoteles,apartamento amoblado|apartaestudio|suites|alquiler por días
+5513,Alojamiento en centros vacacionales,resort|centro recreacional|club vacacional|cabañas|todo incluido
+5514,Alojamiento rural,finca turística|ecoturismo|glamping|posada campestre|agroturismo|cabañas
+5519,Otros tipos de alojamientos para visitantes,hostal|hostel|posada|residencias|casa de huéspedes|albergue
+5520,Actividades de zonas de camping y parques para vehículos recreacionales,campamento|zona de carpas|acampar|parque de casas rodantes
+5530,Servicio de estancia por horas,motel|amoblado|hotel por horas|residencias
+5590,Otros tipos de alojamiento n.c.p.,residencia estudiantil|internado|pensión|inquilinato|habitación en arriendo|cuartos de alquiler
+5611,Expendio a la mesa de comidas preparadas,restaurante|corrientazo|almuerzos|comida típica|asadero|pizzería|marisquería|comedor|fonda|piqueteadero|parrilla
+5612,Expendio por autoservicio de comidas preparadas,comidas rápidas|hamburguesas|perros calientes|buffet|plazoleta de comidas|salchipapas
+5613,Expendio de comidas preparadas en cafeterías,tienda de café|tintos|heladería|juguería|desayunos|coffee shop
+5619,Otros tipos de expendio de comidas preparadas n.c.p.,fritanga|empanadas|chuzos|food truck|comida callejera|puesto de arepas|pinchos
+5621,Catering para eventos,banquetes|banquetería|meseros|comida para eventos|pasabocas para fiestas|refrigerios
+5629,Actividades de otros servicios de comidas,casino de empresa|alimentación escolar|comedor industrial|almuerzos a domicilio|concesión de alimentos|loncheras
+5630,Expendio de bebidas alcohólicas para el consumo dentro del establecimiento,bar|discoteca|cantina|taberna|gastrobar|estadero|tienda con mesas|billar|coctelería
+5811,Edición de libros,editorial|casa editorial|publicación de libros|editor
+5812,Edición de directorios y listas de correo,páginas amarillas|guías telefónicas|bases de datos de contactos
+5813,"Edición de periódicos, revistas y otras publicaciones periódicas",diario|prensa|semanario|boletín|medios impresos|periodismo
+5819,Otros trabajos de edición,catálogos|postales|calendarios|afiches|tarjetas de felicitación
+5820,Edición de programas de informática (software),desarrollo de software|aplicaciones|apps|videojuegos|licencias|saas|programador
+5911,"Actividades de producción de películas cinematográficas, videos, programas, anuncios y comerciales de televisión",productora audiovisual|productora de video|filmación|rodaje|publicidad audiovisual|videos musicales
+5912,"Actividades de posproducción de películas cinematográficas, videos, programas, anuncios y comerciales de televisión",edición de video|montaje|efectos especiales|doblaje|colorización|animación
+5913,"Actividades de distribución de películas cinematográficas, videos, programas, anuncios y comerciales de televisión",distribuidora de cine|distribuidora audiovisual|licenciamiento de contenidos
+5914,Actividades de exhibición de películas cinematográficas y videos,sala de cine|teatro de películas|multiplex|cineclub|autocine
+5920,Actividades de grabación de sonido y edición de música,estudio de grabación|disquera|sello discográfico|producción musical|home studio
+6010,Actividades de programación y transmisión en el servicio de radiodifusión sonora,emisora|estación de radio|radio comunitaria|locutor
+6020,Actividades de programación y transmisión de televisión,canal de televisión|canal local|tv|programadora
+6110,Actividades de telecomunicaciones alámbricas,telefonía fija|internet por cable|fibra óptica|operador de cable|televisión por cable
+6120,Actividades de telecomunicaciones inalámbricas,telefonía celular|operador móvil|datos móviles|wifi|antenas celulares|4g|5g
+6130,Actividades de telecomunicación satelital,internet satelital|televisión satelital|antenas parabólicas|telepuerto
+6190,Otras actividades de telecomunicaciones,café internet|cabinas telefónicas|isp|proveedor de internet|venta de minutos|recargas
+6201,"Actividades de desarrollo de sistemas informáticos (planificación, análisis, diseño, programación, pruebas)",programador|desarrollador|software a la medida|apps|páginas web|desarrollo web
+6202,Actividades de consultoría informática y actividades de administración de instalaciones informáticas,soporte técnico|consultor ti|outsourcing ti|infraestructura tecnológica|mesa de ayuda
+6209,Otras actividades de tecnologías de información y actividades de servicios informáticos,técnico en sistemas|instalación de software|recuperación de datos|ciberseguridad|soporte informático
+6311,"Procesamiento de datos, alojamiento (hosting) y actividades relacionadas",centro de datos|data center|nube|servidores|digitación|cloud
+6312,Portales web,página web|buscador|sitio web|plataforma digital|marketplace
+6391,Actividades de agencias de noticias,agencia de prensa|servicio informativo|corresponsal|periodistas
+6399,Otras actividades de servicio de información n.c.p.,recortes de prensa|centrales de información|bases de datos
+6411,Banco Central,banco de la república|banco emisor|autoridad monetaria
+6412,Bancos comerciales,entidad bancaria|cuenta de ahorros|corresponsal bancario|tarjeta de crédito|crédito bancario|cajero automático
+6421,Actividades de las corporaciones financieras,banca de inversión|financiación de proyectos|capital de riesgo
+6422,Actividades de las compañías de financiamiento,financiera|microcrédito|crédito de consumo|crédito de vehículo|libranzas
+6423,Banca de segundo piso,redescuento|bancoldex|findeter|finagro
+6424,Actividades de las cooperativas financieras,cooperativa de ahorro y crédito|cooperativa de crédito
+6431,"Fideicomisos, fondos y entidades financieras similares",fiduciaria|fiducia|encargo fiduciario|patrimonio autónomo|fondo de inversión colectiva
+6432,Fondos de cesantías,administradora de cesantías|retiro de cesantías|ahorro laboral
+6491,Leasing financiero (arrendamiento financiero),arrendamiento con opción de compra|leasing habitacional|leasing de vehículos
+6492,Actividades financieras de fondos de empleados y otras formas asociativas del sector solidario,fondo de empleados|cooperativa de trabajadores|mutual|economía solidaria|ahorro y crédito
+6493,Actividades de compra de cartera o factoring,factorización|descuento de facturas|confirming|compra de facturas
+6494,Otras actividades de distribución de fondos,prestamista|casa de préstamos|microfinanciera|crédito a terceros
+6495,Instituciones especiales oficiales,fondo nacional del ahorro|fna|icetex|entidad financiera pública
+6496,Capitalización,títulos de capitalización|sociedad capitalizadora|ahorro programado
+6499,"Otras actividades de servicio financiero, excepto las de seguros y pensiones n.c.p.",casa de empeño|giros|remesas|préstamos|fintech|billetera digital
+6511,Seguros generales,aseguradora|seguro de carro|soat|póliza|seguro de hogar|seguro todo riesgo
+6512,Seguros de vida,póliza de vida|aseguradora de vida|seguro exequial|seguro funerario|vida grupo
+6513,Reaseguros,reaseguradora|retrocesión
+6515,Seguros de salud,medicina prepagada|plan complementario|póliza de salud|seguro médico
+6521,Servicios de seguros sociales de salud,eps|régimen contributivo|régimen subsidiado|entidad promotora de salud|aseguramiento en salud
+6522,Servicios de seguros sociales en riesgos laborales,arl|accidentes de trabajo|aseguradora de riesgos|riesgos profesionales
+6523,Servicios de seguros sociales en riesgos familia,caja de compensación|subsidio familiar|cuota monetaria|ccf
+6531,Régimen de prima media con prestación definida (RPM),colpensiones|pensión pública|régimen público de pensiones
+6532,Régimen de ahorro individual con solidaridad (RAIS),fondo privado de pensiones|afp|pensión privada|ahorro pensional|cuenta individual
+6611,Administración de mercados financieros,bolsa de valores|bvc|bolsa mercantil|deceval
+6612,Corretaje de valores y de contratos de productos básicos,comisionista de bolsa|corredor de bolsa|acciones|bonos|trader|commodities
+6613,Otras actividades relacionadas con el mercado de valores,asesor de inversiones|custodia de valores|calificadora de riesgo|banca de inversión
+6614,Actividades de las sociedades de intermediación cambiaria y de servicios financieros especiales,casa de cambio|giros internacionales|remesas|envío de dinero|corresponsal cambiario
+6615,Actividades de los profesionales de compra y venta de divisas,casa de cambio|cambista|dólares|euros|cambio de moneda
+6619,Otras actividades auxiliares de las actividades de servicios financieros n.c.p.,corresponsal bancario|asesor financiero|asesor de crédito|pasarela de pagos|datáfonos
+6621,Actividades de agentes y corredores de seguros,intermediario de seguros|agencia de seguros|asesor de seguros|corredora de seguros
+6629,"Evaluación de riesgos y daños, y otras actividades de servicios auxiliares",ajustador de seguros|perito de seguros|avalúo de siniestros|tasador
+6630,Actividades de administración de fondos,gestor de portafolios|fondo de inversión|administradora de fondos|fondo de capital privado
+6810,Actividades inmobiliarias realizadas con bienes propios o arrendados,arrendador|arriendo|alquiler de locales|alquiler de apartamentos|renta de inmuebles|finca raíz|subarriendo|propiedad horizontal|conjunto residencial
+6820,Actividades inmobiliarias realizadas a cambio de una retribución o por contrata,agente inmobiliario|corredor de finca raíz|administración de arriendos|avalúos|venta de casas|administrador de propiedad horizontal
+6910,Actividades jurídicas,abogado|bufete|asesoría legal|notaría|litigio|consultorio jurídico
+6920,"Actividades de contabilidad, teneduría de libros, auditoría financiera y asesoría tributaria",contador|revisor fiscal|declaración de renta|impuestos|asesor contable|outsourcing contable
+7010,Actividades de administración empresarial,casa matriz|holding|gerencia|sede principal|oficina principal
+7020,Actividades de consultoría de gestión,asesor de empresas|asesoría empresarial|planeación estratégica|coaching empresarial|mejora de procesos
+7111,Actividades de arquitectura,arquitecto|planos|diseño arquitectónico|licencias de construcción|urbanismo
+7112,Actividades de ingeniería y otras actividades conexas de consultoría técnica,ingeniero|interventoría|topografía|diseño estructural|ingeniero civil|cálculo estructural|estudios de suelos
+7120,Ensayos y análisis técnicos,laboratorio de ensayos|pruebas de laboratorio|control de calidad|análisis de suelos|certificación técnica|revisión técnico mecánica|cda
+7210,Investigaciones y desarrollo experimental en el campo de las ciencias naturales y la ingeniería,investigación científica|laboratorio de investigación|centro de investigación|biotecnología|innovación
+7220,Investigaciones y desarrollo experimental en el campo de las ciencias sociales y las humanidades,investigación social|estudios sociales|centro de pensamiento|think tank
+7310,Publicidad,agencia de publicidad|mercadeo|marketing|marketing digital|vallas|avisos|pautas|community manager|redes sociales
+7320,Estudios de mercado y realización de encuestas de opinión pública,investigación de mercados|encuestadora|encuestador|sondeos|focus group
+7410,Actividades especializadas de diseño,diseñador gráfico|diseño de modas|diseño de interiores|diseño industrial|diseño de logos|decorador
+7420,Actividades de fotografía,fotógrafo|estudio fotográfico|fotos|sesión de fotos|fotografía de bodas
+7490,"Otras actividades profesionales, científicas y técnicas n.c.p.",traductor|intérprete|perito|avaluador|agrónomo|representante de artistas|asesoría ambiental
+7500,Actividades veterinarias,veterinario|clínica veterinaria|médico veterinario|zootecnista|vacunación de mascotas
+7710,Alquiler y arrendamiento de vehículos automotores,rent a car|alquiler de carros|renting de vehículos|carro de alquiler
+7721,Alquiler y arrendamiento de equipo recreativo y deportivo,alquiler de bicicletas|alquiler de lanchas|alquiler de kayaks|inflables|brincolines
+7722,Alquiler de videos y discos,videotienda|alquiler de películas|alquiler de dvd
+7729,Alquiler y arrendamiento de otros efectos personales y enseres domésticos n.c.p.,alquiler de trajes|alquiler de disfraces|alquiler de vestidos|alquiler de sillas y mesas|alquiler de menaje|alquiler de muebles
+7730,"Alquiler y arrendamiento de otros tipos de maquinaria, equipo y bienes tangibles n.c.p.",alquiler de andamios|alquiler de maquinaria|alquiler de formaletas|alquiler de herramientas|alquiler de plantas eléctricas|alquiler de contenedores
+7740,"Arrendamiento de propiedad intelectual y productos similares, excepto obras protegidas por derechos de autor",franquicias|regalías|licencias de marca|patentes|uso de marca
+7810,Actividades de agencias de gestión y colocación de empleo,bolsa de empleo|agencia de empleo|headhunter|reclutamiento|selección de personal|cazatalentos
+7820,Actividades de empresas de servicios temporales,empresa temporal|trabajadores en misión|suministro de personal|outsourcing de personal
+7830,Otras actividades de provisión de talento humano,outsourcing de nómina|tercerización|cooperativa de trabajo asociado|administración de personal|nómina tercerizada
+7911,Actividades de las agencias de viaje,agencia de turismo|venta de tiquetes|tiquetes aéreos|paquetes turísticos|reservas de vuelos
+7912,Actividades de operadores turísticos,turismo|tours|guía turístico|excursiones|planes turísticos|ecoturismo
+7990,Otros servicios de reserva y actividades relacionadas,venta de boletas|boletería|reservas de hotel|tiempo compartido|guía de turismo
+8010,Actividades de seguridad privada,vigilancia|vigilante|celaduría|celador|guardas de seguridad|escoltas|portería
+8020,Actividades de servicios de sistemas de seguridad,cámaras de seguridad|alarmas|monitoreo|cctv|cercas eléctricas|control de acceso
+8030,Actividades de detectives e investigadores privados,investigador privado|poligrafía|estudios de seguridad|verificación de antecedentes
+8110,Actividades combinadas de apoyo a instalaciones,facility management|administración de instalaciones|mantenimiento de edificios|servicios generales|aseo y cafetería
+8121,Limpieza general interior de edificios,aseo|servicio de aseo|aseadora|limpieza de oficinas|empresa de aseo|aseo de oficinas
+8129,Otras actividades de limpieza de edificios e instalaciones industriales,lavado de fachadas|lavado de tanques|fumigación|control de plagas|desinfección|limpieza de vidrios|lavado de alfombras
+8130,Actividades de paisajismo y servicios de mantenimiento conexos,jardinería|jardinero|poda|mantenimiento de jardines|zonas verdes|corte de césped|guadañador
+8211,Actividades combinadas de servicios administrativos de oficina,secretariado|asistente administrativo|oficina virtual|outsourcing administrativo|correspondencia
+8219,"Fotocopiado, preparación de documentos y otras actividades especializadas de apoyo a oficina",fotocopias|copias|impresiones|escaneo|anillado|plastificado|transcripción|digitación|centro de copiado
+8220,Actividades de centros de llamadas (call center),centro de contacto|contact center|telemercadeo|bpo|atención al cliente|televentas
+8230,Organización de convenciones y eventos comerciales,ferias|organizador de eventos|logística de eventos|congresos|exposiciones|stands|ferias comerciales
+8291,Actividades de agencias de cobranza y oficinas de calificación crediticia,cobro de cartera|recuperación de cartera|cobro jurídico|centrales de riesgo|datacrédito|reporte crediticio|gestión de cobro
+8292,Actividades de envase y empaque,empacadora|maquila de empaque|empaque por contrato|etiquetado|reempaque|embalaje
+8299,Otras actividades de servicio de apoyo a las empresas n.c.p.,tramitador|gestoría de trámites|subastador|lectura de medidores|servicios a empresas
+8411,Actividades legislativas de la administración pública,congreso|concejo municipal|asamblea departamental|senado|cámara de representantes
+8412,Actividades ejecutivas de la administración pública,alcaldía|gobernación|ministerio|presidencia|entidad pública|secretaría de gobierno
+8413,"Regulación de las actividades de organismos que prestan servicios de salud, educativos, culturales y otros servicios sociales, excepto servicios de seguridad social",secretaría de salud|secretaría de educación|superintendencia de salud|ministerio de cultura
+8414,Actividades reguladoras y facilitadoras de la actividad económica,superintendencia|dian|ministerio de comercio|agencia reguladora|comisión de regulación
+8415,Actividades de los órganos de control y otras instituciones,contraloría|procuraduría|personería|defensoría del pueblo|registraduría
+8421,Relaciones exteriores,cancillería|embajada|consulado|diplomacia
+8422,Actividades de defensa,ejército|fuerzas militares|armada|fuerza aérea|militar
+8423,Orden público y actividades de seguridad,policía|bomberos|defensa civil|estación de policía|inpec|cárcel
+8424,Administración de Justicia,juzgado|tribunal|fiscalía|rama judicial|corte|juez
+8430,Actividades de planes de seguridad social de afiliación obligatoria,sistema de seguridad social|ugpp|adres|cotización obligatoria
+8511,Educación de la primera infancia,jardín infantil|sala cuna|hogar infantil|cdi|hogar comunitario|maternal|párvulos
+8512,Educación preescolar,kínder|transición|prejardín|jardín
+8513,Educación básica primaria,escuela|colegio|escuela rural|primero a quinto
+8521,Educación básica secundaria,colegio|bachillerato|sexto a noveno|bachiller
+8522,Educación media académica,bachillerato|décimo y once|grado once|colegio
+8523,Educación media técnica,bachillerato técnico|colegio técnico|instituto técnico|bachiller técnico
+8530,Establecimientos que combinan diferentes niveles de educación,colegio|institución educativa|colegio privado|colegio público|preescolar y bachillerato
+8541,Educación técnica profesional,técnico profesional|instituto técnico|carrera técnica|politécnico
+8542,Educación tecnológica,tecnólogo|carrera tecnológica|instituto tecnológico|tecnología
+8543,Educación de instituciones universitarias o de escuelas tecnológicas,institución universitaria|fundación universitaria|corporación universitaria|pregrado
+8544,Educación de universidades,pregrado|posgrado|maestría|doctorado|especialización|carrera universitaria|facultad
+8551,Formación para el trabajo,sena|cursos cortos|cursos técnicos|capacitación laboral|academia de belleza|escuela de conducción|auxiliar de enfermería
+8552,Enseñanza deportiva y recreativa,escuela de fútbol|clases de natación|academia de deportes|entrenador|clases de baile|artes marciales|escuela de tenis
+8553,Enseñanza cultural,academia de música|clases de música|escuela de arte|clases de pintura|academia de danza|clases de piano|escuela de teatro
+8559,Otros tipos de educación n.c.p.,academia de idiomas|clases de inglés|preicfes|preuniversitario|clases particulares|tutorías|refuerzo escolar|validación del bachillerato
+8560,Actividades de apoyo a la educación,orientación vocacional|asesoría educativa|intercambios estudiantiles|evaluación educativa|consultoría educativa
+8610,"Actividades de hospitales y clínicas, con internación",ips|urgencias|hospitalización|centro hospitalario|cirugías|uci|sanatorio
+8621,"Actividades de la práctica médica, sin internación",consultorio médico|médico general|especialista|centro médico|medicina general|cita médica
+8622,Actividades de la práctica odontológica,odontólogo|dentista|consultorio dental|ortodoncia|clínica dental|higiene oral
+8691,Actividades de apoyo diagnóstico,laboratorio clínico|rayos x|ecografías|imágenes diagnósticas|toma de muestras|exámenes de laboratorio|radiología
+8692,Actividades de apoyo terapéutico,fisioterapia|terapia física|terapia ocupacional|fonoaudiología|terapia respiratoria|psicología|rehabilitación|quiropráctica
+8699,Otras actividades de atención de la salud humana,ambulancias|enfermería a domicilio|atención domiciliaria|medicina alternativa|optometría|nutricionista|banco de sangre|homeopatía|acupuntura
+8710,Actividades de atención residencial medicalizada de tipo general,hogar con enfermería|centro de convalecencia|cuidado paliativo|cuidados crónicos
+8720,"Actividades de atención residencial, para el cuidado de pacientes con retardo mental, enfermedad mental y consumo de sustancias psicoactivas",centro de rehabilitación|clínica psiquiátrica|centro de adicciones|comunidad terapéutica|desintoxicación|salud mental
+8730,Actividades de atención en instituciones para el cuidado de personas mayores y/o discapacitadas,hogar geriátrico|ancianato|hogar de ancianos|casa de reposo|centro gerontológico|adulto mayor
+8790,Otras actividades de atención en instituciones con alojamiento,orfanato|hogar de paso|albergue|centro de protección|casa hogar|refugio
+8810,Actividades de asistencia social sin alojamiento para personas mayores y discapacitadas,centro día|centro de día|adulto mayor|cuidado de ancianos|centro vida
+8891,Actividades de guarderías para niños y niñas,jardín infantil|sala cuna|hogar comunitario|cuidado de niños
+8899,Otras actividades de asistencia social sin alojamiento n.c.p.,fundación|ong|banco de alimentos|comedor comunitario|ayuda humanitaria|beneficencia|caridad
+9001,Creación literaria,escritor|autor|poeta|novelista|guionista|redactor
+9002,Creación musical,compositor|músico|cantautor|arreglista|letrista
+9003,Creación teatral,dramaturgo|libretista|guion de teatro
+9004,Creación audiovisual,director de cine|cineasta|realizador|youtuber|creador de contenido|videógrafo
+9005,Artes plásticas y visuales,pintor|escultor|artista plástico|ilustrador|muralista|ceramista|grafitero
+9006,Actividades teatrales,teatro|actor|actriz|obra de teatro|compañía de teatro|cuentería|títeres
+9007,Actividades de espectáculos musicales en vivo,concierto|orquesta|banda musical|mariachi|grupo vallenato|músicos para eventos|serenatas|dj
+9008,Otras actividades de espectáculos en vivo n.c.p.,circo|payasos|magos|shows|recreacionistas|animación de fiestas|stand up comedy
+9101,Actividades de bibliotecas y archivos,archivo histórico|hemeroteca|centro de documentación|gestión documental|préstamo de libros
+9102,"Actividades y funcionamiento de museos, conservación de edificios y sitios históricos",galería|patrimonio|monumentos|casa museo|restauración de edificios
+9103,"Actividades de jardines botánicos, zoológicos y reservas naturales",parque natural|santuario de fauna|acuario|bioparque|mariposario|aviario
+9200,Actividades de juegos de azar y apuestas,casino|lotería|chance|bingo|tragamonedas|apuestas deportivas|rifas|gallera
+9311,Gestión de instalaciones deportivas,estadio|coliseo|piscina|gimnasio|canchas sintéticas|cancha de fútbol|pista de patinaje|polideportivo
+9312,Actividades de clubes deportivos,club de fútbol|liga deportiva|equipo profesional|club de tenis|club social
+9319,Otras actividades deportivas,entrenador personal|árbitros|promotor de eventos deportivos|carreras atléticas|torneos|pesca deportiva
+9321,Actividades de parques de atracciones y parques temáticos,parque de diversiones|atracciones mecánicas|parque acuático|montaña rusa
+9329,Otras actividades recreativas y de esparcimiento n.c.p.,billar|bolos|maquinitas|salón de juegos|karaoke|paintball|tejo|minitejo|chiquitecas|club de playa
+9411,Actividades de asociaciones empresariales y de empleadores,gremio|cámara de comercio|asociación de comerciantes|federación
+9412,Actividades de asociaciones profesionales,colegio profesional|consejo profesional|asociación de ingenieros|sociedad científica
+9420,Actividades de sindicatos de empleados,asociación sindical|central obrera|trabajadores sindicalizados|negociación colectiva
+9491,Actividades de asociaciones religiosas,iglesia|parroquia|templo|congregación|misión|culto|pastor|comunidad religiosa
+9492,Actividades de asociaciones políticas,partido político|movimiento político|campaña electoral|directorio político
+9499,Actividades de otras asociaciones n.c.p.,junta de acción comunal|jac|asociación de vecinos|club de leones|rotarios|fundación|ong|asociación de padres|veeduría
+9511,Mantenimiento y reparación de computadores y de equipo periférico,técnico de computadores|reparación de portátiles|servicio técnico|mantenimiento de pc|reparación de impresoras
+9512,Mantenimiento y reparación de equipos de comunicación,reparación de celulares|técnico de celulares|cambio de pantalla|reparación de radios
+9521,Mantenimiento y reparación de aparatos electrónicos de consumo,reparación de televisores|técnico de televisores|reparación de equipos de sonido|reparación de consolas
+9522,Mantenimiento y reparación de aparatos y equipos domésticos y de jardinería,reparación de neveras|reparación de lavadoras|técnico de electrodomésticos|reparación de estufas|reparación de guadañas
+9523,Reparación de calzado y artículos de cuero,zapatero|remontadora|arreglo de zapatos|reparación de bolsos|tapas para zapatos
+9524,Reparación de muebles y accesorios para el hogar,tapicería|tapicero|restauración de muebles|retapizado|ebanista
+9529,Mantenimiento y reparación de otros efectos personales y enseres domésticos,relojero|cerrajero|copia de llaves|arreglos de ropa|modista|sastre|reparación de bicicletas|afilado de cuchillos|reparación de joyas|reparación de paraguas
+9601,"Lavado y limpieza, incluso la limpieza en seco, de productos textiles y de piel",lavandería|tintorería|lavaseco|planchado de ropa|lavado de cortinas
+9602,Peluquería y otros tratamientos de belleza,salón de belleza|barbería|peluquero|estilista|manicure|pedicure|uñas|spa|cejas|pestañas|estética|maquilladora
+9603,Pompas fúnebres y actividades relacionadas,funeraria|funerales|cementerio|velación|sala de velación|cremación|servicios exequiales|parque cementerio
+9609,Otras actividades de servicios personales n.c.p.,peluquería canina|baño de mascotas|guardería de mascotas|tatuajes|piercing|lustrabotas|sauna|masajes|planeación de bodas
+9700,Actividades de los hogares individuales como empleadores de personal doméstico,empleada doméstica|servicio doméstico|niñera|conductor particular|interna|aseadora por días|trabajadora del hogar
+9810,Actividades no diferenciadas de los hogares individuales como productores de bienes para uso propio,autoconsumo|huerta casera|producción casera|cría de animales para consumo
+9820,Actividades no diferenciadas de los hogares individuales como productores de servicios para uso propio,labores del hogar|oficios domésticos propios|cuidado del hogar|trabajo no remunerado
+9900,Actividades de organizaciones y entidades extraterritoriales,embajada extranjera|organismo internacional|naciones unidas|onu|cooperación internacional|ong internacional

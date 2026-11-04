@@ -1,0 +1,658 @@
+# ProEmpresas API · module: identity-and-access
+# 9 live route(s), 4 reserved (x-reserved: true).
+# Step 1 generated this file from ARQUITECTURA, step 2 added the shared
+# parameters and step 4 the operationId, summary, request, responses and
+# examples. From now on it is edited by hand. The description holds the
+# Contract cell verbatim; the parameters and responses are the exact rules.
+
+/auth/sign-in-options:
+  get:
+    operationId: listSignInOptions
+    summary: List the users you can sign in as (Iniciar sesión)
+    tags:
+      - identity-and-access
+    description: >-
+      The Iniciar sesión list. ACTIVATED users only, with user_id, name, and tier
+      (code and description). Paginated and rate-limited.
+    x-who: Public
+    security: []
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/limit
+      - $ref: ../openapi.yaml#/components/parameters/cursor
+    responses:
+      '200':
+        description: One page of ACTIVATED users.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../openapi.yaml#/components/schemas/Page
+                - properties:
+                    items:
+                      items:
+                        $ref: ../openapi.yaml#/components/schemas/SignInOption
+            example:
+              items:
+                - user_id: u_8f2k1m
+                  name: Aldemar Rojas
+                  tier:
+                    tier_code: 1
+                    description: Ejecutivo
+              next_cursor: null
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/auth/login:
+  post:
+    operationId: login
+    summary: Sign in with a PIN
+    tags:
+      - identity-and-access
+    description: >-
+      {user_id, pin} returns {access_token, expires_in, user} and sets the refresh
+      cookie. 401 invalid_credentials, 423 account_locked, 403 user_not_active
+    x-who: Public
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - user_id
+              - pin
+            properties:
+              user_id:
+                type: string
+              pin:
+                $ref: ../openapi.yaml#/components/schemas/Pin
+          example:
+            user_id: u_8f2k1m
+            pin: '4821'
+    responses:
+      '200':
+        description: Signed in. The refresh token arrives as a cookie, not in the body.
+        headers:
+          Set-Cookie:
+            description: >-
+              refresh_token=<token>; HttpOnly; Secure; SameSite=Strict;
+              Path=/api/v1/auth
+            schema:
+              type: string
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Session
+            example:
+              access_token: eyJhbGciOiJIUzI1NiJ9.example.signature
+              expires_in: 900
+              user:
+                user_id: u_8f2k1m
+                name: Aldemar Rojas
+                tier:
+                  tier_code: 1
+                  description: Ejecutivo
+                user_status_id: 1
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/InvalidCredentials
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '423':
+        $ref: ../openapi.yaml#/components/responses/AccountLocked
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/auth/refresh:
+  post:
+    operationId: refreshSession
+    summary: Get a new access token with the refresh cookie
+    tags:
+      - identity-and-access
+    description: >-
+      Rotates the refresh token and returns a new access token. A reused refresh
+      token revokes the whole session.
+    x-who: Refresh cookie
+    security:
+      - refresh_cookie: []
+    responses:
+      '200':
+        description: A new access token. The refresh cookie is replaced by a new one.
+        headers:
+          Set-Cookie:
+            description: >-
+              refresh_token=<new token>; HttpOnly; Secure; SameSite=Strict;
+              Path=/api/v1/auth
+            schema:
+              type: string
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Session
+            example:
+              access_token: eyJhbGciOiJIUzI1NiJ9.example.signature
+              expires_in: 900
+              user:
+                user_id: u_8f2k1m
+                name: Aldemar Rojas
+                tier:
+                  tier_code: 1
+                  description: Ejecutivo
+                user_status_id: 1
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/auth/logout:
+  post:
+    operationId: logout
+    summary: Sign out
+    tags:
+      - identity-and-access
+    description: Revokes the refresh token; 204. Called from the phone menu
+    x-who: Authenticated + Refresh cookie
+    # Both at once: the bearer token says who is calling, the refresh cookie
+    # says which session to revoke. The browser sends the cookie by itself,
+    # because it is scoped to /api/v1/auth.
+    security:
+      - bearer_auth: []
+        refresh_cookie: []
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '204':
+        description: Signed out. The refresh token is revoked and the cookie is cleared.
+        headers:
+          Set-Cookie:
+            description: refresh_token=; Max-Age=0; Path=/api/v1/auth
+            schema:
+              type: string
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/auth/me:
+  get:
+    operationId: getCurrentUser
+    summary: Who is signed in
+    tags:
+      - identity-and-access
+    description: >-
+      Validate Session. Returns user_id, name, tier and user_status
+    x-who: Authenticated
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The signed-in user.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/SessionUser
+            example:
+              user_id: u_8f2k1m
+              name: Aldemar Rojas
+              tier:
+                tier_code: 1
+                description: Ejecutivo
+              user_status_id: 1
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/UserNotActive
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/users:
+  post:
+    operationId: createUser
+    summary: Create a user and send the activation link (Crear usuario)
+    tags:
+      - identity-and-access
+    description: >-
+      Crear usuario, then Enviar enlace. Body: name, user_document_type, document_number,
+      tier_code, email, contact_number. Creates the user as PENDING and queues the
+      activation email. tier_code must be 1 for now. 409 duplicate_user names the
+      field and returns the existing user_id.
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - user_document_type
+              - document_number
+              - tier_code
+              - email
+              - contact_number
+            properties:
+              name:
+                type: string
+                minLength: 1
+              user_document_type:
+                $ref: ../openapi.yaml#/components/schemas/UserDocumentType
+              document_number:
+                $ref: ../openapi.yaml#/components/schemas/DocumentNumber
+              tier_code:
+                const: 1
+                description: Only Tier 1 (Ejecutivo) users can be created for now.
+              email:
+                type: string
+                format: email
+              contact_number:
+                type: string
+                minLength: 1
+          example:
+            name: Aldemar Rojas
+            user_document_type: 1
+            document_number: '80123456'
+            tier_code: 1
+            email: aldemar.rojas@example.com
+            contact_number: '3001234567'
+    responses:
+      '201':
+        description: Created as PENDING (user_status_id 0). The activation email is queued.
+        headers:
+          Location:
+            $ref: ../openapi.yaml#/components/headers/Location
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/User
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '409':
+        $ref: ../openapi.yaml#/components/responses/DuplicateUser
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  get:
+    operationId: listUsers
+    summary: List users
+    tags:
+      - identity-and-access
+    x-reserved: true
+    description: ?status=&tier=&q=&limit=&cursor=. status=1 is Retrieve Active Users
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - name: status
+        in: query
+        description: Only users with this status. status=1 (ACTIVATED) is Retrieve Active Users.
+        schema:
+          $ref: ../openapi.yaml#/components/schemas/UserStatus
+      - name: tier
+        in: query
+        description: Only users of this tier.
+        schema:
+          $ref: ../openapi.yaml#/components/schemas/TierCode
+      - name: q
+        in: query
+        description: Matches the name, email or document number.
+        schema:
+          type: string
+      - $ref: ../openapi.yaml#/components/parameters/limit
+      - $ref: ../openapi.yaml#/components/parameters/cursor
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: One page of users.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../openapi.yaml#/components/schemas/Page
+                - properties:
+                    items:
+                      items:
+                        $ref: ../openapi.yaml#/components/schemas/User
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/users/{user_id}/activation-link:
+  parameters:
+    - name: user_id
+      in: path
+      required: true
+      description: Opaque id of the User.
+      schema:
+        type: string
+  post:
+    operationId: resendActivationLink
+    summary: Send a new activation link to a PENDING user
+    tags:
+      - identity-and-access
+    description: >-
+      Resend for a PENDING user: queues a new SEND_ACTIVATION_EMAIL Job, which replaces
+      the token (one per user)
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '202':
+        description: >-
+          Accepted. A new activation email is queued; the old link stops
+          working when the new token is created.
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../openapi.yaml#/components/responses/UserNotPending
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/activation/validate:
+  post:
+    operationId: validateActivationToken
+    summary: Check an activation link and greet the user (Crear cuenta)
+    tags:
+      - identity-and-access
+    description: >-
+      {token} returns {name, tier, expires_at} for "Hola Aldemar! - Ejecutivo".
+      410 activation_token_invalid if used, expired or unknown
+    x-who: Token holder
+    x-access:
+      activation_token: body
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - token
+            properties:
+              token:
+                type: string
+                minLength: 1
+                description: Read by the page from the link's #token= fragment.
+    responses:
+      '200':
+        description: The token is valid.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - tier
+                - expires_at
+              properties:
+                name:
+                  type: string
+                tier:
+                  $ref: ../openapi.yaml#/components/schemas/Tier
+                expires_at:
+                  type: string
+                  format: date-time
+            example:
+              name: Aldemar
+              tier:
+                tier_code: 1
+                description: Ejecutivo
+              expires_at: '2026-10-28T12:00:00Z'
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '410':
+        $ref: ../openapi.yaml#/components/responses/ActivationTokenInvalid
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/activation/complete:
+  post:
+    operationId: completeActivation
+    summary: Set the PIN and activate the account (Crear contraseña)
+    tags:
+      - identity-and-access
+    description: >-
+      {token, pin} with a 4-digit PIN. One transaction creates the Credential, marks
+      the token used and sets the user to ACTIVATED.
+    x-who: Token holder
+    x-access:
+      activation_token: body
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - token
+              - pin
+            properties:
+              token:
+                type: string
+                minLength: 1
+              pin:
+                $ref: ../openapi.yaml#/components/schemas/Pin
+    responses:
+      '204':
+        description: >-
+          The account is active. Activation does not sign the user in; they go
+          to Iniciar sesión next.
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '410':
+        $ref: ../openapi.yaml#/components/responses/ActivationTokenInvalid
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/users/{user_id}:
+  parameters:
+    - name: user_id
+      in: path
+      required: true
+      description: Opaque id of the User.
+      schema:
+        type: string
+  get:
+    operationId: getUser
+    summary: Get one user
+    tags:
+      - identity-and-access
+    x-reserved: true
+    description: One User
+    x-who: Tier 0 or self
+    x-access:
+      tier: 0
+      or_self: user_id
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The user.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/User
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  patch:
+    operationId: updateUser
+    summary: Change a user's details
+    tags:
+      - identity-and-access
+    x-reserved: true
+    description: >-
+      name, email, contact_number, tier_code. Document type and number are not editable.
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            description: Send only the fields that change.
+            minProperties: 1
+            properties:
+              name:
+                type: string
+                minLength: 1
+              email:
+                type: string
+                format: email
+              contact_number:
+                type: string
+                minLength: 1
+              tier_code:
+                $ref: ../openapi.yaml#/components/schemas/TierCode
+    responses:
+      '200':
+        description: The updated user.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/User
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../openapi.yaml#/components/responses/DuplicateUser
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/users/{user_id}/status:
+  parameters:
+    - name: user_id
+      in: path
+      required: true
+      description: Opaque id of the User.
+      schema:
+        type: string
+  put:
+    operationId: setUserStatus
+    summary: Activate or deactivate a user
+    tags:
+      - identity-and-access
+    x-reserved: true
+    description: >-
+      Body {user_status_id}: 1 ACTIVATED or 2 DEACTIVATED. PENDING (0) is never
+      set by hand. Reactivating needs an existing Credential, otherwise 409
+      credential_missing. Deactivating revokes all sessions.
+    x-who: Tier 0
+    x-access:
+      tier: 0
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - user_status_id
+            properties:
+              user_status_id:
+                type: integer
+                description: 1 ACTIVATED or 2 DEACTIVATED. 0 PENDING is never set by hand.
+                enum:
+                  - 1
+                  - 2
+                x-enum-varnames:
+                  - ACTIVATED
+                  - DEACTIVATED
+    responses:
+      '200':
+        description: The user with the new status.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/User
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTier
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../openapi.yaml#/components/responses/CredentialMissing
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError

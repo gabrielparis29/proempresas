@@ -1,0 +1,34 @@
+# Redocly CLI settings for the ProEmpresas contract (step 5).
+#
+# Run it from this folder (needs Node.js):
+#   npx @redocly/cli@2.71.1 lint
+#
+# It starts from Redocly's recommended rules and adds stricter ones that
+# check ARQUITECTURA's own conventions. Accepted exceptions are listed in
+# .redocly.lint-ignore.yaml, each with its reason.
+
+apis:
+  proempresas:
+    root: openapi.yaml
+
+extends:
+  - recommended
+
+rules:
+  # ARQUITECTURA's conventions
+  operation-4xx-problem-details-rfc7807: error  # every 4xx is application/problem+json
+  paths-kebab-case: error                       # /process-instances, never /processInstances
+  operation-singular-tag: error                 # every route belongs to exactly one module
+  operation-tag-defined: error                  # ... and that module is in the tag list
+  tag-description: error                        # every module explains itself
+  operation-description: error                  # the Contract cell is always there
+  parameter-description: warn                   # every filter and header is explained
+  no-ambiguous-paths: error                     # no two routes can match the same URL
+
+  # Examples must match the shapes they illustrate
+  no-invalid-media-type-examples: error
+  no-invalid-parameter-examples: error
+  no-invalid-schema-examples: error
+
+  # An internal API: there is no public license to declare
+  info-license: off

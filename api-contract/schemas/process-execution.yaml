@@ -1,0 +1,114 @@
+# ProEmpresas API · data shapes: process-execution
+# A ProcessInstance is one run of a process for one client and one loan.
+# Written in step 3. Other files point to these through
+# ../openapi.yaml#/components/schemas/<Name>.
+
+ProcessInstanceStatus:
+  type: integer
+  description: 'Catalog process-instance-statuses: 0 IN_PROGRESS, 1 COMPLETED.'
+  enum:
+    - 0
+    - 1
+  x-enum-varnames:
+    - IN_PROGRESS
+    - COMPLETED
+ScreenPartAccess:
+  type: string
+  description: >-
+    What a screen part of the current subprocess allows right now: open (you
+    can work in it), locked (closed for good, like first contact after a
+    desktop resume) or other_viewport (open, but only on the other kind of
+    screen).
+  enum:
+    - open
+    - locked
+    - other_viewport
+ProcessInstance:
+  type: object
+  description: The header of one instance.
+  required:
+    - process_instance_id
+    - process
+    - client
+    - loan_id
+    - initiating_user
+    - current_responsible_user
+    - current_step
+    - process_instance_status_id
+    - started_at
+    - completed_at
+    - completion_percent
+  properties:
+    process_instance_id:
+      type: string
+    process:
+      $ref: ../openapi.yaml#/components/schemas/ProcessRef
+    client:
+      $ref: ../openapi.yaml#/components/schemas/ClientSummary
+    loan_id:
+      type: string
+    initiating_user:
+      $ref: ../openapi.yaml#/components/schemas/UserRef
+    current_responsible_user:
+      $ref: ../openapi.yaml#/components/schemas/UserRef
+    current_step:
+      type: integer
+      minimum: 0
+      description: Position of the current subprocess. Starts at 0.
+    process_instance_status_id:
+      $ref: ../openapi.yaml#/components/schemas/ProcessInstanceStatus
+    started_at:
+      type: string
+      format: date-time
+    completed_at:
+      type: [string, 'null']
+      format: date-time
+      description: null until Aprobar completes the instance.
+    completion_percent:
+      type: integer
+      minimum: 0
+      maximum: 100
+PendingItem:
+  type: object
+  description: >-
+    One card of PENDIENTES. The name and document belong to the client, not
+    to the user who started the instance.
+  required:
+    - process_instance_id
+    - process
+    - client
+    - completion_percent
+    - resumable
+    - started_at
+  properties:
+    process_instance_id:
+      type: string
+    process:
+      $ref: ../openapi.yaml#/components/schemas/ProcessRef
+    client:
+      $ref: ../openapi.yaml#/components/schemas/ClientSummary
+    completion_percent:
+      type: integer
+      minimum: 0
+      maximum: 100
+    resumable:
+      type: boolean
+      description: >-
+        Whether Reanudar works on the caller's viewport. On the phone it is
+        false once the instance was resumed on desktop.
+    started_at:
+      type: string
+      format: date-time
+  examples:
+    - process_instance_id: pi_5t9w4r
+      process:
+        process_id: p_1
+        name: LEVANTAMIENTO
+      client:
+        client_id: c_3n7q2p
+        client_name: Segismundo López Urrutia
+        user_document_type: 1
+        client_document_number: '1000000001'
+      completion_percent: 62
+      resumable: true
+      started_at: '2026-10-20T14:32:00Z'

@@ -1,0 +1,29 @@
+# ProEmpresas API · data shapes: history
+# Completed instances. History owns no data: these are views of what Aprobar
+# consolidated. Written in step 3. Other files point to these through
+# ../openapi.yaml#/components/schemas/<Name>.
+
+HistoryItem:
+  type: object
+  description: >-
+    One row of HISTORIAL. The app groups rows by day in America/Bogotá and
+    shortens the client name (Segismundo L.).
+  required:
+    - process_instance_id
+    - completed_at
+    - process
+    - client
+    - document_id
+  properties:
+    process_instance_id:
+      type: string
+    completed_at:
+      type: string
+      format: date-time
+    process:
+      $ref: ../openapi.yaml#/components/schemas/ProcessRef
+    client:
+      $ref: ../openapi.yaml#/components/schemas/ClientSummary
+    document_id:
+      type: string
+      description: The finalized Acta de Visita.

@@ -1,0 +1,458 @@
+# ProEmpresas API · module: document-management
+# 7 live route(s).
+# Step 1 generated this file from ARQUITECTURA, step 2 added the shared
+# parameters and step 4 the operationId, summary, request, responses and
+# examples. From now on it is edited by hand. The description holds the
+# Contract cell verbatim; the parameters and responses are the exact rules.
+
+/process-instances/{id}/documents:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: Opaque id of the ProcessInstance.
+      schema:
+        type: string
+  post:
+    operationId: generateDocument
+    summary: Generate the Acta de Visita (Generar Acta)
+    tags:
+      - document-management
+    description: >-
+      Generar Acta. Body {document_type_id}. Needs If-Match with the data version.
+      Returns 202 with document_id, status GENERATING and a Location header
+    x-who: Responsible, desktop
+    x-access:
+      role: responsible
+      viewport: desktop
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/If-Match
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - document_type_id
+            properties:
+              document_type_id:
+                $ref: ../openapi.yaml#/components/schemas/DocumentType
+          example:
+            document_type_id: 0
+    responses:
+      '202':
+        description: >-
+          Accepted. The document exists in GENERATING (document_status_id 0),
+          editing is locked and a worker builds the PDF. Poll Location
+          (GET /documents/{document_id}) until the status changes.
+        headers:
+          Location:
+            $ref: ../openapi.yaml#/components/headers/Location
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Document
+            example:
+              document_id: d_1x6z8b
+              process_instance_id: pi_5t9w4r
+              document_type_id: 0
+              document_status_id: 0
+              generated_at: null
+              approved_at: null
+              approved_by: null
+      '400':
+        $ref: ../openapi.yaml#/components/responses/MalformedRequest
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTierRoleOrViewport
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        description: >-
+          document_in_progress (the instance already has a document that is
+          not FAILED; the app polls it), or data_locked (the instance is
+          completed).
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemDocumentInProgress
+                - $ref: ../openapi.yaml#/components/schemas/ProblemDataLocked
+            examples:
+              document_in_progress:
+                $ref: ../openapi.yaml#/components/examples/DocumentInProgress
+              data_locked:
+                $ref: ../openapi.yaml#/components/examples/DataLocked
+      '412':
+        $ref: ../openapi.yaml#/components/responses/StaleData
+      '422':
+        description: validation_error, or incomplete_data with the sections still missing.
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemValidationError
+                - $ref: ../openapi.yaml#/components/schemas/ProblemIncompleteData
+            examples:
+              validation_error:
+                $ref: ../openapi.yaml#/components/examples/ValidationError
+              incomplete_data:
+                $ref: ../openapi.yaml#/components/examples/IncompleteData
+      '428':
+        $ref: ../openapi.yaml#/components/responses/PreconditionRequired
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+  get:
+    operationId: listDocuments
+    summary: List the documents of a visit
+    tags:
+      - document-management
+    description: The documents of the instance
+    x-who: Involved users
+    x-access:
+      role: involved
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The documents. Bounded by the instance, so not paginated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../openapi.yaml#/components/schemas/Document
+            example:
+              items:
+              - document_id: d_1x6z8b
+                process_instance_id: pi_5t9w4r
+                document_type_id: 0
+                document_status_id: 2
+                generated_at: '2026-10-21T16:05:00Z'
+                approved_at: null
+                approved_by: null
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/documents/{document_id}:
+  parameters:
+    - name: document_id
+      in: path
+      required: true
+      description: Opaque id of the Document.
+      schema:
+        type: string
+  get:
+    operationId: getDocument
+    summary: Get a document's status and details
+    tags:
+      - document-management
+    description: >-
+      Metadata: type, status, generated_at, approved_at, and approver. The client
+      polls it while the status is GENERATING
+    x-who: Involved users
+    x-access:
+      role: involved
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The document.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Document
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/documents/{document_id}/file-url:
+  parameters:
+    - name: document_id
+      in: path
+      required: true
+      description: Opaque id of the Document.
+      schema:
+        type: string
+  get:
+    operationId: getDocumentFileUrl
+    summary: Get a short-lived link to view or download the PDF
+    tags:
+      - document-management
+    description: >-
+      ?disposition=inline for the viewer, attachment for download. Returns a short-lived
+      url. 409 document_not_ready while GENERATING or FAILED.
+    x-who: Involved users
+    x-access:
+      role: involved
+    parameters:
+      - name: disposition
+        in: query
+        description: inline opens it in the viewer; attachment downloads it (Descargar).
+        schema:
+          type: string
+          enum:
+            - inline
+            - attachment
+          default: inline
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: The link.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/SignedUrl
+            example:
+              url: https://storage.example.com/documents/d_1x6z8b.pdf?signature=abc
+              expires_at: '2026-10-21T16:10:00Z'
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRole
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../openapi.yaml#/components/responses/DocumentNotReady
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/documents/{document_id}/review:
+  parameters:
+    - name: document_id
+      in: path
+      required: true
+      description: Opaque id of the Document.
+      schema:
+        type: string
+  post:
+    operationId: startDocumentReview
+    summary: Mark the document as being reviewed (the viewer opened it)
+    tags:
+      - document-management
+    description: >-
+      Moves GENERATED to IN_REVIEW when the viewer opens. Idempotent.
+    x-who: Responsible, desktop
+    x-access:
+      role: responsible
+      viewport: desktop
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: >-
+          The document in IN_REVIEW (document_status_id 2). Calling it again,
+          or on an APPROVED or FINALIZED document, returns it unchanged.
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Document
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRoleOrViewport
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../openapi.yaml#/components/responses/DocumentNotReady
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/documents/{document_id}/approve:
+  parameters:
+    - name: document_id
+      in: path
+      required: true
+      description: Opaque id of the Document.
+      schema:
+        type: string
+  post:
+    operationId: approveDocument
+    summary: Approve the acta and complete the visit (Aprobar)
+    tags:
+      - document-management
+    description: >-
+      Aprobar. One transaction; returns the document, the instance status and a
+      download_url (attachment), because approval always downloads.
+    x-who: Responsible, desktop
+    x-access:
+      role: responsible
+      viewport: desktop
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '200':
+        description: >-
+          Approved. In one transaction the data was consolidated, the document
+          became FINALIZED and the instance COMPLETED. download_url starts the
+          download.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - document
+                - process_instance_status_id
+                - download_url
+              properties:
+                document:
+                  $ref: ../openapi.yaml#/components/schemas/Document
+                process_instance_status_id:
+                  $ref: ../openapi.yaml#/components/schemas/ProcessInstanceStatus
+                download_url:
+                  $ref: ../openapi.yaml#/components/schemas/SignedUrl
+            example:
+              document:
+                document_id: d_1x6z8b
+                process_instance_id: pi_5t9w4r
+                document_type_id: 0
+                document_status_id: 5
+                generated_at: '2026-10-21T16:05:00Z'
+                approved_at: '2026-10-21T16:20:00Z'
+                approved_by:
+                  user_id: u_8f2k1m
+                  name: Aldemar Rojas
+              process_instance_status_id: 1
+              download_url:
+                url: https://storage.example.com/documents/d_1x6z8b.pdf?signature=abc
+                expires_at: '2026-10-21T16:25:00Z'
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByTierRoleOrViewport
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        description: >-
+          document_not_ready (the document is not IN_REVIEW yet), or
+          data_locked (it was already approved).
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemDocumentNotReady
+                - $ref: ../openapi.yaml#/components/schemas/ProblemDataLocked
+            examples:
+              document_not_ready:
+                $ref: ../openapi.yaml#/components/examples/DocumentNotReady
+              data_locked:
+                $ref: ../openapi.yaml#/components/examples/DataLocked
+      '422':
+        description: >-
+          validation_error, or consolidation_failed with the missing data;
+          nothing was written.
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemValidationError
+                - $ref: ../openapi.yaml#/components/schemas/ProblemConsolidationFailed
+            examples:
+              validation_error:
+                $ref: ../openapi.yaml#/components/examples/ValidationError
+              consolidation_failed:
+                $ref: ../openapi.yaml#/components/examples/ConsolidationFailed
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
+/documents/{document_id}/return-to-edit:
+  parameters:
+    - name: document_id
+      in: path
+      required: true
+      description: Opaque id of the Document.
+      schema:
+        type: string
+  post:
+    operationId: returnDocumentToEdit
+    summary: Discard the acta and go back to editing (Modificar)
+    tags:
+      - document-management
+    description: >-
+      Modificar. Deletes the document and its file, sets consolidation back to IN_PROGRESS
+      and unlocks editing.
+    x-who: Responsible, desktop
+    x-access:
+      role: responsible
+      viewport: desktop
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    responses:
+      '204':
+        description: The document is gone and editing is open again.
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Unauthenticated
+      '403':
+        $ref: ../openapi.yaml#/components/responses/ForbiddenByRoleOrViewport
+      '404':
+        $ref: ../openapi.yaml#/components/responses/NotFound
+      '409':
+        description: >-
+          document_not_ready (still GENERATING, or FAILED), or data_locked
+          (already approved).
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemDocumentNotReady
+                - $ref: ../openapi.yaml#/components/schemas/ProblemDataLocked
+            examples:
+              document_not_ready:
+                $ref: ../openapi.yaml#/components/examples/DocumentNotReady
+              data_locked:
+                $ref: ../openapi.yaml#/components/examples/DataLocked
+      '422':
+        $ref: ../openapi.yaml#/components/responses/ValidationError
+      '429':
+        $ref: ../openapi.yaml#/components/responses/RateLimited
+      '500':
+        $ref: ../openapi.yaml#/components/responses/InternalError
