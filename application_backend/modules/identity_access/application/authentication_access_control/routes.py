@@ -4,6 +4,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from modules.identity_access.infrastructure.sign_in_options import find_sign_in_options
+from pagination import decode_cursor, encode_cursor
 
 router = APIRouter()
 
@@ -22,8 +23,11 @@ class SignInOptionsPage(BaseModel):
 
 
 @router.get('/auth/sign-in-options', response_model=SignInOptionsPage)
-def list_sign_in_options(limit: int = Query(20, ge=1, le=100)):
-    rows = find_sign_in_options(limit)
+def list_sign_in_options(limit: int = Query(20, ge=1, le=100), cursor: str | None = None):
+    name, user_id = decode_cursor(cursor) if cursor else (None, None)
+    rows = find_sign_in_options(limit + 1, name, user_id)
+    page = rows[:limit]
+    has_next_page = len(rows) > limit
     items = [
         SignInOption(
             user_id=row['user_id'],
@@ -33,6 +37,7 @@ def list_sign_in_options(limit: int = Query(20, ge=1, le=100)):
                 description=row['description']
             )
         )
-        for row in rows
+        for row in page
     ]
-    return {"items": items, "next_cursor": None}
+    next_cursor = encode_cursor(page[-1]['name'], page[-1]['user_id']) if has_next_page else None
+    return {"items": items, "next_cursor": next_cursor}
