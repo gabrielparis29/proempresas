@@ -12,9 +12,10 @@ def encode_cursor(name, user_id):
 
 def decode_cursor(cursor):
     try: 
-        name, user_id = json.loads(base64.urlsafe_b64decode(cursor.encode("utf-8")))
-        if "\x00" in str(name):
+        name = str(name)
+        name.encode("utf-8")
+        if "\x00" in name:
             raise ValueError("Null byte in name")
-        return str(name), UUID(str(user_id))
-    except (ValueError, TypeError):
+        return name, UUID(str(user_id))
+    except (ValueError, TypeError, RecursionError):
         raise RequestValidationError([{"loc": ["query", "cursor"], "msg": "Invalid cursor", "type": "value_error"}])

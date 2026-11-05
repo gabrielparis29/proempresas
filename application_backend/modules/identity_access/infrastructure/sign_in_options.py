@@ -7,8 +7,8 @@ QUERY = text("""
     FROM users u
     JOIN tier t USING (tier_code)
     WHERE u.user_status_id = 1
-        AND (CAST(:name AS text) IS NULL OR (u.name, u.user_id) > (:name, CAST(:user_id AS uuid)))
-    ORDER BY u.name, u.user_id
+        AND (CAST(:name AS text) IS NULL OR (u.name COLLATE "es-x-icu", u.user_id) > (CAST(:name AS text) COLLATE "es-x-icu", CAST(:user_id AS uuid)))
+    ORDER BY u.name COLLATE "es-x-icu", u.user_id
     LIMIT :limit
 """)
 
