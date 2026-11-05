@@ -12,6 +12,7 @@ def encode_cursor(name, user_id):
 
 def decode_cursor(cursor):
     try: 
+        name, user_id = json.loads(base64.urlsafe_b64decode(cursor.encode("utf-8")))
         name = str(name)
         name.encode("utf-8")
         if "\x00" in name:
