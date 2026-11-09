@@ -4,6 +4,12 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
+class APIError(Exception):
+    def __init__(self, status, title, code, detail):
+        self.status = status
+        self.title = title
+        self.code = code
+        self.detail = detail
 
 def problem(request, status, title, code , detail, **extra):
     request_id = request.headers.get("X-Request-Id", str(uuid4()))
@@ -21,11 +27,30 @@ def problem(request, status, title, code , detail, **extra):
         media_type="application/problem+json",
         headers={"X-Request-Id": request_id}
     )
+    
+async def api_error(request: Request, exc: APIError):
+    return problem(
+        request,
+        status=exc.status,
+        title=exc.title,
+        code=exc.code,
+        detail=exc.detail
+    )
 
 async def validation_error(request: Request, exc: RequestValidationError):
+    if any(err["type"] == "json_invalid"
+           for err in exc.errors()):
+            return problem(
+                request,
+                status=400,
+                title="Bad Request",
+                code="malformed_request",
+                detail="the request body is not a valid JSON document"
+            )
+           
     errors = [
         {
-            "path": ".".join(str(part) for part in err["loc"][1:]),
+            "path": ".".join(str(part) for part in err["loc"][1:]) or "body",
             "message": err["msg"],
         }
         for err in exc.errors()
