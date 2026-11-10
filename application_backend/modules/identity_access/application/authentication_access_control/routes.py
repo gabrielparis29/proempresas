@@ -1,10 +1,11 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
 from errors import APIError
 from modules.identity_access.application.authentication_access_control.access_tokens import ACCESS_TOKEN_SECONDS, create_access_token
+from modules.identity_access.application.authentication_access_control.current_user import current_user
 from modules.identity_access.infrastructure.credentials import check_pin
 from modules.identity_access.infrastructure.refresh_tokens import REFRESH_TOKEN_DAYS, create_refresh_token
 from modules.identity_access.infrastructure.sign_in_options import find_sign_in_options
@@ -59,6 +60,15 @@ class SessionUser(BaseModel):
     user_status_id: int
 
 
+def session_user(user):
+    return {
+        "user_id": user["user_id"],
+        "name": user["name"],
+        "tier": {"tier_code": user["tier_code"], "description": user["description"]},
+        "user_status_id": user["user_status_id"],
+    }
+
+
 class Session(BaseModel):
     access_token: str
     expires_in: int
@@ -93,10 +103,11 @@ def login(request: LoginRequest, response: Response):
     return {
         "access_token": create_access_token(user["user_id"], user["tier_code"]),
         "expires_in": ACCESS_TOKEN_SECONDS,
-        "user": {
-            "user_id": user["user_id"],
-            "name": user["name"],
-            "tier": {"tier_code": user["tier_code"], "description": user["description"]},
-            "user_status_id": user["user_status_id"],
-        },
+        "user": session_user(user)
     }
+    
+@router.get("/auth/me", response_model=SessionUser)
+def get_current_user(user=Depends(current_user)):
+    return session_user(user)
+    
+    

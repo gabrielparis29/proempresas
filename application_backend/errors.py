@@ -67,6 +67,16 @@ async def validation_error(request: Request, exc: RequestValidationError):
     )
 
 
+async def not_found(request: Request, exc: Exception):
+    return problem(
+        request,
+        status=404,
+        title="Not Found",
+        code="not_found",
+        detail="The requested resource was not found"
+    )
+
+
 async def internal_error(request: Request, exc: Exception):
     return problem(
         request,
