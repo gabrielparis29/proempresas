@@ -1,13 +1,17 @@
 import hashlib
 from datetime import datetime
+from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
 
 from errors import APIError
+from modules.document_management.infrastructure.job_queue import queue_activation_email
+from modules.identity_access.application.authentication_access_control.current_user import admin_user
 from modules.identity_access.application.authentication_access_control.routes import Tier
 from modules.identity_access.domain.credential.pin import hash_pin
 from modules.identity_access.infrastructure.activation_tokens import complete_activation, find_valid_token
+from modules.identity_access.infrastructure.users import find_user
 
 router = APIRouter()
 
@@ -50,3 +54,17 @@ def complete_activation_route(request: CompleteRequest):
         raise invalid_token()
     if not complete_activation(token_hash, hash_pin(request.pin)):
         raise invalid_token()
+
+
+
+@router.post("/users/{user_id}/activation-link", status_code=202, response_class=Response)
+def resend_activation_link(user_id: str, admin=Depends(admin_user)):
+    try:
+        user = find_user(UUID(user_id))
+    except ValueError:
+        user = None
+    if user is None:
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+    if user["user_status_id"] != 0:
+        raise APIError(409, "Conflict", "user_not_pending", "This user already activated their account.")
+    queue_activation_email(user["user_id"])

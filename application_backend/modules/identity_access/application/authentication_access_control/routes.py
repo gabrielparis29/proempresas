@@ -1,4 +1,3 @@
-from urllib import response
 from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, Query, Response
@@ -107,9 +106,6 @@ def login(request: LoginRequest, response: Response):
         raise APIError(423, "Locked", "account_locked", "Too many wrong PINs. The account is locked for 15 minutes.",
                        retry_after=detail.isoformat())
     user = detail
-    if user["user_status_id"] != 1:
-        raise APIError(403, "Forbidden", "user_not_active", "The user is not active.")
-
     if user["user_status_id"] != 1:
         raise APIError(403, "Forbidden", "user_not_active", "The user is not active.")
     

@@ -23,3 +23,9 @@ def current_user(
     if user["user_status_id"] != 1:
         raise APIError(403, "Forbidden", "user_not_active", "The user is not active.")
     return user
+
+def admin_user(user=Depends(current_user)):
+    """For tier 0 (Administrador) routes. Runs current_user first, then checks the tier"""
+    if user["tier_code"] != 0:
+        raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot perform this action.")
+    return user

@@ -3,6 +3,8 @@ from database import engine
 
 MAX_ATTEMPTS = 5
 
+QUEUE_ACTIVATION_EMAIL = text("INSERT INTO job (job_type_id, user_id) VALUES (0, :user_id)")
+
 CLAIM_JOB = text("""
     UPDATE job
     SET job_status_id = 1, attempts = attempts + 1, locked_until = now() + interval '5 minutes'
@@ -53,3 +55,8 @@ def fail_job(job, error):
             connection.execute(GIVE_UP_JOB, {"job_id": job["job_id"], "error": error})
         else:
             connection.execute(RETRY_JOB, {"job_id": job["job_id"], "error": error, "attempts": job["attempts"]})
+            
+            
+def queue_activation_email(user_id):
+    with engine.begin() as connection:
+        connection.execute(QUEUE_ACTIVATION_EMAIL, {"user_id": user_id})

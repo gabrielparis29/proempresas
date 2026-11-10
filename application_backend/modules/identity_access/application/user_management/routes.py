@@ -1,0 +1,52 @@
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Response
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from errors import APIError
+from modules.identity_access.application.authentication_access_control.current_user import admin_user
+from modules.identity_access.application.authentication_access_control.routes import Tier, session_user
+from modules.identity_access.infrastructure.users import create_user, find_user
+
+router = APIRouter()
+
+
+class CreateUserRequest(BaseModel):
+    # Trims spaces around every text field, so " Ana " is saved as "Ana".
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1)
+    user_document_type: Literal[0, 1, 2]
+    document_number: str = Field(pattern=r"^[0-9]+$")
+    tier_code: Literal[1]
+    email: Annotated[str, StringConstraints(to_lower=True, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+    contact_number: str = Field(min_length=1)
+
+
+class User(BaseModel):
+    user_id: UUID
+    name: str
+    user_document_type: int
+    document_number: str
+    tier: Tier
+    user_status_id: int
+    email: str
+    contact_number: str
+
+
+@router.post("/users", status_code=201, response_model=User)
+def create_user_route(request: CreateUserRequest, response: Response, admin=Depends(admin_user)):
+    outcome, detail = create_user(request.model_dump())
+    if outcome == "duplicate":
+        raise APIError(409, "Conflict", "duplicate_user", f"A user with this {detail['field']} already exists.",
+                       field=detail["field"], user_id=str(detail["user_id"]))
+    user = find_user(detail)
+    response.headers["Location"] = f"/api/v1/users/{detail}"
+    return {
+        **session_user(user),
+        "user_document_type": user["user_document_type"],
+        "document_number": user["document_number"],
+        "email": user["email"],
+        "contact_number": user["contact_number"],
+    }
