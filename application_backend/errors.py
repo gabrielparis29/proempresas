@@ -47,7 +47,7 @@ async def validation_error(request: Request, exc: RequestValidationError):
                 status=400,
                 title="Bad Request",
                 code="malformed_request",
-                detail="the request body is not a valid JSON document"
+                detail="The request body is not valid JSONs"
             )
            
     errors = [
