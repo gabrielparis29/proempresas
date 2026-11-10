@@ -6,12 +6,18 @@ from modules.client_process_data.application.process_data_management.routes impo
 from modules.identity_access.application.activation.routes import router as activation_router
 from modules.identity_access.application.authentication_access_control.routes import router as auth_router
 from modules.identity_access.application.user_management.routes import router as users_router
+from modules.process_management.application.method_definition.routes import router as methods_router
+from modules.process_management.application.process_definition.routes import router as processes_router
+from modules.process_management.application.subprocess_definition.routes import router as subprocesses_router
 
 app = FastAPI(title="ProEmpresas API", description="API for ProEmpresas application", version="0.1.0")
 app.include_router(auth_router, prefix="/api/v1", tags=["identity-and-access"])
 app.include_router(activation_router, prefix="/api/v1", tags=["identity-and-access"])
 app.include_router(users_router, prefix="/api/v1", tags=["identity-and-access"])
 app.include_router(process_data_router, prefix="/api/v1", tags=["client-and-process-data"])
+app.include_router(processes_router, prefix="/api/v1", tags=["process-management"])
+app.include_router(subprocesses_router, prefix="/api/v1", tags=["process-management"])
+app.include_router(methods_router, prefix="/api/v1", tags=["process-management"])
 app.add_exception_handler(APIError, api_error)
 app.add_exception_handler(RequestValidationError, validation_error)
 app.add_exception_handler(404, not_found)
