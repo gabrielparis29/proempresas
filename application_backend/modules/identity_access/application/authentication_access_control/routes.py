@@ -1,13 +1,14 @@
+from urllib import response
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Cookie, Depends, Query, Response
 from pydantic import BaseModel, Field
 
 from errors import APIError
 from modules.identity_access.application.authentication_access_control.access_tokens import ACCESS_TOKEN_SECONDS, create_access_token
 from modules.identity_access.application.authentication_access_control.current_user import current_user
 from modules.identity_access.infrastructure.credentials import check_pin
-from modules.identity_access.infrastructure.refresh_tokens import REFRESH_TOKEN_DAYS, create_refresh_token
+from modules.identity_access.infrastructure.refresh_tokens import REFRESH_TOKEN_DAYS, create_refresh_token, revoke_session, rotate_refresh_token
 from modules.identity_access.infrastructure.sign_in_options import find_sign_in_options
 from pagination import decode_cursor, encode_cursor
 
@@ -73,6 +74,24 @@ class Session(BaseModel):
     access_token: str
     expires_in: int
     user: SessionUser
+    
+
+def start_session(response, user, refresh_token):
+    """Sets the refresh token cookie and returns the session object. Login and refresh both end up here."""
+    response.set_cookie(
+        "refresh_token",
+        refresh_token,
+        max_age=REFRESH_TOKEN_DAYS * 24 * 3600,
+        path="/api/v1/auth",
+        secure=True,
+        httponly=True,
+        samesite="strict",
+    )
+    return {
+        "access_token": create_access_token(user["user_id"], user["tier_code"]),
+        "expires_in": ACCESS_TOKEN_SECONDS,
+        "user": session_user(user)
+    }
 
 
 @router.post("/auth/login", response_model=Session)
@@ -91,21 +110,32 @@ def login(request: LoginRequest, response: Response):
     if user["user_status_id"] != 1:
         raise APIError(403, "Forbidden", "user_not_active", "The user is not active.")
 
-    response.set_cookie(
-        "refresh_token",
-        create_refresh_token(user["user_id"]),
-        max_age=REFRESH_TOKEN_DAYS * 24 * 3600,
-        path="/api/v1/auth",
-        secure=True,
-        httponly=True,
-        samesite="strict",
-    )
-    return {
-        "access_token": create_access_token(user["user_id"], user["tier_code"]),
-        "expires_in": ACCESS_TOKEN_SECONDS,
-        "user": session_user(user)
-    }
+    if user["user_status_id"] != 1:
+        raise APIError(403, "Forbidden", "user_not_active", "The user is not active.")
     
+    return start_session(response, user, create_refresh_token(user["user_id"]))    
+    
+    
+
+@router.post("/auth/refresh", response_model=Session)
+def refresh(response: Response, refresh_token: str | None = Cookie(default=None)):
+    outcome, user, new_token = rotate_refresh_token(refresh_token) if refresh_token else ("invalid", None, None)
+    if outcome == "invalid":
+        raise APIError(401, "Unauthorized", "unauthenticated", "The session is missing, expired or ended")
+    if outcome == "not_active":
+        raise APIError(403, "Forbidden", "user_not_active", "The user is not active.")
+    return start_session(response, user, new_token)
+ 
+ 
+
+@router.post("/auth/logout", status_code=204)
+def logout(response: Response, user=Depends(current_user), refresh_token: str | None = Cookie(default=None)):
+    if refresh_token:
+        revoke_session(refresh_token, user["user_id"])
+    response.delete_cookie("refresh_token", path="/api/v1/auth", secure=True, httponly=True, samesite="strict")
+    
+    
+
 @router.get("/auth/me", response_model=SessionUser)
 def get_current_user(user=Depends(current_user)):
     return session_user(user)
