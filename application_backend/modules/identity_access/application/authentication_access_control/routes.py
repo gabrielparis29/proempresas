@@ -1,8 +1,12 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, Query, Response
+from pydantic import BaseModel, Field
 
+from errors import APIError
+from modules.identity_access.application.authentication_access_control.access_tokens import ACCESS_TOKEN_SECONDS, create_access_token
+from modules.identity_access.infrastructure.credentials import check_pin
+from modules.identity_access.infrastructure.refresh_tokens import REFRESH_TOKEN_DAYS, create_refresh_token
 from modules.identity_access.infrastructure.sign_in_options import find_sign_in_options
 from pagination import decode_cursor, encode_cursor
 
@@ -41,3 +45,58 @@ def list_sign_in_options(limit: int = Query(20, ge=1, le=100), cursor: str | Non
     ]
     next_cursor = encode_cursor(page[-1]['name'], page[-1]['user_id']) if has_next_page else None
     return {"items": items, "next_cursor": next_cursor}
+
+
+class LoginRequest(BaseModel):
+    user_id: str
+    pin: str = Field(pattern=r"^[0-9]{4}$")
+
+
+class SessionUser(BaseModel):
+    user_id: UUID
+    name: str
+    tier: Tier
+    user_status_id: int
+
+
+class Session(BaseModel):
+    access_token: str
+    expires_in: int
+    user: SessionUser
+
+
+@router.post("/auth/login", response_model=Session)
+def login(request: LoginRequest, response: Response):
+    try:
+        user_id = UUID(request.user_id)
+    except ValueError:
+        user_id = None
+    outcome, detail = check_pin(user_id, request.pin) if user_id else ("wrong", None)
+    if outcome == "wrong":
+        raise APIError(401, "Unauthorized", "invalid_credentials", "The user or the PIN is not valid.")
+    if outcome == "locked":
+        raise APIError(423, "Locked", "account_locked", "Too many wrong PINs. The account is locked for 15 minutes.",
+                       retry_after=detail.isoformat())
+    user = detail
+    if user["user_status_id"] != 1:
+        raise APIError(403, "Forbidden", "user_not_active", "The user is not active.")
+
+    response.set_cookie(
+        "refresh_token",
+        create_refresh_token(user["user_id"]),
+        max_age=REFRESH_TOKEN_DAYS * 24 * 3600,
+        path="/api/v1/auth",
+        secure=True,
+        httponly=True,
+        samesite="strict",
+    )
+    return {
+        "access_token": create_access_token(user["user_id"], user["tier_code"]),
+        "expires_in": ACCESS_TOKEN_SECONDS,
+        "user": {
+            "user_id": user["user_id"],
+            "name": user["name"],
+            "tier": {"tier_code": user["tier_code"], "description": user["description"]},
+            "user_status_id": user["user_status_id"],
+        },
+    }

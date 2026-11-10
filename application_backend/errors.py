@@ -5,11 +5,12 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
 class APIError(Exception):
-    def __init__(self, status, title, code, detail):
+    def __init__(self, status, title, code, detail, **extra):
         self.status = status
         self.title = title
         self.code = code
         self.detail = detail
+        self.extra = extra
 
 def problem(request, status, title, code , detail, **extra):
     request_id = request.headers.get("X-Request-Id", str(uuid4()))
@@ -34,7 +35,8 @@ async def api_error(request: Request, exc: APIError):
         status=exc.status,
         title=exc.title,
         code=exc.code,
-        detail=exc.detail
+        detail=exc.detail,
+        **exc.extra
     )
 
 async def validation_error(request: Request, exc: RequestValidationError):
