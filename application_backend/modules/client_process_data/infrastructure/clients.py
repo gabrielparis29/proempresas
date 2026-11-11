@@ -1,0 +1,44 @@
+from sqlalchemy import text
+
+CLIENT_TYPE_OF_DOCUMENT = {0: 1, 1: 0, 2: 0}
+
+FIND_CLIENT_BY_DOCUMENT = text("""
+    SELECT client_id FROM personal_data
+    WHERE user_document_type = :user_document_type AND client_document_number = :client_document_number
+""")
+
+INSERT_CLIENT = text(
+    "INSERT INTO client (responsible_user_id, client_type_id) VALUES (:user_id, :client_type_id)  RETURNING client_id"
+)
+
+INSERT_PERSONAL_DATA = text("""
+    INSERT INTO personal_data (client_id, user_document_type, client_document_number, client_name)
+    VALUES (:client_id, :user_document_type, :client_document_number, :client_name)
+""")
+
+INSERT_LOAN = text("INSERT INTO loan_data (client_id, loan_status_id) VALUES (:client_id, 0) RETURNING loan_id")
+
+
+def find_client_by_document(connection, user_document_type, client_document_number):
+    """The client_id already using this document, or None."""
+    row = connection.execute(FIND_CLIENT_BY_DOCUMENT, {
+        "user_document_type": user_document_type,
+        "client_document_number": client_document_number
+    }).first()
+    return row.client_id if row else None
+
+
+def create_client(connection, user_id, user_document_type, client_document_number, client_name):
+    """A new Client, its PersonalData and a PENDING LoanData. Caller already checked the document is new."""
+    client_id = connection.execute(INSERT_CLIENT, {
+        "user_id": user_id,
+        "client_type_id": CLIENT_TYPE_OF_DOCUMENT[user_document_type],
+    }).scalar_one()
+    connection.execute(INSERT_PERSONAL_DATA, {
+        "client_id": client_id, 
+        "user_document_type": user_document_type,
+        "client_document_number": client_document_number,
+        "client_name": client_name
+    })
+    loan_id = connection.execute(INSERT_LOAN, {"client_id": client_id}).scalar_one()
+    return client_id, loan_id
