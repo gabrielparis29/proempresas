@@ -36,11 +36,16 @@ INSTANCE_FIELDS = """
 """
 
 LIST_PENDING = text(f"""
-    SELECT {INSTANCE_FIELDS}
+    SELECT {INSTANCE_FIELDS}, vr.code AS viewport_rules_code,
+           COALESCE((pde.payload -> '_meta' ->> 'first_contact_locked')::boolean, false) AS first_contact_locked
     FROM process_instance pi
     JOIN process p ON p.process_id = pi.process_id
     JOIN personal_data pd ON pd.client_id = pi.client_id
     LEFT JOIN process_data pda ON pda.process_instance_id = pi.process_instance_id
+    JOIN process_subprocess psub ON psub.process_id = pi.process_id AND psub.step_position = pi.current_step
+    JOIN subprocess s ON s.subprocess_id = psub.subprocess_id
+    JOIN viewport_rules vr ON vr.viewport_rules_id = s.viewport_rules_id
+    LEFT JOIN process_data_entry pde ON pde.process_data_id = pda.process_data_id AND pde.subprocess_id = s.subprocess_id
     WHERE pi.current_responsible_user_id = :user_id
       AND pi.process_instance_status_id = :status
       AND (:q = '' OR pd.client_name ILIKE '%' || :q || '%' OR pd.client_document_number ILIKE '%' || :q || '%')
@@ -69,6 +74,74 @@ FIND_ASSIGNMENT = text("""
     WHERE process_instance_id = :process_instance_id AND user_id = :user_id
     LIMIT 1
 """)
+
+FIND_INSTANCE_FOR_ACTION = text("""
+    SELECT pi.process_instance_id, pi.process_id, pi.current_step, pi.process_instance_status_id,
+           pi.current_responsible_user_id, pda.process_data_id, pda.version
+    FROM process_instance pi
+    LEFT JOIN process_data pda ON pda.process_instance_id = pi.process_instance_id
+    WHERE pi.process_instance_id = :process_instance_id
+""")
+
+FIND_ENTRY_META = text("""
+    SELECT COALESCE((payload -> '_meta' ->> 'first_contact_locked')::boolean, false) AS first_contact_locked
+    FROM process_data_entry
+    WHERE process_data_id = :process_data_id AND subprocess_id = :subprocess_id
+""")
+
+LOCK_FIRST_CONTACT = text("""
+    INSERT INTO process_data_entry (process_data_id, subprocess_id, payload)
+    VALUES (:process_data_id, :subprocess_id, jsonb_build_object('_meta', jsonb_build_object('first_contact_locked', true)))
+    ON CONFLICT (process_data_id, subprocess_id) DO UPDATE
+    SET payload = jsonb_set(process_data_entry.payload, '{_meta,first_contact_locked}', 'true', true),
+        updated_at = now()
+""")
+
+FIND_ENTRY_PAYLOAD = text("""
+    SELECT payload FROM process_data_entry
+    WHERE process_data_id = :process_data_id AND subprocess_id = :subprocess_id
+""")
+
+# Payload key each required section reads from, per the Payload for Process 1 table. None means the
+# section is backed by file attachment (Fotos, Consulta Centrales, etc.), which doesn't exist until
+# M13 adds upload attachment, so it is always missing for now.
+REQUIRED_SECTIONS_PAYLOAD_KEY = {
+    "basic_data": "client",
+    "qualitative_report": "qualitative_report",
+    "activity_photos": None,
+    "loan_conditions": "loan",
+    "personal_guarantees": "personal_guarantees",
+    "risk_bureau_queries": None,
+    "financial_information": None,
+    "co_debtors": None,
+}
+
+ADVANCE_STEP = text(
+    "UPDATE process_instance SET current_step = current_step + 1 WHERE process_instance_id = :process_instance_id"
+)
+
+DELETE_ENTRIES = text("""
+    DELETE FROM process_data_entry
+    WHERE process_data_id = (SELECT process_data_id FROM process_data WHERE process_instance_id = :process_instance_id)
+""")
+
+DELETE_PROCESS_DATA = text("DELETE FROM process_data WHERE process_instance_id = :process_instance_id")
+
+DELETE_ASSIGNMENTS = text(
+    "DELETE FROM process_instance_assignments WHERE process_instance_id = :process_instance_id"
+)
+
+DELETE_INSTANCE = text(
+    "DELETE FROM process_instance WHERE process_instance_id = :process_instance_id RETURNING client_id, loan_id"
+)
+
+DELETE_LOAN = text("DELETE FROM loan_data WHERE loan_id = :loan_id AND client_id = :client_id")
+
+COUNT_OTHER_LOANS = text("SELECT count(*) FROM loan_data WHERE client_id = :client_id")
+
+DELETE_PERSONAL_DATA = text("DELETE FROM personal_data WHERE client_id = :client_id")
+
+DELETE_CLIENT = text("DELETE FROM client WHERE client_id = :client_id")
 
 
 def start_process_instance(user_id, process_id, user_document_type, client_document_number, client_name, upload_ids):
@@ -121,7 +194,14 @@ def decode_instance_cursor(cursor):
         raise RequestValidationError([{"loc": ["query", "cursor"], "msg": "Invalid cursor", "type": "value_error"}])
 
 
-def list_pending_instances(user_id, status, q, limit, cursor):
+def resumable_for(viewport, viewport_rules_code, first_contact_locked):
+    """Whether Reanudar would work for viewport, given the current subprocess's rule and lock state."""
+    if viewport_rules_code == 0 or viewport == "desktop":
+        return True
+    return not first_contact_locked
+
+
+def list_pending_instances(user_id, status, q, limit, cursor, viewport):
     """Up to limit PENDIENTES cards, newest first, plus next_cursor (None on the last page)."""
     after_started_at, after_id = decode_instance_cursor(cursor) if cursor else (None, None)
     with engine.connect() as connection:
@@ -132,7 +212,9 @@ def list_pending_instances(user_id, status, q, limit, cursor):
     page = rows[:limit]
     has_next_page = len(rows) > limit
     next_cursor = encode_instance_cursor(page[-1]["started_at"], page[-1]["process_instance_id"]) if has_next_page else None
-    return page, next_cursor
+    items = [{**row, "resumable": resumable_for(viewport, row["viewport_rules_code"], row["first_contact_locked"])}
+             for row in page]
+    return items, next_cursor
 
 
 def find_process_instance(process_instance_id):
@@ -145,3 +227,56 @@ def is_involved(process_instance_id, user_id):
         return connection.execute(FIND_ASSIGNMENT, {
             "process_instance_id": process_instance_id, "user_id": user_id,
         }).first() is not None
+
+
+def find_instance_for_action(process_instance_id):
+    """The fields resume/advance/delete need: role, status, current step and process_data version."""
+    with engine.connect() as connection:
+        return connection.execute(FIND_INSTANCE_FOR_ACTION, {"process_instance_id": process_instance_id}).mappings().first()
+
+
+def is_first_contact_locked(process_data_id, subprocess_id):
+    with engine.connect() as connection:
+        row = connection.execute(FIND_ENTRY_META, {
+            "process_data_id": process_data_id, "subprocess_id": subprocess_id,
+        }).first()
+    return row.first_contact_locked if row else False
+
+
+def lock_first_contact(process_data_id, subprocess_id):
+    with engine.begin() as connection:
+        connection.execute(LOCK_FIRST_CONTACT, {"process_data_id": process_data_id, "subprocess_id": subprocess_id})
+
+
+def missing_required_sections(process_data_id, subprocess_id):
+    """Required section keys not yet satisfied, in order."""
+    with engine.connect() as connection:
+        row = connection.execute(FIND_ENTRY_PAYLOAD, {
+            "process_data_id": process_data_id, "subprocess_id": subprocess_id,
+        }).first()
+    payload = (row.payload if row else {}) or {}
+    return [
+        section for section, payload_key in REQUIRED_SECTIONS_PAYLOAD_KEY.items()
+        if payload_key is None or not payload.get(payload_key)
+    ]
+
+
+def advance_process_instance(process_instance_id):
+    with engine.begin() as connection:
+        connection.execute(ADVANCE_STEP, {"process_instance_id": process_instance_id})
+
+
+def delete_process_instance(process_instance_id):
+    """Deletes the instance and everything it created: its working data, assignments, loan, and
+    its client when the client has no other loan. M13/M14 must extend this cascade once uploads,
+    supporting files and documents start getting created for an instance."""
+    with engine.begin() as connection:
+        connection.execute(DELETE_ENTRIES, {"process_instance_id": process_instance_id})
+        connection.execute(DELETE_PROCESS_DATA, {"process_instance_id": process_instance_id})
+        connection.execute(DELETE_ASSIGNMENTS, {"process_instance_id": process_instance_id})
+        instance = connection.execute(DELETE_INSTANCE, {"process_instance_id": process_instance_id}).one()
+        connection.execute(DELETE_LOAN, {"loan_id": instance.loan_id, "client_id": instance.client_id})
+        other_loans = connection.execute(COUNT_OTHER_LOANS, {"client_id": instance.client_id}).scalar_one()
+        if other_loans == 0:
+            connection.execute(DELETE_PERSONAL_DATA, {"client_id": instance.client_id})
+            connection.execute(DELETE_CLIENT, {"client_id": instance.client_id})

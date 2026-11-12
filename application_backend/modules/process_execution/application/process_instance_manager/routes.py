@@ -9,12 +9,25 @@ from errors import APIError
 from ids import parse_id
 from modules.identity_access.application.authentication_access_control.current_user import current_user
 from modules.process_execution.infrastructure.process_instances import (
+    advance_process_instance,
+    delete_process_instance,
+    find_instance_for_action,
     find_process_instance,
+    is_first_contact_locked,
     is_involved,
     list_pending_instances,
+    lock_first_contact,
+    missing_required_sections,
     start_process_instance,
 )
-from modules.process_management.infrastructure.process_definitions import find_process, find_process_steps
+from modules.process_management.application.method_definition.routes import Method
+from modules.process_management.application.process_definition.routes import ProcessStep
+from modules.process_management.application.subprocess_definition.routes import viewport_rules_of
+from modules.process_management.infrastructure.process_definitions import (
+    find_process,
+    find_process_steps,
+    find_subprocess_methods,
+)
 
 router = APIRouter()
 
@@ -85,6 +98,15 @@ class PendingItem(BaseModel):
 class ProcessInstancePage(BaseModel):
     items: list[PendingItem]
     next_cursor: str | None
+    
+
+class ResumeResponse(BaseModel):
+    process_instance_id: UUID
+    current_step: int
+    subprocess: ProcessStep
+    methods: list[Method]
+    screen_parts: dict[str, str]
+    version: str
 
 
 class ClientFields(BaseModel):
@@ -170,34 +192,28 @@ def post_process_instance(
 
 @router.get("/process-instances", response_model=ProcessInstancePage)
 def get_process_instances(
-    status: int = Query(0, ge=0, le=0),
+    status: int = Query(0, ge=0, le=1),
     q: str | None = None,
     limit: int = Query(20, ge=1, le=100),
     cursor: str | None = None,
+    x_client_viewport: Literal["phone", "desktop"] = Header(),
     user=Depends(current_user),
 ):
-    rows, next_cursor = list_pending_instances(user["user_id"], status, q, limit, cursor)
+    rows, next_cursor = list_pending_instances(user["user_id"], status, q, limit, cursor, x_client_viewport)
     return {
         "items": [{
             "process_instance_id": row["process_instance_id"],
             "process": process_of(row),
             "client": client_of(row),
             "completion_percent": row["completion_percent"],
-            # Real until M12: nothing can be locked yet, since resume doesn't exist.
-            "resumable": True,
+            "resumable": row["resumable"],
             "started_at": row["started_at"],
         } for row in rows],
         "next_cursor": next_cursor,
     }
 
 
-@router.get("/process-instances/{process_instance_id}", response_model=ProcessInstance)
-def get_process_instance(process_instance_id: str, user=Depends(current_user)):
-    instance = find_process_instance(parse_id(process_instance_id))
-    if instance is None:
-        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
-    if not is_involved(instance["process_instance_id"], user["user_id"]):
-        raise APIError(403, "Forbidden", "not_responsible", "You are not involved in this instance.")
+def header_of(instance):
     return {
         "process_instance_id": instance["process_instance_id"],
         "process": process_of(instance),
@@ -211,3 +227,82 @@ def get_process_instance(process_instance_id: str, user=Depends(current_user)):
         "completed_at": instance["completed_at"],
         "completion_percent": instance["completion_percent"],
     }
+
+
+@router.get("/process-instances/{process_instance_id}", response_model=ProcessInstance)
+def get_process_instance(process_instance_id: str, user=Depends(current_user)):
+    instance = find_process_instance(parse_id(process_instance_id))
+    if instance is None:
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+    if not is_involved(instance["process_instance_id"], user["user_id"]):
+        raise APIError(403, "Forbidden", "not_responsible", "You are not involved in this instance.")
+    return header_of(instance)
+
+
+def responsible_instance(process_instance_id, user):
+    """The instance for resume/advance/delete: 404, then 403 not_responsible, then 409 data_locked."""
+    instance = find_instance_for_action(parse_id(process_instance_id))
+    if instance is None:
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+    if instance["current_responsible_user_id"] != user["user_id"]:
+        raise APIError(403, "Forbidden", "not_responsible", "You are not the responsible user of this process instance.")
+    if instance["process_instance_status_id"] == 1:
+        raise APIError(409, "Conflict", "data_locked", "The data cannot change because the process is completed.")
+    return instance
+
+
+@router.post("/process-instances/{process_instance_id}/resume", response_model=ResumeResponse)
+def post_resume_process_instance(
+    process_instance_id: str,
+    x_client_viewport: Literal["phone", "desktop"] = Header(),
+    user=Depends(current_user),
+):
+    instance = responsible_instance(process_instance_id, user)
+    subprocess = find_process_steps(instance["process_id"])[instance["current_step"]]
+    if subprocess["tier_code"] != user["tier_code"]:
+        raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot perform this action.")
+
+    locked = is_first_contact_locked(instance["process_data_id"], subprocess["subprocess_id"])
+    if subprocess["viewport_rules_code"] == 1:
+        if x_client_viewport == "desktop":
+            if not locked:
+                lock_first_contact(instance["process_data_id"], subprocess["subprocess_id"])
+            screen_parts = {"first_contact": "locked", "info_inputs": "open"}
+        else:
+            screen_parts = {"first_contact": "locked" if locked else "open", "info_inputs": "other_viewport"}
+        if "open" not in screen_parts.values():
+            raise APIError(403, "Forbidden", "viewport_rule", "This action is only available on desktop.",
+                           allowed_viewports=["desktop"])
+    else:
+        screen_parts = {"first_contact": "open", "info_inputs": "open"}
+
+    return {
+        "process_instance_id": instance["process_instance_id"],
+        "current_step": instance["current_step"],
+        "subprocess": {**subprocess, "viewport_rules": viewport_rules_of(subprocess)},
+        "methods": find_subprocess_methods(subprocess["subprocess_id"]),
+        "screen_parts": screen_parts,
+        "version": str(instance["version"]),
+    }
+
+
+@router.post("/process-instances/{process_instance_id}/advance", response_model=ProcessInstance)
+def post_advance_process_instance(process_instance_id: str, user=Depends(current_user)):
+    instance = responsible_instance(process_instance_id, user)
+    subprocess = find_process_steps(instance["process_id"])[instance["current_step"]]
+    if subprocess["tier_code"] != user["tier_code"]:
+        raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot perform this action.")
+
+    missing = missing_required_sections(instance["process_data_id"], subprocess["subprocess_id"])
+    if missing:
+        raise APIError(422, "Unprocessable Content", "incomplete_data", "The current step is not complete.",
+                       missing=missing)
+
+    advance_process_instance(instance["process_instance_id"])
+    return header_of(find_process_instance(instance["process_instance_id"]))
+
+
+@router.delete("/process-instances/{process_instance_id}", status_code=204)
+def delete_process_instance_route(process_instance_id: str, user=Depends(current_user)):
+    instance = responsible_instance(process_instance_id, user)
+    delete_process_instance(instance["process_instance_id"])
