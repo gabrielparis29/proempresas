@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from database import engine
 from modules.client_process_data.infrastructure.clients import create_client, find_client_by_document
+from modules.client_process_data.infrastructure.process_data_entries import REQUIRED_SECTIONS, compute_completion, file_counts_of
 
 FIND_OPEN_INSTANCE = text("""
     SELECT process_instance_id FROM process_instance
@@ -102,23 +103,16 @@ FIND_ENTRY_PAYLOAD = text("""
     WHERE process_data_id = :process_data_id AND subprocess_id = :subprocess_id
 """)
 
-# Payload key each required section reads from, per the Payload for Process 1 table. None means the
-# section is backed by file attachment (Fotos, Consulta Centrales, etc.), which doesn't exist until
-# M13 adds upload attachment, so it is always missing for now.
-REQUIRED_SECTIONS_PAYLOAD_KEY = {
-    "basic_data": "client",
-    "qualitative_report": "qualitative_report",
-    "activity_photos": None,
-    "loan_conditions": "loan",
-    "personal_guarantees": "personal_guarantees",
-    "risk_bureau_queries": None,
-    "financial_information": None,
-    "co_debtors": None,
-}
-
 ADVANCE_STEP = text(
     "UPDATE process_instance SET current_step = current_step + 1 WHERE process_instance_id = :process_instance_id"
 )
+
+# last_completed_step lives on process_data (GET .../data's header), separate from
+# process_instance.current_step (which one is active now) -- advance must keep both in step.
+BUMP_LAST_COMPLETED_STEP = text("""
+    UPDATE process_data SET last_completed_step = :step
+    WHERE process_instance_id = :process_instance_id AND last_completed_step < :step
+""")
 
 DELETE_ENTRIES = text("""
     DELETE FROM process_data_entry
@@ -248,28 +242,29 @@ def lock_first_contact(process_data_id, subprocess_id):
         connection.execute(LOCK_FIRST_CONTACT, {"process_data_id": process_data_id, "subprocess_id": subprocess_id})
 
 
-def missing_required_sections(process_data_id, subprocess_id):
-    """Required section keys not yet satisfied, in order."""
+def missing_required_sections(process_instance_id, process_data_id, subprocess_id):
+    """Required section keys not yet satisfied, in order. Shares its completeness rule with
+    completion.percent (compute_completion), so a section means the same thing in both places."""
     with engine.connect() as connection:
         row = connection.execute(FIND_ENTRY_PAYLOAD, {
             "process_data_id": process_data_id, "subprocess_id": subprocess_id,
         }).first()
     payload = (row.payload if row else {}) or {}
-    return [
-        section for section, payload_key in REQUIRED_SECTIONS_PAYLOAD_KEY.items()
-        if payload_key is None or not payload.get(payload_key)
-    ]
+    sections = compute_completion(payload, file_counts_of(process_instance_id))["sections"]
+    return [section for section in REQUIRED_SECTIONS if not sections[section]]
 
 
-def advance_process_instance(process_instance_id):
+def advance_process_instance(process_instance_id, completed_step):
     with engine.begin() as connection:
         connection.execute(ADVANCE_STEP, {"process_instance_id": process_instance_id})
+        connection.execute(BUMP_LAST_COMPLETED_STEP, {"process_instance_id": process_instance_id, "step": completed_step})
 
 
 def delete_process_instance(process_instance_id):
     """Deletes the instance and everything it created: its working data, assignments, loan, and
-    its client when the client has no other loan. M13/M14 must extend this cascade once uploads,
-    supporting files and documents start getting created for an instance."""
+    its client when the client has no other loan. M14 must extend this cascade once uploads,
+    supporting files and documents start getting created for an instance (their foreign keys are
+    ON DELETE RESTRICT, so a file left behind would make this fail)."""
     with engine.begin() as connection:
         connection.execute(DELETE_ENTRIES, {"process_instance_id": process_instance_id})
         connection.execute(DELETE_PROCESS_DATA, {"process_instance_id": process_instance_id})

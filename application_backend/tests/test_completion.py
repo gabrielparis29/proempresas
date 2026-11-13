@@ -1,0 +1,80 @@
+from modules.client_process_data.infrastructure.process_data_entries import compute_completion, compute_monthly_fee
+
+COMPLETE_CLIENT = {
+    "client_type_id": 0, "client_name": "x", "user_document_type": 1, "client_document_number": "1",
+    "birth_date": "2000-01-01", "client_ciiu_code": "4711", "client_email": "a@b.com",
+    "client_contact_number": "1", "client_main_address": "x", "client_height": 170, "client_weight": 70,
+}
+COMPLETE_QUALITATIVE_REPORT = {
+    "main_activity": "x", "products_services": "x", "business_organization": "x", "willingness_to_pay": "x",
+    "investment_plan": "x", "cash_flow_basis": "x", "risks": "x", "weaknesses": "x", "strengths": "x",
+    "final_impressions": "x",
+}
+COMPLETE_LOAN = {
+    "loan_destination_id": 0, "intended_ciiu_code": "4711", "loan_payment_frequency_id": 1, "portfolio_id": 0,
+    "loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "payday": 5,
+}
+COMPLETE_GUARANTEE = {
+    "personal_guarantee_kinship_id": 0, "name": "x", "personal_guarantee_type_id": 0,
+    "user_document_type": 1, "guarantee_document_number": "1",
+}
+ALL_REQUIRED_FILES = {1: 1, 5: 1, 6: 1, 8: 1, 10: 1}
+
+
+def test_an_empty_payload_is_zero_percent_and_every_section_false():
+    result = compute_completion({}, {})
+    assert result["percent"] == 0
+    assert all(value is False for value in result["sections"].values())
+    assert result["tabs"] == {"client": False, "loan": False, "financial": False}
+
+
+def test_a_section_with_one_missing_field_does_not_count():
+    payload = {"client": {**COMPLETE_CLIENT, "client_email": None}}
+    assert compute_completion(payload, {})["sections"]["basic_data"] is False
+
+
+def test_fully_filled_payload_and_files_is_one_hundred_percent():
+    payload = {
+        "client": COMPLETE_CLIENT,
+        "qualitative_report": COMPLETE_QUALITATIVE_REPORT,
+        "loan": COMPLETE_LOAN,
+        "personal_guarantees": {"g1": COMPLETE_GUARANTEE},
+    }
+    result = compute_completion(payload, ALL_REQUIRED_FILES)
+    assert result["percent"] == 100
+    assert all(result["sections"][key] for key in [
+        "basic_data", "qualitative_report", "activity_photos", "loan_conditions",
+        "personal_guarantees", "risk_bureau_queries", "financial_information", "co_debtors",
+    ])
+    assert result["tabs"] == {"client": True, "loan": True, "financial": True}
+
+
+def test_an_optional_section_never_started_is_false_but_does_not_block_others():
+    result = compute_completion({"loan": COMPLETE_LOAN}, {})
+    assert result["sections"]["family_references"] is False
+    assert result["sections"]["loan_conditions"] is True
+
+
+def test_an_optional_map_with_an_incomplete_card_is_false():
+    payload = {"family_references": {"id1": {"reference_name": "Ana"}}}
+    assert compute_completion(payload, {})["sections"]["family_references"] is False
+
+
+def test_risk_bureau_queries_needs_both_required_file_types():
+    assert compute_completion({}, {5: 1})["sections"]["risk_bureau_queries"] is False
+    assert compute_completion({}, {5: 1, 6: 1})["sections"]["risk_bureau_queries"] is True
+
+
+def test_monthly_fee_is_none_until_all_four_inputs_are_set():
+    assert compute_monthly_fee({"loan_amount": 100}) is None
+    assert compute_monthly_fee({}) is None
+
+
+def test_monthly_fee_matches_the_architecture_worked_example():
+    fee = compute_monthly_fee({"loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1})
+    assert fee == 1401788
+
+
+def test_monthly_fee_at_zero_rate_is_a_flat_division():
+    fee = compute_monthly_fee({"loan_amount": 12000, "loan_term": 12, "loan_rate": 0, "loan_payment_frequency_id": 1})
+    assert fee == 1000

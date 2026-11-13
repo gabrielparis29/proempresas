@@ -20,6 +20,8 @@ from modules.process_execution.infrastructure.process_instances import (
     missing_required_sections,
     start_process_instance,
 )
+from modules.client_process_data.application.process_data_management.routes import Completion
+from modules.client_process_data.infrastructure.process_data_entries import compute_completion
 from modules.process_management.application.method_definition.routes import Method
 from modules.process_management.application.process_definition.routes import ProcessStep
 from modules.process_management.application.subprocess_definition.routes import viewport_rules_of
@@ -30,12 +32,6 @@ from modules.process_management.infrastructure.process_definitions import (
 )
 
 router = APIRouter()
-
-SECTION_KEYS = [
-    "basic_data", "qualitative_report", "activity_photos", "loan_conditions", "personal_guarantees",
-    "risk_bureau_queries", "financial_information", "co_debtors", "family_references", "sector_references",
-    "commercial_references", "property_guarantee", "vehicular_guarantee", "extra_guarantee",
-]
 
 
 class ProcessRef(BaseModel):
@@ -53,19 +49,6 @@ class ClientSummary(BaseModel):
 class UserRef(BaseModel):
     user_id: UUID
     name: str
-
-
-class Tabs(BaseModel):
-    client: bool = False
-    loan: bool = False
-    financial: bool = False
-
-
-class Completion(BaseModel):
-    """Stays at zero until M12 builds the real completion tree from saved process data."""
-    percent: int = 0
-    tabs: Tabs = Field(default_factory=Tabs)
-    sections: dict[str, bool] = Field(default_factory=lambda: {key: False for key in SECTION_KEYS})
 
 
 class ProcessInstance(BaseModel):
@@ -98,7 +81,7 @@ class PendingItem(BaseModel):
 class ProcessInstancePage(BaseModel):
     items: list[PendingItem]
     next_cursor: str | None
-    
+
 
 class ResumeResponse(BaseModel):
     process_instance_id: UUID
@@ -186,7 +169,7 @@ def post_process_instance(
         "started_at": outcome["started_at"],
         "completed_at": None,
         "completion_percent": 0,
-        "completion": Completion(),
+        "completion": Completion(**compute_completion({}, {})),
     }
 
 
@@ -293,12 +276,12 @@ def post_advance_process_instance(process_instance_id: str, user=Depends(current
     if subprocess["tier_code"] != user["tier_code"]:
         raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot perform this action.")
 
-    missing = missing_required_sections(instance["process_data_id"], subprocess["subprocess_id"])
+    missing = missing_required_sections(instance["process_instance_id"], instance["process_data_id"], subprocess["subprocess_id"])
     if missing:
         raise APIError(422, "Unprocessable Content", "incomplete_data", "The current step is not complete.",
                        missing=missing)
 
-    advance_process_instance(instance["process_instance_id"])
+    advance_process_instance(instance["process_instance_id"], instance["current_step"])
     return header_of(find_process_instance(instance["process_instance_id"]))
 
 

@@ -1,0 +1,211 @@
+import json
+import math
+
+from sqlalchemy import text
+
+from database import engine
+from merge_patch import merge_patch
+
+FIND_INSTANCE_HEADER = text("""
+    SELECT pi.current_responsible_user_id, pi.process_instance_status_id,
+           pd.process_data_id, pd.consolidation_status_id, pd.last_completed_step,
+           pd.version, pd.consolidated_at
+    FROM process_instance pi
+    JOIN process_data pd ON pd.process_instance_id = pi.process_instance_id
+    WHERE pi.process_instance_id = :process_instance_id
+""")
+
+FIND_SUBPROCESS = text("""
+    SELECT s.subprocess_id, s.tier_code, vr.code AS viewport_rules_code
+    FROM subprocess s
+    JOIN viewport_rules vr ON vr.viewport_rules_id = s.viewport_rules_id
+    WHERE s.subprocess_id = :subprocess_id
+""")
+
+FIND_ENTRIES = text("""
+    SELECT subprocess_id, payload, updated_at FROM process_data_entry
+    WHERE process_data_id = :process_data_id ORDER BY subprocess_id
+""")
+
+FIND_ENTRY = text("""
+    SELECT payload, updated_at FROM process_data_entry
+    WHERE process_data_id = :process_data_id AND subprocess_id = :subprocess_id
+""")
+
+UPSERT_ENTRY = text("""
+    INSERT INTO process_data_entry (process_data_id, subprocess_id, payload)
+    VALUES (:process_data_id, :subprocess_id, CAST(:payload AS jsonb))
+    ON CONFLICT (process_data_id, subprocess_id) DO UPDATE
+    SET payload = CAST(:payload AS jsonb), updated_at = now()
+""")
+
+BUMP_VERSION = text("""
+    UPDATE process_data SET version = version + 1 WHERE process_data_id = :process_data_id
+    RETURNING version
+""")
+
+FIND_FILES = text("""
+    SELECT file_id, file_type_id, file_format_id, original_name, size_bytes, created_at
+    FROM supporting_file_reference WHERE process_instance_id = :process_instance_id ORDER BY created_at
+""")
+
+COUNT_FILES_BY_TYPE = text("""
+    SELECT file_type_id, count(*) AS n FROM supporting_file_reference
+    WHERE process_instance_id = :process_instance_id GROUP BY file_type_id
+""")
+
+# ---- Payload for Process 1 (Architecture, table "Payload for Process 1") --------------------
+
+BASIC_DATA_FIELDS = [
+    "client_type_id", "client_name", "user_document_type", "client_document_number", "birth_date",
+    "client_ciiu_code", "client_email", "client_contact_number", "client_main_address",
+    "client_height", "client_weight",
+]
+QUALITATIVE_REPORT_FIELDS = [
+    "main_activity", "products_services", "business_organization", "willingness_to_pay",
+    "investment_plan", "cash_flow_basis", "risks", "weaknesses", "strengths", "final_impressions",
+]
+LOAN_CONDITIONS_FIELDS = [
+    "loan_destination_id", "intended_ciiu_code", "loan_payment_frequency_id", "portfolio_id",
+    "loan_amount", "loan_term", "loan_rate", "payday",
+]
+PERSONAL_GUARANTEE_FIELDS = [
+    "personal_guarantee_kinship_id", "name", "personal_guarantee_type_id", "user_document_type",
+    "guarantee_document_number",
+]
+FAMILY_REFERENCE_FIELDS = ["reference_name", "reference_contact_number", "reference_occupation", "kinship_id", "observations"]
+SECTOR_REFERENCE_FIELDS = ["name", "reference_address", "observations"]
+COMMERCIAL_REFERENCE_FIELDS = [
+    "name", "reference_address", "reference_contact_number", "reference_business_relation",
+    "reference_birth_date", "payment_method_id", "reference_amount", "observations",
+]
+PROPERTY_GUARANTEE_FIELDS = ["property_type_id", "property_registration_number", "property_commercial_value", "property_cadastral_value", "description"]
+VEHICULAR_GUARANTEE_FIELDS = ["vehicle_type_id", "license_plate", "market_value", "real_value", "description"]
+EXTRA_GUARANTEE_FIELDS = ["identification_number", "market_value", "real_value", "description"]
+
+# file_type ids (Architecture, "File types" table). risk_bureau_queries needs both: Cédula +
+# Autorización (5) and the Consulta itself (6). Fotos Información Financiera (9) is the one
+# optional upload, so it is not in here.
+REQUIRED_FILE_TYPES = {"activity_photos": [1], "risk_bureau_queries": [5, 6], "financial_information": [8], "co_debtors": [10]}
+
+# Weight of each required section in completion.percent: its own field count (or, for a file
+# or repeating-group section, 1 per required file slot). Matches "every field... counts" as
+# closely as a section-level (not per-field) check can: see the M13 delivery notes for why
+# this is an approximation, same spirit as completion.percent being "approximate by design".
+REQUIRED_SECTION_WEIGHTS = {
+    "basic_data": len(BASIC_DATA_FIELDS),
+    "qualitative_report": len(QUALITATIVE_REPORT_FIELDS),
+    "activity_photos": len(REQUIRED_FILE_TYPES["activity_photos"]),
+    "loan_conditions": len(LOAN_CONDITIONS_FIELDS),
+    "personal_guarantees": 1,
+    "risk_bureau_queries": len(REQUIRED_FILE_TYPES["risk_bureau_queries"]),
+    "financial_information": len(REQUIRED_FILE_TYPES["financial_information"]),
+    "co_debtors": len(REQUIRED_FILE_TYPES["co_debtors"]),
+}
+
+PAYMENTS_PER_YEAR = {0: 52, 1: 12, 2: 1}  # loan_payment_frequency_id: 0 Semanal, 1 Mensual, 2 Anual
+
+# The 8 required section keys, in order. advance (process_execution) reuses this list so a
+# section only ever has one definition of "complete", shared with completion.percent.
+REQUIRED_SECTIONS = list(REQUIRED_SECTION_WEIGHTS)
+
+
+def fields_filled(data, fields):
+    """"True if data is a non-empty dict with every one of fields present and non-blank."""
+    return isinstance(data, dict) and bool(data) and all(data.get(field) not in (None, "") for field in fields)
+
+
+def map_section_complete(section_map, fields):
+    """"True iff section_map (a repeating group) has at least one card and every card is complete."""
+    entries = section_map or {}
+    return bool(entries) and all(fields_filled(entry, fields) for entry in entries.values())
+
+
+def compute_completion(payload, file_counts):
+    """The Completion tree (percent, tabs, sections) for one payload, per Architecture's 'Completion'."""
+    payload = payload or {}
+    sections = {
+        "basic_data": fields_filled(payload.get("client"), BASIC_DATA_FIELDS),
+        "qualitative_report": fields_filled(payload.get("qualitative_report"), QUALITATIVE_REPORT_FIELDS),
+        "activity_photos": file_counts.get(1, 0) >= 1,
+        "loan_conditions": fields_filled(payload.get("loan"), LOAN_CONDITIONS_FIELDS),
+        "personal_guarantees": map_section_complete(payload.get("personal_guarantees"), PERSONAL_GUARANTEE_FIELDS),
+        "risk_bureau_queries": file_counts.get(5, 0) >= 1 and file_counts.get(6, 0) >= 1,
+        "financial_information": file_counts.get(8, 0) >= 1,
+        "co_debtors": file_counts.get(10, 0) >= 1,
+        "family_references": map_section_complete(payload.get("family_references"), FAMILY_REFERENCE_FIELDS),
+        "sector_references": map_section_complete(payload.get("sector_references"), SECTOR_REFERENCE_FIELDS),
+        "commercial_references": map_section_complete(payload.get("commercial_references"), COMMERCIAL_REFERENCE_FIELDS),
+        "property_guarantee": fields_filled(payload.get("property_guarantee"), PROPERTY_GUARANTEE_FIELDS),
+        "vehicular_guarantee": fields_filled(payload.get("vehicular_guarantee"), VEHICULAR_GUARANTEE_FIELDS),
+        "extra_guarantee": fields_filled(payload.get("extra_guarantee"), EXTRA_GUARANTEE_FIELDS),
+    }
+    total_weight = sum(REQUIRED_SECTION_WEIGHTS.values())
+    filled_weight = sum(weight for key, weight in REQUIRED_SECTION_WEIGHTS.items() if sections[key])
+    tabs = {
+        "client": sections["basic_data"] and sections["qualitative_report"] and sections["activity_photos"],
+        "loan": sections["loan_conditions"] and sections["personal_guarantees"],
+        "financial": sections["risk_bureau_queries"] and sections["financial_information"] and sections["co_debtors"],
+    }
+    return {"percent": round(100 * filled_weight / total_weight), "tabs": tabs, "sections": sections}
+
+
+def compute_monthly_fee(loan):
+    """Valor cuota (French amortization), or None until amount, term, rate and frequency are all set."""
+    loan = loan or {}
+    amount, term, rate = loan.get("loan_amount"), loan.get("loan_term"), loan.get("loan_rate")
+    frequency = loan.get("loan_payment_frequency_id")
+    if amount is None or term is None or rate is None or frequency is None:
+        return None
+    k = PAYMENTS_PER_YEAR[frequency]
+    n = math.ceil(term * k / 12)
+    if rate == 0:
+        return round(amount / n)
+    i = (1 + rate / 100) ** (1 / k) - 1
+    return round(amount * i / (1 - (1 + i) ** -n))
+
+
+def find_instance_header(process_instance_id):
+    with engine.connect() as connection:
+        return connection.execute(FIND_INSTANCE_HEADER, {"process_instance_id": process_instance_id}).mappings().first()
+    
+
+def find_subprocess(subprocess_id):
+    with engine.connect() as connection:
+        return connection.execute(FIND_SUBPROCESS, {"subprocess_id": subprocess_id}).mappings().first()
+    
+
+def find_entries(process_data_id):
+    with engine.connect() as connection:
+        return connection.execute(FIND_ENTRIES, {"process_data_id": process_data_id}).mappings().all()
+
+
+def find_entry(process_data_id, subprocess_id):
+    with engine.connect() as connection:
+        return connection.execute(FIND_ENTRY, {"process_data_id": process_data_id, "subprocess_id": subprocess_id}).mappings().first()
+
+
+def find_files(process_instance_id):
+    with engine.connect() as connection:
+        return connection.execute(FIND_FILES, {"process_instance_id": process_instance_id}).mappings().all()
+
+
+def file_counts_of(process_instance_id):
+    with engine.connect() as connection:
+        rows = connection.execute(COUNT_FILES_BY_TYPE, {"process_instance_id": process_instance_id}).all()
+    return {row.file_type_id: row.n for row in rows}
+
+
+def save_entry(process_data_id, subprocess_id, patch):
+    """Merges patch (RFC 7396) onto the stored payload and bumps process_data.version.
+
+    Returns the merged payload and the new version.
+    """
+    with engine.begin() as connection:
+        current = connection.execute(FIND_ENTRY, {"process_data_id": process_data_id, "subprocess_id": subprocess_id}).mappings().first()
+        merged = merge_patch(current.payload if current else {}, patch)
+        connection.execute(UPSERT_ENTRY, {
+            "process_data_id": process_data_id, "subprocess_id": subprocess_id, "payload": json.dumps(merged),
+        })
+        version = connection.execute(BUMP_VERSION, {"process_data_id": process_data_id}).scalar_one()
+    return merged, version

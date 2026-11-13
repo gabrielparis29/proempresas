@@ -16,6 +16,8 @@ INSERT_PERSONAL_DATA = text("""
     VALUES (:client_id, :user_document_type, :client_document_number, :client_name)
 """)
 
+# loan_status_id 0 is "Por confirmar": Process 1 only records the visit, so every loan it
+# creates starts unconfirmed until a later subprocess confirms it.
 INSERT_LOAN = text("INSERT INTO loan_data (client_id, loan_status_id) VALUES (:client_id, 0) RETURNING loan_id")
 
 
@@ -29,7 +31,7 @@ def find_client_by_document(connection, user_document_type, client_document_numb
 
 
 def create_client(connection, user_id, user_document_type, client_document_number, client_name):
-    """A new Client, its PersonalData and a PENDING LoanData. Caller already checked the document is new."""
+    """A new Client, its PersonalData and a LoanData "Por confirmar". Caller already checked the document is new."""
     client_id = connection.execute(INSERT_CLIENT, {
         "user_id": user_id,
         "client_type_id": CLIENT_TYPE_OF_DOCUMENT[user_document_type],
