@@ -1,5 +1,5 @@
 import hashlib
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from uuid import UUID
 
@@ -11,6 +11,20 @@ from errors import APIError
 from ids import parse_id
 from modules.client_process_data.infrastructure import object_storage
 from modules.client_process_data.infrastructure.catalogs import CATALOGS, find_all_catalogs, find_catalog, search_ciiu_codes
+from modules.client_process_data.infrastructure.consolidated_records import (
+    client_exists,
+    find_client_loans,
+    find_commercial_references,
+    find_consolidated_client,
+    find_consolidated_loan,
+    find_extra_guarantee,
+    find_family_references,
+    find_personal_guarantees,
+    find_property_guarantee,
+    find_sector_references,
+    find_vehicular_guarantee,
+    search_clients,
+)
 from modules.client_process_data.infrastructure.process_data_entries import (
     compute_completion,
     compute_monthly_fee,
@@ -359,3 +373,182 @@ def delete_file_route(
     entry = find_entry(instance["process_data_id"], subprocess["subprocess_id"])
     payload = entry["payload"] if entry else {}
     return {"completion": compute_completion(payload, file_counts_of(instance_id))}
+
+
+class ClientSummaryOut(BaseModel):
+    client_id: UUID
+    client_name: str
+    user_document_type: int
+    client_document_number: str
+
+
+class ClientsPage(BaseModel):
+    items: list[ClientSummaryOut]
+    next_cursor: str | None
+
+
+class FamilyReferenceOut(BaseModel):
+    family_reference_id: UUID
+    reference_name: str | None
+    reference_contact_number: str | None
+    reference_occupation: str | None
+    kinship_id: int | None
+    observations: str | None
+
+
+class SectorReferenceOut(BaseModel):
+    sector_reference_id: UUID
+    name: str | None
+    reference_address: str | None
+    observations: str | None
+
+
+class CommercialReferenceOut(BaseModel):
+    commercial_reference_id: UUID
+    name: str | None
+    reference_address: str | None
+    reference_contact_number: str | None
+    reference_business_relation: str | None
+    reference_birth_date: date | None
+    payment_method_id: int | None
+    reference_amount: float | None
+    observations: str | None
+
+
+class ClientConsolidated(BaseModel):
+    client_id: UUID
+    client_type_id: int
+    client_name: str
+    user_document_type: int
+    client_document_number: str
+    birth_date: date | None
+    client_ciiu_code: str
+    client_email: str | None
+    client_contact_number: str | None
+    client_main_address: str | None
+    client_height: float | None
+    client_weight: float | None
+    qualitative_report: str | None
+    family_references: list[FamilyReferenceOut]
+    sector_references: list[SectorReferenceOut]
+    commercial_references: list[CommercialReferenceOut]
+
+
+class PersonalGuaranteeOut(BaseModel):
+    personal_guarantee_id: UUID
+    personal_guarantee_kinship_id: int | None
+    name: str | None
+    personal_guarantee_type_id: int | None
+    user_document_type: int | None
+    guarantee_document_number: str | None
+
+
+class PropertyGuaranteeOut(BaseModel):
+    property_guarantee_id: UUID
+    property_type_id: int | None
+    property_registration_number: str | None
+    property_commercial_value: float | None
+    property_cadastral_value: float | None
+    description: str | None
+
+
+class VehicularGuaranteeOut(BaseModel):
+    vehicular_guarantee_id: UUID
+    vehicle_type_id: int | None
+    license_plate: str | None
+    market_value: float | None
+    real_value: float | None
+    description: str | None
+
+
+class ExtraGuaranteeOut(BaseModel):
+    extra_guarantee_id: UUID
+    identification_number: str | None
+    market_value: float | None
+    real_value: float | None
+    description: str | None
+
+
+class LoanConsolidated(BaseModel):
+    loan_id: str
+    client_id: UUID
+    loan_status_id: int
+    loan_destination_id: int | None
+    intended_ciiu_code: str
+    loan_payment_frequency_id: int | None
+    portfolio_id: int | None
+    loan_amount: float | None
+    loan_term: int | None
+    loan_rate: float | None
+    payday: int | None
+    monthly_fee: float | None
+    created_at: datetime
+    personal_guarantees: list[PersonalGuaranteeOut]
+    property_guarantee: PropertyGuaranteeOut | None
+    vehicular_guarantee: VehicularGuaranteeOut | None
+    extra_guarantee: ExtraGuaranteeOut | None
+
+
+class LoansPage(BaseModel):
+    items: list[LoanConsolidated]
+
+
+def require_tier_1(user):
+    if user["tier_code"] != 1:
+        raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot perform this action.")
+
+
+def full_client_of(row):
+    return {
+        **dict(row),
+        "family_references": [dict(r) for r in find_family_references(row["client_id"])],
+        "sector_references": [dict(r) for r in find_sector_references(row["client_id"])],
+        "commercial_references": [dict(r) for r in find_commercial_references(row["client_id"])],
+    }
+
+
+def full_loan_of(row):
+    property_guarantee = find_property_guarantee(row["loan_id"])
+    vehicular_guarantee = find_vehicular_guarantee(row["loan_id"])
+    extra_guarantee = find_extra_guarantee(row["loan_id"])
+    return {
+        **dict(row),
+        "personal_guarantees": [dict(r) for r in find_personal_guarantees(row["loan_id"])],
+        "property_guarantee": dict(property_guarantee) if property_guarantee else None,
+        "vehicular_guarantee": dict(vehicular_guarantee) if vehicular_guarantee else None,
+        "extra_guarantee": dict(extra_guarantee) if extra_guarantee else None,
+    }
+
+
+@router.get("/clients", response_model=ClientsPage)
+def get_clients(q: str | None = None, limit: int = Query(20, ge=1, le=100), cursor: str | None = None, user=Depends(current_user)):
+    require_tier_1(user)
+    rows, next_cursor = search_clients(q, limit, cursor)
+    return {"items": [dict(row) for row in rows], "next_cursor": next_cursor}
+
+
+@router.get("/clients/{client_id}", response_model=ClientConsolidated)
+def get_client_route(client_id: str, user=Depends(current_user)):
+    require_tier_1(user)
+    row = find_consolidated_client(parse_id(client_id))
+    if row is None:
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+    return full_client_of(row)
+
+
+@router.get("/clients/{client_id}/loans", response_model=LoansPage)
+def get_client_loans(client_id: str, user=Depends(current_user)):
+    require_tier_1(user)
+    cid = parse_id(client_id)
+    if not client_exists(cid):
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+    return {"items": [full_loan_of(loan) for loan in find_client_loans(cid)]}
+
+
+@router.get("/loans/{loan_id}", response_model=LoanConsolidated)
+def get_loan_route(loan_id: str, user=Depends(current_user)):
+    require_tier_1(user)
+    loan = find_consolidated_loan(loan_id)
+    if loan is None:
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+    return full_loan_of(loan)
