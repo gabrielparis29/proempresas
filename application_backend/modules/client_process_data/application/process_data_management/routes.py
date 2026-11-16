@@ -1,14 +1,15 @@
 import hashlib
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Response
+from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from errors import APIError
 from ids import parse_id
+from modules.client_process_data.infrastructure import object_storage
 from modules.client_process_data.infrastructure.catalogs import CATALOGS, find_all_catalogs, find_catalog, search_ciiu_codes
 from modules.client_process_data.infrastructure.process_data_entries import (
     compute_completion,
@@ -22,7 +23,17 @@ from modules.client_process_data.infrastructure.process_data_entries import (
     save_entry,
 )
 from modules.client_process_data.application.process_data_management.patch_models import LevantamientoPatch
+from modules.client_process_data.infrastructure.uploads import (
+    attach_file,
+    create_upload,
+    delete_file,
+    delete_staged_upload,
+    find_file_for_download,
+    find_instance_for_files,
+)
 from modules.identity_access.application.authentication_access_control.current_user import current_user
+from modules.process_execution.infrastructure.process_instances import is_involved
+from modules.process_management.infrastructure.process_definitions import find_process_steps
 
 router = APIRouter()
 
@@ -75,6 +86,56 @@ class SaveEntryResponse(BaseModel):
     version: str
     completion: Completion
     derived: Derived
+
+
+CONTENT_TYPES = Literal[
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "image/jpeg",
+    "image/png",
+]
+
+
+class CreateUploadRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    file_type_id: int = Field(ge=1, le=10)
+    content_type: CONTENT_TYPES
+    size_bytes: int = Field(ge=1)
+    original_name: str = Field(min_length=1)
+
+
+class UploadResponse(BaseModel):
+    upload_id: UUID
+    file_type_id: int
+    original_name: str
+    size_bytes: int
+    upload_url: str
+    upload_headers: dict[str, str]
+    expires_at: datetime
+
+
+class AttachFileRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    upload_id: str
+    file_type_id: int = Field(ge=1, le=10)
+
+
+class AttachFileResponse(BaseModel):
+    file: SupportingFile
+    completion: Completion
+
+
+class FilesPage(BaseModel):
+    items: list[SupportingFile]
+
+
+class SignedUrlResponse(BaseModel):
+    url: str
+    expires_at: datetime
+
+
+class DeleteFileResponse(BaseModel):
+    completion: Completion
 
 
 def cached_json(body, if_none_match):
@@ -190,3 +251,111 @@ def save_process_data_entry(
     })
     response.headers["ETag"] = f'"{version}"'
     return response
+
+
+@router.post("/uploads", status_code=201, response_model=UploadResponse)
+def post_upload(request: CreateUploadRequest, user=Depends(current_user)):
+    if user["tier_code"] != 1:
+        raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot perform this action.")
+
+    outcome = create_upload(user["user_id"], request.file_type_id, request.content_type, request.size_bytes, request.original_name)
+    if outcome["outcome"] == "upload_invalid":
+        raise APIError(422, "Unprocessable Content", "upload_invalid", "The file type, format or size is not allowed for that slot.")
+    return {
+        "upload_id": outcome["upload_id"], "file_type_id": request.file_type_id,
+        "original_name": request.original_name, "size_bytes": request.size_bytes,
+        "upload_url": outcome["upload_url"], "upload_headers": outcome["upload_headers"],
+        "expires_at": outcome["expires_at"],
+    }
+
+
+@router.delete("/uploads/{upload_id}", status_code=204)
+def delete_upload_route(upload_id: str, user=Depends(current_user)):
+    if not delete_staged_upload(parse_id(upload_id), user["user_id"]):
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+
+
+def responsible_instance_for_files(process_instance_id, user):
+    """The instance for attachFile/deleteFile: 404, then 403 not_responsible, then 409 data_locked."""
+    instance = find_instance_for_files(process_instance_id)
+    if instance is None:
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+    if instance["current_responsible_user_id"] != user["user_id"]:
+        raise APIError(403, "Forbidden", "not_responsible", "You are not the responsible user of this process instance.")
+    if instance["process_instance_status_id"] == 1:
+        raise APIError(409, "Conflict", "data_locked", "The data cannot change because the process is completed.")
+    return instance
+
+
+def current_subprocess(process_id, current_step, user, x_client_viewport):
+    """The instance's active subprocess, after the same tier/viewport gate as autosave."""
+    subprocess = find_process_steps(process_id)[current_step]
+    if subprocess["tier_code"] != user["tier_code"]:
+        raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot perform this action.")
+    if subprocess["viewport_rules_code"] == 1 and x_client_viewport != "desktop":
+        raise APIError(403, "Forbidden", "viewport_rule", "Info inputs is only available on desktop.",
+                       allowed_viewports=["desktop"])
+    return subprocess
+
+
+@router.post("/process-instances/{process_instance_id}/files", response_model=AttachFileResponse)
+def post_attach_file(
+    process_instance_id: str,
+    request: AttachFileRequest,
+    response: Response,
+    x_client_viewport: Literal["phone", "desktop"] = Header(),
+    user=Depends(current_user),
+):
+    instance_id = parse_id(process_instance_id)
+    instance = responsible_instance_for_files(instance_id, user)
+    subprocess = current_subprocess(instance["process_id"], instance["current_step"], user, x_client_viewport)
+
+    outcome = attach_file(instance_id, instance["loan_id"], parse_id(request.upload_id), request.file_type_id, user["user_id"])
+    if outcome["outcome"] == "not_found":
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+    if outcome["outcome"] == "upload_missing":
+        raise APIError(409, "Conflict", "upload_missing", "The staged file is not in storage yet.")
+    if outcome["outcome"] == "upload_invalid":
+        raise APIError(422, "Unprocessable Content", "upload_invalid", "The file does not fit that slot.")
+
+    response.status_code = 200 if outcome["outcome"] == "already_attached" else 201
+    entry = find_entry(instance["process_data_id"], subprocess["subprocess_id"])
+    payload = entry["payload"] if entry else {}
+    return {"file": outcome["file"], "completion": compute_completion(payload, file_counts_of(instance_id))}
+
+
+@router.get("/process-instances/{process_instance_id}/files", response_model=FilesPage)
+def get_files(process_instance_id: str, file_type_id: int | None = Query(default=None, ge=0, le=10), user=Depends(current_user)):
+    header = responsible_header(parse_id(process_instance_id), user)
+    return {"items": find_files(parse_id(process_instance_id), file_type_id)}
+
+
+@router.get("/files/{file_id}/download-url", response_model=SignedUrlResponse)
+def get_file_download_url(file_id: str, user=Depends(current_user)):
+    file = find_file_for_download(parse_id(file_id))
+    if file is None:
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+    if not is_involved(file["process_instance_id"], user["user_id"]):
+        raise APIError(403, "Forbidden", "not_responsible", "You are not involved in this instance.")
+    url = object_storage.presigned_get_url(file["storage_key"])
+    expires_at = datetime.now(timezone.utc) + timedelta(seconds=object_storage.GET_URL_EXPIRES_IN)
+    return {"url": url, "expires_at": expires_at}
+
+
+@router.delete("/process-instances/{process_instance_id}/files/{file_id}", response_model=DeleteFileResponse)
+def delete_file_route(
+    process_instance_id: str,
+    file_id: str,
+    x_client_viewport: Literal["phone", "desktop"] = Header(),
+    user=Depends(current_user),
+):
+    instance_id = parse_id(process_instance_id)
+    instance = responsible_instance_for_files(instance_id, user)
+    subprocess = current_subprocess(instance["process_id"], instance["current_step"], user, x_client_viewport)
+
+    if not delete_file(instance_id, parse_id(file_id)):
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+
+    entry = find_entry(instance["process_data_id"], subprocess["subprocess_id"])
+    payload = entry["payload"] if entry else {}
+    return {"completion": compute_completion(payload, file_counts_of(instance_id))}

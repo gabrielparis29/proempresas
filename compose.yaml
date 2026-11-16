@@ -23,5 +23,14 @@ services:
       - 127.0.0.1:1025:1025
       - 127.0.0.1:8025:8025
 
+  s3:
+    image: localstack/localstack:3.0
+    environment:
+      SERVICES: s3
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: testtest123
+    ports:
+      - 127.0.0.1:9000:4566
+
 volumes:
   postgres-data:

@@ -48,7 +48,10 @@ BUMP_VERSION = text("""
 
 FIND_FILES = text("""
     SELECT file_id, file_type_id, file_format_id, original_name, size_bytes, created_at
-    FROM supporting_file_reference WHERE process_instance_id = :process_instance_id ORDER BY created_at
+    FROM supporting_file_reference
+    WHERE process_instance_id = :process_instance_id
+      AND (CAST(:file_type_id AS integer) IS NULL OR file_type_id = CAST(:file_type_id AS integer))
+    ORDER BY created_at
 """)
 
 COUNT_FILES_BY_TYPE = text("""
@@ -187,9 +190,9 @@ def find_entry(process_data_id, subprocess_id):
         return connection.execute(FIND_ENTRY, {"process_data_id": process_data_id, "subprocess_id": subprocess_id}).mappings().first()
 
 
-def find_files(process_instance_id):
+def find_files(process_instance_id, file_type_id=None):
     with engine.connect() as connection:
-        return connection.execute(FIND_FILES, {"process_instance_id": process_instance_id}).mappings().all()
+        return connection.execute(FIND_FILES, {"process_instance_id": process_instance_id, "file_type_id": file_type_id}).mappings().all()
 
 
 def file_counts_of(process_instance_id):
