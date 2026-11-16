@@ -12,10 +12,11 @@ Money:
     - 15000000
 DocumentNumber:
   type: string
-  pattern: '^[0-9]+$'
+  pattern: '^(\d{1,10}|\d{9}-\d)$'
   description: >-
-    An identity document number (CC, CE or NIT), digits only. The screens add
-    the thousand dots.
+    An identity document number. CC or CE: 1 to 10 digits. NIT: 9 digits, a
+    hyphen, then the check digit (e.g. 900123456-7). The screens add the
+    thousand dots to CC/CE and format the NIT as XXX.XXX.XXX-Y.
   examples:
     - '1000000001'
 UserDocumentType:

@@ -1,9 +1,11 @@
 import json
 import math
 
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
 
 from database import engine
+from document_numbers import document_number_is_valid
 from merge_patch import merge_patch
 
 FIND_INSTANCE_HEADER = text("""
@@ -196,14 +198,36 @@ def file_counts_of(process_instance_id):
     return {row.file_type_id: row.n for row in rows}
 
 
+def check_document_numbers(payload):
+    """Validates every document number against its own type, from the merged payload rather
+    than the patch alone: a patch can send either half of the pair while the other half came
+    from an earlier save, so only the merged result ever has both together."""
+    errors = []
+    client = payload.get("client") or {}
+    if client.get("user_document_type") is not None and client.get("client_document_number") is not None:
+        if not document_number_is_valid(client["user_document_type"], client["client_document_number"]):
+            errors.append({"loc": ["body", "client", "client_document_number"],
+                            "msg": "Does not match its document type's format", "type": "value_error"})
+    for guarantee_id, guarantee in (payload.get("personal_guarantees") or {}).items():
+        guarantee = guarantee or {}
+        if guarantee.get("user_document_type") is not None and guarantee.get("guarantee_document_number") is not None:
+            if not document_number_is_valid(guarantee["user_document_type"], guarantee["guarantee_document_number"]):
+                errors.append({"loc": ["body", "personal_guarantees", guarantee_id, "guarantee_document_number"],
+                                "msg": "Does not match its document type's format", "type": "value_error"})
+    if errors:
+        raise RequestValidationError(errors)
+
+
 def save_entry(process_data_id, subprocess_id, patch):
     """Merges patch (RFC 7396) onto the stored payload and bumps process_data.version.
 
-    Returns the merged payload and the new version.
+    Returns the merged payload and the new version. Raises RequestValidationError, leaving
+    stored data untouched, if the merged result has a document number for the wrong type.
     """
     with engine.begin() as connection:
         current = connection.execute(FIND_ENTRY, {"process_data_id": process_data_id, "subprocess_id": subprocess_id}).mappings().first()
         merged = merge_patch(current.payload if current else {}, patch)
+        check_document_numbers(merged)
         connection.execute(UPSERT_ENTRY, {
             "process_data_id": process_data_id, "subprocess_id": subprocess_id, "payload": json.dumps(merged),
         })

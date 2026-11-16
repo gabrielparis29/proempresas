@@ -1,8 +1,9 @@
 from typing import Annotated, Literal
 from uuid import UUID
+from document_numbers import document_number_is_valid
 
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from errors import APIError
 from modules.identity_access.application.authentication_access_control.current_user import admin_user
@@ -18,10 +19,16 @@ class CreateUserRequest(BaseModel):
 
     name: str = Field(min_length=1)
     user_document_type: Literal[0, 1, 2]
-    document_number: str = Field(pattern=r"^[0-9]+$")
+    document_number: str
     tier_code: Literal[1]
     email: Annotated[str, StringConstraints(to_lower=True, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
     contact_number: str = Field(min_length=1)
+    
+    @model_validator(mode="after")
+    def check_document_number(self):
+        if not document_number_is_valid(self.user_document_type, self.document_number):
+            raise ValueError("document_number does not match its document type's format")
+        return self
 
 
 class User(BaseModel):

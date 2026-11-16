@@ -19,7 +19,9 @@ class BasicDataPatch(BaseModel):
     client_type_id: Literal[0, 1] | None = None
     client_name: str | None = None
     user_document_type: Literal[0, 1, 2] | None = None
-    client_document_number: str | None = Field(default=None, pattern=r"^[0-9]+$")
+    # Validated against user_document_type after the merge (process_data_entries.save_entry),
+    # not here: a patch can send either field alone, with the other coming from storage.
+    client_document_number: str | None = None
     birth_date: date | None = None
     client_ciiu_code: str | None = None
     client_email: str | None = Field(default=None, pattern=EMAIL_PATTERN)
@@ -89,7 +91,8 @@ class PersonalGuaranteePatch(BaseModel):
     name: str | None = None
     personal_guarantee_type_id: Literal[0, 1] | None = None
     user_document_type: Literal[0, 1, 2] | None = None
-    guarantee_document_number: str | None = Field(default=None, pattern=r"^[0-9]+$")
+    # Same as BasicDataPatch.client_document_number: validated post-merge, not here.
+    guarantee_document_number: str | None = None
 
 
 class PropertyGuaranteePatch(BaseModel):

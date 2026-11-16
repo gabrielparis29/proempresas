@@ -1,9 +1,10 @@
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
+from document_numbers import document_number_is_valid
 
 from fastapi import APIRouter, Depends, Header, Query, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from errors import APIError
 from ids import parse_id
@@ -96,7 +97,13 @@ class ClientFields(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     client_name: str = Field(min_length=1)
     user_document_type: Literal[0, 1, 2]
-    client_document_number: str = Field(pattern=r"^[0-9]+$")
+    client_document_number: str
+
+    @model_validator(mode="after")
+    def check_client_document_number(self):
+        if not document_number_is_valid(self.user_document_type, self.client_document_number):
+            raise ValueError("client_document_number does not match its document type's format")
+        return self
 
 
 class StartProcessInstanceRequest(BaseModel):
