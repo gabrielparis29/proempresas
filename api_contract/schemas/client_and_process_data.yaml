@@ -26,18 +26,19 @@ ClientType:
 LoanStatus:
   type: integer
   description: >-
-    Catalog loan-statuses: 0 PENDING, 1 ACTIVE, 2 TERMINATED, 3 OVERDUE. A
-    loan starts PENDING.
+    Catalog loan-statuses: 0 Por confirmar, 1 Al día, 2 Cancelado, 3 En mora.
+    Process 1 (the visit) only ever creates a loan Por confirmar; a later
+    subprocess is what confirms it.
   enum:
     - 0
     - 1
     - 2
     - 3
   x-enum-varnames:
-    - PENDING
-    - ACTIVE
-    - TERMINATED
-    - OVERDUE
+    - POR_CONFIRMAR
+    - AL_DIA
+    - CANCELADO
+    - EN_MORA
 ConsolidationStatus:
   type: integer
   description: >-
