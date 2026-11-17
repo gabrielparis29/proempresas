@@ -28,6 +28,7 @@ COUNT_WRONG_PIN = text("""
 
 CLEAR_WRONG_PINS = text("UPDATE credential SET failed_attempts = 0, locked_until = NULL WHERE user_id = :user_id")
 
+FIND_PIN_HASH = text("SELECT pin_hash FROM credential WHERE user_id = :user_id")
 
 def check_pin(user_id, pin):
     """Returns ("ok", user), ("wrong", None) or ("locked", locked_until)."""
@@ -45,3 +46,10 @@ def check_pin(user_id, pin):
         if counted["is_locked"]:
             return "locked", counted["locked_until"]
         return "wrong", None
+
+def confirm_pin(user_id, pin):
+    """A step-up confirmation (e.g. Aprobar) for an already-authenticated user: no lockout tracking,
+    separate from login's -- a mistyped confirmation shouldn't strand someone out of the whole app."""
+    with engine.connect() as connection:
+        row = connection.execute(FIND_PIN_HASH, {"user_id": user_id}).first()
+    return row is not None and verify_pin(row.pin_hash, pin)

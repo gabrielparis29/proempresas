@@ -311,14 +311,31 @@
     tags:
       - document-management
     description: >-
-      Aprobar. One transaction; returns the document, the instance status and a
-      download_url (attachment), because approval always downloads.
+      Aprobar. Confirmed with the responsible user's own PIN, as a step-up
+      check separate from login: a wrong PIN here never locks the account.
+      Completeness was already enforced by Generar Acta and the data has been
+      locked ever since, so this never re-checks it. One transaction; returns
+      the document, the instance status and a download_url (attachment),
+      because approval always downloads.
     x-who: Responsible, desktop
     x-access:
       role: responsible
       viewport: desktop
     parameters:
       - $ref: ../openapi.yaml#/components/parameters/X-Client-Viewport
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - pin
+            properties:
+              pin:
+                $ref: ../openapi.yaml#/components/schemas/Pin
+          example:
+            pin: '4821'
     responses:
       '200':
         description: >-
@@ -358,7 +375,33 @@
       '401':
         $ref: ../openapi.yaml#/components/responses/Unauthenticated
       '403':
-        $ref: ../openapi.yaml#/components/responses/ForbiddenByTierRoleOrViewport
+        description: >-
+          user_not_active, forbidden_tier, not_responsible, viewport_rule, or
+          wrong_pin (the PIN given does not match; this never locks the
+          account the way a wrong login PIN does).
+        headers:
+          X-Request-Id:
+            $ref: ../openapi.yaml#/components/headers/X-Request-Id
+        content:
+          application/problem+json:
+            schema:
+              oneOf:
+                - $ref: ../openapi.yaml#/components/schemas/ProblemUserNotActive
+                - $ref: ../openapi.yaml#/components/schemas/ProblemForbiddenTier
+                - $ref: ../openapi.yaml#/components/schemas/ProblemNotResponsible
+                - $ref: ../openapi.yaml#/components/schemas/ProblemViewportRule
+                - $ref: ../openapi.yaml#/components/schemas/ProblemWrongPin
+            examples:
+              user_not_active:
+                $ref: ../openapi.yaml#/components/examples/UserNotActive
+              forbidden_tier:
+                $ref: ../openapi.yaml#/components/examples/ForbiddenTier
+              not_responsible:
+                $ref: ../openapi.yaml#/components/examples/NotResponsible
+              viewport_rule:
+                $ref: ../openapi.yaml#/components/examples/ViewportRule
+              wrong_pin:
+                $ref: ../openapi.yaml#/components/examples/WrongPin
       '404':
         $ref: ../openapi.yaml#/components/responses/NotFound
       '409':
@@ -380,23 +423,7 @@
               data_locked:
                 $ref: ../openapi.yaml#/components/examples/DataLocked
       '422':
-        description: >-
-          validation_error, or consolidation_failed with the missing data;
-          nothing was written.
-        headers:
-          X-Request-Id:
-            $ref: ../openapi.yaml#/components/headers/X-Request-Id
-        content:
-          application/problem+json:
-            schema:
-              oneOf:
-                - $ref: ../openapi.yaml#/components/schemas/ProblemValidationError
-                - $ref: ../openapi.yaml#/components/schemas/ProblemConsolidationFailed
-            examples:
-              validation_error:
-                $ref: ../openapi.yaml#/components/examples/ValidationError
-              consolidation_failed:
-                $ref: ../openapi.yaml#/components/examples/ConsolidationFailed
+        $ref: ../openapi.yaml#/components/responses/ValidationError
       '429':
         $ref: ../openapi.yaml#/components/responses/RateLimited
       '500':

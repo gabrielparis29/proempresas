@@ -370,8 +370,8 @@ BasicDataFields:
         - type: 'null'
       description: >-
         Código CIIU. Required: it may be empty only while the draft is being
-        filled. Datos básicos is not complete, and Aprobar fails with
-        consolidation_failed, without it.
+        filled; Datos básicos is not complete without it, like every other
+        field here.
     client_email:
       type: [string, 'null']
       format: email
@@ -489,8 +489,8 @@ LoanConditionsFields:
         - type: 'null'
       description: >-
         Actividad Comercial del Préstamo. Required: it may be empty only while
-        the draft is being filled. Condiciones comerciales is not complete,
-        and Aprobar fails with consolidation_failed, without it.
+        the draft is being filled; Condiciones comerciales is not complete
+        without it, like every other field here.
     loan_payment_frequency_id:
       anyOf:
         - $ref: ../openapi.yaml#/components/schemas/LoanPaymentFrequency

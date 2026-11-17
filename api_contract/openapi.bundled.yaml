@@ -64,6 +64,7 @@ info:
     | `forbidden_tier` | 403 | The tier does not meet the route, process or subprocess requirement. |
     | `not_responsible` | 403 | The caller is not the current responsible user, or is not involved in the instance. |
     | `viewport_rule` | 403 | The action is not allowed on this viewport; `allowed_viewports` lists the ones that are. |
+    | `wrong_pin` | 403 | A step-up confirmation (Aprobar) was given the wrong PIN; separate from `account_locked`, this never locks the account. |
     | `not_found` | 404 | The resource does not exist, or the caller may not know that it does. |
     | `duplicate_user` | 409 | Email, contact number or document type + number already exists; `field` names which and `user_id` is the existing user. |
     | `user_not_pending` | 409 | An activation link was asked for a user who is not PENDING any more. |
@@ -78,7 +79,6 @@ info:
     | `precondition_required` | 428 | `If-Match` is missing on a route that needs it. |
     | `upload_invalid` | 422 | File type, format or size is not allowed for that slot. |
     | `incomplete_data` | 422 | Generar Acta precondition: `missing[]` lists the incomplete sections. |
-    | `consolidation_failed` | 422 | Approval found required data missing; `missing[]` lists it and nothing was written. |
     | `rate_limited` | 429 | Gateway or application limit reached; `Retry-After` is set. |
     | `internal_error` | 500 | An unexpected failure on the server. Nothing was changed by a failed write; quote `request_id` when reporting it. |
     | `service_unavailable` | 503 | The service or one of its dependencies (database, object storage) is not available, for example when `/health/ready` fails. `Retry-After` may be set. |
@@ -3209,13 +3209,26 @@ paths:
       summary: Approve the acta and complete the visit (Aprobar)
       tags:
         - document-management
-      description: Aprobar. One transaction; returns the document, the instance status and a download_url (attachment), because approval always downloads.
+      description: 'Aprobar. Confirmed with the responsible user''s own PIN, as a step-up check separate from login: a wrong PIN here never locks the account. Completeness was already enforced by Generar Acta and the data has been locked ever since, so this never re-checks it. One transaction; returns the document, the instance status and a download_url (attachment), because approval always downloads.'
       x-who: Responsible, desktop
       x-access:
         role: responsible
         viewport: desktop
       parameters:
         - $ref: '#/components/parameters/X-Client-Viewport'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - pin
+              properties:
+                pin:
+                  $ref: '#/components/schemas/Pin'
+            example:
+              pin: '4821'
       responses:
         '200':
           description: Approved. In one transaction the data was consolidated, the document became FINALIZED and the instance COMPLETED. download_url starts the download.
@@ -3252,7 +3265,30 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/ForbiddenByTierRoleOrViewport'
+          description: 'user_not_active, forbidden_tier, not_responsible, viewport_rule, or wrong_pin (the PIN given does not match; this never locks the account the way a wrong login PIN does).'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ProblemUserNotActive'
+                  - $ref: '#/components/schemas/ProblemForbiddenTier'
+                  - $ref: '#/components/schemas/ProblemNotResponsible'
+                  - $ref: '#/components/schemas/ProblemViewportRule'
+                  - $ref: '#/components/schemas/ProblemWrongPin'
+              examples:
+                user_not_active:
+                  $ref: '#/components/examples/UserNotActive'
+                forbidden_tier:
+                  $ref: '#/components/examples/ForbiddenTier'
+                not_responsible:
+                  $ref: '#/components/examples/NotResponsible'
+                viewport_rule:
+                  $ref: '#/components/examples/ViewportRule'
+                wrong_pin:
+                  $ref: '#/components/examples/WrongPin'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -3272,21 +3308,7 @@ paths:
                 data_locked:
                   $ref: '#/components/examples/DataLocked'
         '422':
-          description: validation_error, or consolidation_failed with the missing data; nothing was written.
-          headers:
-            X-Request-Id:
-              $ref: '#/components/headers/X-Request-Id'
-          content:
-            application/problem+json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/ProblemValidationError'
-                  - $ref: '#/components/schemas/ProblemConsolidationFailed'
-              examples:
-                validation_error:
-                  $ref: '#/components/examples/ValidationError'
-                consolidation_failed:
-                  $ref: '#/components/examples/ConsolidationFailed'
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
@@ -3709,6 +3731,7 @@ components:
         - forbidden_tier
         - not_responsible
         - viewport_rule
+        - wrong_pin
         - not_found
         - duplicate_user
         - user_not_pending
@@ -3723,7 +3746,6 @@ components:
         - precondition_required
         - upload_invalid
         - incomplete_data
-        - consolidation_failed
         - rate_limited
         - internal_error
         - service_unavailable
@@ -3832,6 +3854,14 @@ components:
               uniqueItems: true
               items:
                 $ref: '#/components/schemas/Viewport'
+    ProblemWrongPin:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - properties:
+            status:
+              const: 403
+            code:
+              const: wrong_pin
     ProblemNotFound:
       allOf:
         - $ref: '#/components/schemas/Problem'
@@ -3975,22 +4005,6 @@ components:
             missing:
               type: array
               description: Keys of the incomplete sections. For Process 1 they come from the 14 completion keys (basic_data, loan_conditions, ...).
-              minItems: 1
-              items:
-                type: string
-    ProblemConsolidationFailed:
-      allOf:
-        - $ref: '#/components/schemas/Problem'
-        - required:
-            - missing
-          properties:
-            status:
-              const: 422
-            code:
-              const: consolidation_failed
-            missing:
-              type: array
-              description: Dotted paths of the required data that is missing.
               minItems: 1
               items:
                 type: string
@@ -4748,7 +4762,7 @@ components:
           anyOf:
             - $ref: '#/components/schemas/CiiuCode'
             - type: 'null'
-          description: 'Código CIIU. Required: it may be empty only while the draft is being filled. Datos básicos is not complete, and Aprobar fails with consolidation_failed, without it.'
+          description: 'Código CIIU. Required: it may be empty only while the draft is being filled; Datos básicos is not complete without it, like every other field here.'
         client_email:
           type:
             - string
@@ -4915,7 +4929,7 @@ components:
           anyOf:
             - $ref: '#/components/schemas/CiiuCode'
             - type: 'null'
-          description: 'Actividad Comercial del Préstamo. Required: it may be empty only while the draft is being filled. Condiciones comerciales is not complete, and Aprobar fails with consolidation_failed, without it.'
+          description: 'Actividad Comercial del Préstamo. Required: it may be empty only while the draft is being filled; Condiciones comerciales is not complete without it, like every other field here.'
         loan_payment_frequency_id:
           anyOf:
             - $ref: '#/components/schemas/LoanPaymentFrequency'
@@ -5781,6 +5795,14 @@ components:
         request_id: 3f6e2a1c-8b4d-4e9a-9c1f-2d7b5a0e6f13
         allowed_viewports:
           - desktop
+    WrongPin:
+      summary: wrong_pin
+      value:
+        title: Forbidden
+        status: 403
+        code: wrong_pin
+        detail: The PIN does not match.
+        request_id: 3f6e2a1c-8b4d-4e9a-9c1f-2d7b5a0e6f13
     NotFound:
       summary: not_found
       value:
@@ -5904,16 +5926,6 @@ components:
         missing:
           - loan_conditions
           - co_debtors
-    ConsolidationFailed:
-      summary: consolidation_failed
-      value:
-        title: Unprocessable Content
-        status: 422
-        code: consolidation_failed
-        detail: Required data is missing, so nothing was saved.
-        request_id: 3f6e2a1c-8b4d-4e9a-9c1f-2d7b5a0e6f13
-        missing:
-          - client.birth_date
           - loan.loan_amount
     RateLimited:
       summary: rate_limited

@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from errors import APIError
 from ids import parse_id
@@ -13,6 +13,7 @@ from modules.document_management.infrastructure.documents import (
     approve_document, ciiu_code_exists, find_document_for_access, return_to_edit, start_review,
 )
 from modules.identity_access.application.authentication_access_control.current_user import current_user
+from modules.identity_access.infrastructure.credentials import confirm_pin
 from modules.process_management.infrastructure.process_definitions import find_process_steps
 
 router = APIRouter()
@@ -21,6 +22,10 @@ router = APIRouter()
 class SignedUrlResponse(BaseModel):
     url: str
     expires_at: datetime
+
+
+class ApproveDocumentRequest(BaseModel):
+    pin: str = Field(pattern=r"^[0-9]{4}$")
 
 
 class ApproveDocumentResponse(BaseModel):
@@ -60,26 +65,32 @@ def post_start_document_review(document_id: str, x_client_viewport: Literal["pho
 
 
 @router.post("/documents/{document_id}/approve", response_model=ApproveDocumentResponse)
-def post_approve_document(document_id: str, x_client_viewport: Literal["phone", "desktop"] = Header(), user=Depends(current_user)):
+def post_approve_document(
+    document_id: str,
+    request: ApproveDocumentRequest,
+    x_client_viewport: Literal["phone", "desktop"] = Header(),
+    user=Depends(current_user),
+):
     document = responsible_document(parse_id(document_id), user, check_tier=True)
     if document["document_status_id"] == 5:
         raise APIError(409, "Conflict", "data_locked", "The document was already approved.")
     if document["document_status_id"] != 2:
         raise APIError(409, "Conflict", "document_not_ready", "The document is not in review yet.")
     require_desktop(x_client_viewport)
+    if not confirm_pin(user["user_id"], request.pin):
+        raise APIError(403, "Forbidden", "wrong_pin", "The PIN does not match.")
 
+    # Completeness is already guaranteed by here: Generar Acta refused to run otherwise, and the
+    # data has been locked (consolidation_status_id != 0) ever since. Only a value's validity, not
+    # its presence, is worth checking again.
     subprocess_id = find_process_steps(document["process_id"])[document["current_step"]]["subprocess_id"]
     entry = find_entry(document["process_data_id"], subprocess_id)
     payload = entry["payload"] if entry else {}
     client = payload.get("client") or {}
     loan = payload.get("loan") or {}
 
-    missing = [path for path, value in (("client.client_ciiu_code", client.get("client_ciiu_code")),
-                                         ("loan.intended_ciiu_code", loan.get("intended_ciiu_code"))) if value is None]
-    if missing:
-        raise APIError(422, "Unprocessable Content", "consolidation_failed", "Required data is missing.", missing=missing)
     for code in (client.get("client_ciiu_code"), loan.get("intended_ciiu_code")):
-        if not ciiu_code_exists(code):
+        if code is not None and not ciiu_code_exists(code):
             raise APIError(422, "Unprocessable Content", "validation_error", "One or more fields are invalid.", errors=[
                 {"path": "client_ciiu_code / intended_ciiu_code", "message": f"'{code}' is not a known CIIU code."},
             ])
