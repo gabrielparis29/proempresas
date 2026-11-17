@@ -15,16 +15,6 @@ FIND_COMPLETED_YEARS = text("""
     ORDER BY year DESC
 """)
 
-FIND_DOCUMENTS = text("""
-    SELECT d.document_id, d.process_instance_id, d.document_type_id, d.document_status_id,
-           d.generated_at, d.approved_at, d.approved_by_user_id, u.name AS approved_by_name
-    FROM document d
-    LEFT JOIN users u ON u.user_id = d.approved_by_user_id
-    WHERE d.process_instance_id = :process_instance_id
-    ORDER BY d.generated_at NULLS LAST
-""")
-
-
 def encode_history_cursor(completed_at, process_instance_id):
     data = json.dumps([completed_at.isoformat(), str(process_instance_id)]).encode("utf-8")
     return base64.urlsafe_b64encode(data).decode("utf-8")
@@ -94,8 +84,3 @@ def list_history(user_id, year, q, limit, cursor):
     has_next_page = len(rows) > limit
     next_cursor = encode_history_cursor(page[-1]["completed_at"], page[-1]["process_instance_id"]) if has_next_page else None
     return page, next_cursor
-
-
-def find_documents(process_instance_id):
-    with engine.connect() as connection:
-        return connection.execute(FIND_DOCUMENTS, {"process_instance_id": process_instance_id}).mappings().all()
