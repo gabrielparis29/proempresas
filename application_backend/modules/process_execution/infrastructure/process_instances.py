@@ -78,7 +78,7 @@ FIND_ASSIGNMENT = text("""
 
 FIND_INSTANCE_FOR_ACTION = text("""
     SELECT pi.process_instance_id, pi.process_id, pi.current_step, pi.process_instance_status_id,
-           pi.current_responsible_user_id, pda.process_data_id, pda.version
+           pi.current_responsible_user_id, pda.process_data_id, pda.version, pda.consolidation_status_id
     FROM process_instance pi
     LEFT JOIN process_data pda ON pda.process_instance_id = pi.process_instance_id
     WHERE pi.process_instance_id = :process_instance_id

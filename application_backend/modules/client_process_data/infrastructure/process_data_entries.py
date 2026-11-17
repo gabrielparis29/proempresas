@@ -9,9 +9,9 @@ from document_numbers import document_number_is_valid
 from merge_patch import merge_patch
 
 FIND_INSTANCE_HEADER = text("""
-    SELECT pi.current_responsible_user_id, pi.process_instance_status_id,
-           pd.process_data_id, pd.consolidation_status_id, pd.last_completed_step,
-           pd.version, pd.consolidated_at
+    SELECT pi.current_responsible_user_id, pi.process_instance_status_id, pi.process_id, pi.current_step,
+        pi.client_id, pi.loan_id, pd.process_data_id, pd.consolidation_status_id, pd.last_completed_step,
+        pd.version, pd.consolidated_at
     FROM process_instance pi
     JOIN process_data pd ON pd.process_instance_id = pi.process_instance_id
     WHERE pi.process_instance_id = :process_instance_id

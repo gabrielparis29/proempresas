@@ -11,6 +11,9 @@ from modules.process_management.application.process_definition.routes import rou
 from modules.process_management.application.subprocess_definition.routes import router as subprocesses_router
 from modules.process_execution.application.process_instance_manager.routes import router as process_instances_router
 from modules.history.application.process_history.routes import router as history_router
+from modules.document_management.application.document_generation.routes import router as document_generation_router
+from modules.document_management.application.document_access.routes import router as document_access_router
+from modules.document_management.application.document_review_approval.routes import router as document_review_approval_router
 
 app = FastAPI(title="ProEmpresas API", description="API for ProEmpresas application", version="0.1.0")
 app.include_router(auth_router, prefix="/api/v1", tags=["identity-and-access"])
@@ -22,6 +25,9 @@ app.include_router(subprocesses_router, prefix="/api/v1", tags=["process-managem
 app.include_router(methods_router, prefix="/api/v1", tags=["process-management"])
 app.include_router(process_instances_router, prefix="/api/v1", tags=["process-execution"])
 app.include_router(history_router, prefix="/api/v1", tags=["history"])
+app.include_router(document_generation_router, prefix="/api/v1", tags=["document-management"])
+app.include_router(document_access_router, prefix="/api/v1", tags=["document-management"])
+app.include_router(document_review_approval_router, prefix="/api/v1", tags=["document-management"])
 app.add_exception_handler(APIError, api_error)
 app.add_exception_handler(RequestValidationError, validation_error)
 app.add_exception_handler(404, not_found)

@@ -5,6 +5,8 @@ MAX_ATTEMPTS = 5
 
 QUEUE_ACTIVATION_EMAIL = text("INSERT INTO job (job_type_id, user_id) VALUES (0, :user_id)")
 
+QUEUE_DOCUMENT_GENERATION = text("INSERT INTO job (job_type_id, document_id) VALUES (1, :document_id)")
+
 CLAIM_JOB = text("""
     UPDATE job
     SET job_status_id = 1, attempts = attempts + 1, locked_until = now() + interval '5 minutes'
@@ -16,7 +18,7 @@ CLAIM_JOB = text("""
         FOR UPDATE SKIP LOCKED
         LIMIT 1
     )
-    RETURNING job_id, job_type_id, user_id, attempts
+    RETURNING job_id, job_type_id, user_id, document_id, attempts
 """)
 
 FINISH_JOB = text("""
@@ -60,3 +62,8 @@ def fail_job(job, error):
 def queue_activation_email(user_id):
     with engine.begin() as connection:
         connection.execute(QUEUE_ACTIVATION_EMAIL, {"user_id": user_id})
+        
+        
+def queue_document_generation(document_id):
+    with engine.begin() as connection:
+        connection.execute(QUEUE_DOCUMENT_GENERATION, {"document_id": document_id})

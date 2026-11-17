@@ -1,10 +1,11 @@
 import time
 
 from modules.identity_access.application.activation.send_activation_email import send_activation_email
+from modules.document_management.application.document_generation.worker import generate_document_pdf
 from modules.document_management.infrastructure.job_queue import claim_job, finish_job, fail_job
 from modules.client_process_data.infrastructure.uploads import sweep_expired_uploads
 
-HANDLERS = {0: send_activation_email}
+HANDLERS = {0: send_activation_email, 1: generate_document_pdf}
 SECONDS_BETWEEN_CHECKS = 5
 
 

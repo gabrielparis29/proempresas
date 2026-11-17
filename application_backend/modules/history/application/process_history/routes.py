@@ -6,9 +6,10 @@ from pydantic import BaseModel
 
 from errors import APIError
 from ids import parse_id
-from modules.history.infrastructure.history import find_documents, list_history, list_history_years
+from modules.document_management.application.document_access.routes import Document, document_of, find_documents
+from modules.history.infrastructure.history import list_history, list_history_years
 from modules.identity_access.application.authentication_access_control.current_user import current_user
-from modules.process_execution.application.process_instance_manager.routes import ClientSummary, ProcessInstance, ProcessRef, UserRef, header_of
+from modules.process_execution.application.process_instance_manager.routes import ClientSummary, ProcessInstance, ProcessRef, header_of
 from modules.process_execution.infrastructure.process_instances import find_process_instance, is_involved
 
 router = APIRouter()
@@ -31,30 +32,8 @@ class YearsResponse(BaseModel):
     items: list[int]
 
 
-class DocumentOut(BaseModel):
-    document_id: UUID
-    process_instance_id: UUID
-    document_type_id: int
-    document_status_id: int
-    generated_at: datetime | None
-    approved_at: datetime | None
-    approved_by: UserRef | None
-
-
 class HistoryRecord(ProcessInstance):
-    documents: list[DocumentOut]
-
-
-def document_of(row):
-    return {
-        "document_id": row["document_id"],
-        "process_instance_id": row["process_instance_id"],
-        "document_type_id": row["document_type_id"],
-        "document_status_id": row["document_status_id"],
-        "generated_at": row["generated_at"],
-        "approved_at": row["approved_at"],
-        "approved_by": {"user_id": row["approved_by_user_id"], "name": row["approved_by_name"]} if row["approved_by_user_id"] else None,
-    }
+    documents: list[Document]
 
 
 @router.get("/history/years", response_model=YearsResponse)

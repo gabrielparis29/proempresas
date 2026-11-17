@@ -236,8 +236,8 @@ def responsible_instance(process_instance_id, user):
         raise APIError(404, "Not Found", "not_found", "The resource was not found.")
     if instance["current_responsible_user_id"] != user["user_id"]:
         raise APIError(403, "Forbidden", "not_responsible", "You are not the responsible user of this process instance.")
-    if instance["process_instance_status_id"] == 1:
-        raise APIError(409, "Conflict", "data_locked", "The data cannot change because the process is completed.")
+    if instance["process_instance_status_id"] == 1 or instance["consolidation_status_id"] != 0:
+        raise APIError(409, "Conflict", "data_locked", "The data cannot change because a document exists or the process is completed.")
     return instance
 
 

@@ -25,9 +25,19 @@ def presigned_put_url(key, content_type):
     return url, {"Content-Type": content_type}
 
 
-def presigned_get_url(key):
+def presigned_get_url(key, content_type=None, disposition=None):
     """A GET URL good for 5 minutes."""
-    return _client.generate_presigned_url("get_object", Params={"Bucket": _bucket, "Key": key}, ExpiresIn=GET_URL_EXPIRES_IN)
+    params = {"Bucket": _bucket, "Key": key}
+    if content_type:
+        params["ResponseContentType"] = content_type
+    if disposition:
+        params["ResponseContentDisposition"] = disposition
+    return _client.generate_presigned_url("get_object", Params=params, ExpiresIn=GET_URL_EXPIRES_IN)
+
+
+def put_object(key, data, content_type):
+    """Uploads bytes straight from the server (the worker's PDFs; client uploads use a presigned PUT instead)."""
+    _client.put_object(Bucket=_bucket, Key=key, Body=data, ContentType=content_type)
 
 
 def object_exists(key):
