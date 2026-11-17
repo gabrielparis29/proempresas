@@ -22,7 +22,7 @@ FIND_CLIENT_EXISTS = text("SELECT 1 FROM client WHERE client_id = :client_id")
 FIND_CONSOLIDATED_CLIENT = text("""
     SELECT c.client_id, c.client_type_id, pd.client_name, pd.user_document_type, pd.client_document_number,
            pd.birth_date, pd.client_ciiu_code, pd.client_email, pd.client_contact_number,
-           pd.client_main_address, pd.client_height, pd.client_weight, pd.qualitative_report
+           pd.client_main_address, pd.client_height, pd.client_weight, pd.qualitative_report, pd.owns_real_estate
     FROM client c
     JOIN personal_data pd ON pd.client_id = c.client_id
     WHERE c.client_id = :client_id AND pd.client_ciiu_code IS NOT NULL

@@ -4774,6 +4774,9 @@ components:
             - 'null'
           exclusiveMinimum: 0
           description: In kilograms.
+        owns_real_estate:
+          type: [boolean, 'null']
+          description: Owns or not real estate.
     QualitativeReportFields:
       type: object
       description: 'Informe cualitativo: ten answers kept apart while editing. Aprobar joins and numbers them into the client''s qualitative_report.'

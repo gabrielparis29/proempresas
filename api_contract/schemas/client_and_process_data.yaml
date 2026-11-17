@@ -387,6 +387,10 @@ BasicDataFields:
       type: [number, 'null']
       exclusiveMinimum: 0
       description: In kilograms.
+    owns_real_estate:
+      type: [boolean, 'null']
+      description: Owns or not real estate
+
 QualitativeReportFields:
   type: object
   description: >-

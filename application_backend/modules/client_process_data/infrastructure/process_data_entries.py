@@ -64,7 +64,7 @@ COUNT_FILES_BY_TYPE = text("""
 BASIC_DATA_FIELDS = [
     "client_type_id", "client_name", "user_document_type", "client_document_number", "birth_date",
     "client_ciiu_code", "client_email", "client_contact_number", "client_main_address",
-    "client_height", "client_weight",
+    "client_height", "client_weight", "owns_real_estate"
 ]
 QUALITATIVE_REPORT_FIELDS = [
     "main_activity", "products_services", "business_organization", "willingness_to_pay",

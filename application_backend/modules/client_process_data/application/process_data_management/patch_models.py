@@ -29,6 +29,7 @@ class BasicDataPatch(BaseModel):
     client_main_address: str | None = None
     client_height: float | None = Field(default=None, gt=0)
     client_weight: float | None = Field(default=None, gt=0)
+    owns_real_estate: bool | None = None
 
 
 class QualitativeReportPatch(BaseModel):

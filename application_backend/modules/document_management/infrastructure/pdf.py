@@ -22,7 +22,11 @@ td.label { color: #555; width: 35%; }
 
 
 def e(value):
-    return escape(str(value)) if value not in (None, "") else "<span class=\"muted\">(sin dato)</span>"
+    if value in (None, ""):
+        return "<span class=\"muted\">(sin dato)</span>"
+    if isinstance(value, bool):
+        return "Sí" if value else "No"
+    return escape(str(value))
 
 
 def fields_table(data, labels):
@@ -79,6 +83,7 @@ def render_acta_pdf(context, payload, file_counts):
           ("client_ciiu_code", "Código CIIU"), ("client_email", "Correo"),
           ("client_contact_number", "Teléfono"), ("client_main_address", "Dirección"),
           ("client_height", "Estatura (cm)"), ("client_weight", "Peso (kg)"),
+          ("owns_real_estate", "Propiedad raíz"),
       ])}
 
       <h2>Informe cualitativo</h2>

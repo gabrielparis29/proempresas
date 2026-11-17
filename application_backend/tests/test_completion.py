@@ -3,7 +3,7 @@ from modules.client_process_data.infrastructure.process_data_entries import comp
 COMPLETE_CLIENT = {
     "client_type_id": 0, "client_name": "x", "user_document_type": 1, "client_document_number": "1",
     "birth_date": "2000-01-01", "client_ciiu_code": "4711", "client_email": "a@b.com",
-    "client_contact_number": "1", "client_main_address": "x", "client_height": 170, "client_weight": 70,
+    "client_contact_number": "1", "client_main_address": "x", "client_height": 170, "client_weight": 70, "owns_real_estate": True
 }
 COMPLETE_QUALITATIVE_REPORT = {
     "main_activity": "x", "products_services": "x", "business_organization": "x", "willingness_to_pay": "x",
@@ -30,6 +30,14 @@ def test_an_empty_payload_is_zero_percent_and_every_section_false():
 
 def test_a_section_with_one_missing_field_does_not_count():
     payload = {"client": {**COMPLETE_CLIENT, "client_email": None}}
+    assert compute_completion(payload, {})["sections"]["basic_data"] is False
+
+
+def test_owns_real_estate_false_still_counts_as_filled():
+    """A boolean field is "filled" once it's set, even to False -- only an absent/null value is missing."""
+    payload = {"client": {**COMPLETE_CLIENT, "owns_real_estate": False}}
+    assert compute_completion(payload, {})["sections"]["basic_data"] is True
+    payload = {"client": {**COMPLETE_CLIENT, "owns_real_estate": None}}
     assert compute_completion(payload, {})["sections"]["basic_data"] is False
 
 

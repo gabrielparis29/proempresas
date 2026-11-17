@@ -428,6 +428,7 @@ class ClientConsolidated(BaseModel):
     client_main_address: str | None
     client_height: float | None
     client_weight: float | None
+    owns_real_estate: bool | None
     qualitative_report: str | None
     family_references: list[FamilyReferenceOut]
     sector_references: list[SectorReferenceOut]
