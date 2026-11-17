@@ -888,6 +888,8 @@ components:
       $ref: ./schemas/client_and_process_data.yaml#/Completion
     Derived:
       $ref: ./schemas/client_and_process_data.yaml#/Derived
+    CoDebtorRecommendation:
+      $ref: ./schemas/client_and_process_data.yaml#/CoDebtorRecommendation
     ProcessData:
       $ref: ./schemas/client_and_process_data.yaml#/ProcessData
     SupportingFile:

@@ -5259,10 +5259,28 @@ components:
             - $ref: '#/components/schemas/Money'
             - type: 'null'
         recommended_co_debtors:
-          type:
-            - object
-            - 'null'
-          description: How many co-debtors of each kind are recommended, keyed by personal_guarantee_type_id (0 Suficiente, 1 Insuficiente). null until the loan conditions are complete.
+          anyOf:
+            - $ref: '#/components/schemas/CoDebtorRecommendation'
+            - type: 'null'
+          description: 'The recommended Codeudores configuration, from the Codeudores recomendados table (loan_amount, client_type_id, owns_real_estate and how many operations -- loans -- this client already has: the 1st and 2nd use one set of money bands, the 3rd onward a wider one). null until the loan conditions, and the client''s type and owns_real_estate, are all known. Below the table''s lowest band, no recommendation is made either.'
+      examples:
+        - monthly_fee: null
+          recommended_co_debtors: null
+    CoDebtorRecommendation:
+      type: object
+      required:
+        - message
+        - guarantors
+        - include_partners
+        - external_only
+        - requires_mortgage
+      properties:
+        message:
+          type: string
+          description: 'The ready-to-show recommendation, e.g. "1 codeudor insuficiente + 1 codeudor suficiente".'
+        guarantors:
+          type: object
+          description: 'A best-effort count by personal_guarantee_type_id (0 Suficiente, 1 Insuficiente); message is authoritative when the table lists more than one option (the "o" rows).'
           propertyNames:
             enum:
               - '0'
@@ -5270,9 +5288,23 @@ components:
           additionalProperties:
             type: integer
             minimum: 0
+        include_partners:
+          type: boolean
+          description: Whether the client's socios must also stand as personal guarantors (Jurídico only).
+        external_only:
+          type: boolean
+          description: Whether the recommended guarantor(s) must be external to the business.
+        requires_mortgage:
+          type: boolean
+          description: 'Above the table''s top band, a mortgage (Hipoteca, 60 meses) replaces co-debtors entirely.'
       examples:
-        - monthly_fee: null
-          recommended_co_debtors: null
+        - message: 1 codeudor insuficiente + 1 codeudor suficiente
+          guarantors:
+            '0': 1
+            '1': 1
+          include_partners: false
+          external_only: false
+          requires_mortgage: false
     ProcessData:
       type: object
       description: 'Everything the info-inputs screens need: the status of the data, every saved payload, the attached files, the completion tree and the computed values.'

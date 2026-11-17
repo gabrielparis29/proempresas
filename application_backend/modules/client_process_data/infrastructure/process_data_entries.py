@@ -114,6 +114,11 @@ PAYMENTS_PER_YEAR = {0: 52, 1: 12, 2: 1}  # loan_payment_frequency_id: 0 Semanal
 # section only ever has one definition of "complete", shared with completion.percent.
 REQUIRED_SECTIONS = list(REQUIRED_SECTION_WEIGHTS)
 
+COUNT_CLIENT_OPERATIONS = text("""
+    SELECT count(*) FROM loan_data
+    WHERE client_id = :client_id AND created_at <= (SELECT created_at FROM loan_data WHERE loan_id = :loan_id)
+""")
+
 
 def fields_filled(data, fields):
     """"True if data is a non-empty dict with every one of fields present and non-blank."""
@@ -168,6 +173,59 @@ def compute_monthly_fee(loan):
         return round(amount / n)
     i = (1 + rate / 100) ** (1 / k) - 1
     return round(amount * i / (1 - (1 + i) ** -n))
+
+
+# Codeudores recomendados (Architecture, table "Codeudores recomendados"). The 1st/2nd operation a
+# client has use one set of money bands; the 3rd onward uses a wider one. Each band then branches
+# on client_type_id (0 Natural, 1 Jurídico) and owns_real_estate. Below the lowest band, the table
+# gives no recommendation at all, so none is made; above the highest, a mortgage replaces co-debtors
+# entirely regardless of type or owns_real_estate.
+EARLY_OPERATIONS_BANDS = [20_000_000, 40_000_000, 50_000_000]
+LATER_OPERATIONS_BANDS = [30_000_000, 45_000_000, 60_000_000]
+MIN_LOAN_AMOUNT_WITH_A_RECOMMENDATION = 10_000_000
+
+# (band_index, client_type_id, owns_real_estate) -> (message, guarantors, include_partners, external_only)
+CO_DEBTOR_RECOMMENDATIONS = {
+    (0, 0, True): ("Firma el cliente", {}, False, False),
+    (0, 0, False): ("1 codeudor insuficiente", {"1": 1}, False, False),
+    (0, 1, True): ("Socios como codeudores + 1 codeudor insuficiente", {"1": 1}, True, False),
+    (0, 1, False): ("Socios como codeudores + 1 codeudor suficiente", {"0": 1}, True, False),
+    (1, 0, True): ("1 codeudor insuficiente", {"1": 1}, False, False),
+    (1, 0, False): ("1 codeudor suficiente o 2 codeudores insuficientes", {"0": 1}, False, False),
+    (1, 1, True): ("Socios como codeudores + 1 codeudor insuficiente", {"1": 1}, True, False),
+    (1, 1, False): ("Socios como codeudores + 1 codeudor suficiente", {"0": 1}, True, False),
+    (2, 0, True): ("1 codeudor suficiente", {"0": 1}, False, False),
+    (2, 0, False): ("1 codeudor suficiente + 1 codeudor insuficiente", {"0": 1, "1": 1}, False, False),
+    (2, 1, True): ("Socios como codeudores + 1 codeudor suficiente (externo)", {"0": 1}, True, True),
+    (2, 1, False): ("Socios como codeudores + 1 codeudor suficiente (externo) + 1 codeudor insuficiente (externo)", {"0": 1, "1": 1}, True, True),
+}
+
+
+def compute_recommended_co_debtors(client, loan, operation_number):
+    """None until loan_conditions and the client's type/owns_real_estate are known; see compute_completion."""
+    client, loan = client or {}, loan or {}
+    if not fields_filled(loan, LOAN_CONDITIONS_FIELDS):
+        return None
+    client_type_id, owns_real_estate = client.get("client_type_id"), client.get("owns_real_estate")
+    loan_amount = loan["loan_amount"]
+    if client_type_id is None or owns_real_estate is None or loan_amount < MIN_LOAN_AMOUNT_WITH_A_RECOMMENDATION:
+        return None
+
+    bands = EARLY_OPERATIONS_BANDS if operation_number <= 2 else LATER_OPERATIONS_BANDS
+    if loan_amount > bands[2]:
+        return {"message": "Hipoteca (60 meses)", "guarantors": {}, "include_partners": False,
+                "external_only": False, "requires_mortgage": True}
+
+    band_index = next(i for i, upper in enumerate(bands) if loan_amount <= upper)
+    message, guarantors, include_partners, external_only = CO_DEBTOR_RECOMMENDATIONS[(band_index, client_type_id, owns_real_estate)]
+    return {"message": message, "guarantors": guarantors, "include_partners": include_partners,
+            "external_only": external_only, "requires_mortgage": False}
+
+
+def count_client_operations(client_id, loan_id):
+    """This loan's 1-indexed position among the client's loans, oldest first (Architecture: Operación 1, 2, 3...)."""
+    with engine.connect() as connection:
+        return connection.execute(COUNT_CLIENT_OPERATIONS, {"client_id": client_id, "loan_id": loan_id}).scalar_one()
 
 
 def find_instance_header(process_instance_id):
