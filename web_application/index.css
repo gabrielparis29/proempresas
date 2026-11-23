@@ -1,8 +1,28 @@
+@import './tokens.css';
+@import './components.css';
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #f3f4f6;
-  color: #111827;
+  font-family: var(--font-body), sans-serif;
+  background: var(--background-base-full);
+  color: var(--content-full);
+}
+
+/* Lets a screen's .screen-center area grow to fill the remaining viewport height
+   below the NavBar, so it has room to center its content on desktop. */
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* All vertical spacing comes from an explicit gap token, never a browser default margin
+   stacking on top of it -- h1/h2/p default margins were doubling up with every flex gap. */
+h1,
+h2,
+h3,
+p {
+  margin: 0;
 }
 
 .login-screen,

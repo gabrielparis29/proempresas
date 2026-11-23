@@ -1,0 +1,460 @@
+.nav-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  margin-bottom: var(--space-2xl);
+}
+
+.nav-bar-logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.nav-bar-menu {
+  margin-left: auto;
+  background: none;
+  border: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--content-full);
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Crear / Pendientes / Historial switcher. No mockup existed for exact sizing yet --
+   reasonable values from existing tokens, to be tuned later. */
+.tab-bar {
+  display: flex;
+}
+
+.tab-bar-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  padding: var(--space-m) 0;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-neutral-200);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  color: var(--content-medium);
+  cursor: pointer;
+}
+
+.tab-bar-item-active {
+  border-bottom: 3px solid var(--content-full);
+  color: var(--content-full);
+}
+
+.process-card {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: var(--space-m);
+  padding: var(--space-l);
+  background: var(--background-base-full);
+  border: none;
+  border-radius: var(--space-l);
+  box-shadow: 0 2px 6px rgba(23, 23, 23, 0.1);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+
+.process-card-clickable {
+  cursor: pointer;
+}
+
+.process-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-brand-500);
+  color: var(--color-witish-100);
+  font-weight: var(--weight-bold);
+}
+
+.process-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.process-card-title {
+  text-transform: uppercase;
+}
+
+.screen {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 var(--space-l) var(--space-9xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+@media (min-width: 768px) {
+  .nav-bar {
+    margin-bottom: var(--space-3xl);
+  }
+
+  /* When the screen below is vertically centered, that fixed gap would just skew the
+     centering down -- the centering already accounts for all the space below the navbar. */
+  .nav-bar:has(+ .screen-center) {
+    margin-bottom: 0;
+  }
+}
+
+/* Wraps a .screen to center it in the remaining height below the NavBar -- on mobile it
+   just stretches (same as plain block flow), on desktop it centers both axes. */
+.screen-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) {
+  .screen-center {
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Centering uses the whole box, so the bottom-only breathing room below would
+     throw it off -- drop it here since desktop has no on-screen keyboard to clear anyway. */
+  .screen-center .screen {
+    padding-bottom: 0;
+  }
+}
+
+/* For a screen whose last field is a PIN/keyboard input near the bottom -- a plain fixed
+   reserve, big enough to clear a phone's on-screen keyboard, not a measured one. Desktop has
+   no on-screen keyboard, so it would only push the centered content off-center for nothing. */
+@media (max-width: 767px) {
+  .screen-keyboard-safe {
+    padding-bottom: 320px;
+  }
+}
+
+.screen-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.screen-header i {
+  /* The icon's own Figma spec: 24x24. */
+  font-size: 24px;
+  line-height: 1;
+}
+
+.screen-header-center {
+  justify-content: center;
+  text-align: center;
+}
+
+.divider {
+  height: 1px;
+  background: var(--color-neutral-100);
+}
+
+.account-data {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.text-muted {
+  color: var(--content-medium);
+}
+
+.pin-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+.pin-input {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-s);
+  cursor: text;
+}
+
+.pin-input-hidden {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.pin-digit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--background-base-full);
+  /* The "stroke" is an inset box-shadow, not a border -- a border's width changing between
+     Inactive/Focus would fight with aspect-ratio + flex-grow and throw the boxes off-square. */
+  box-shadow: 0 2px 4px rgba(23, 23, 23, 0.08), inset 0 0 0 1px var(--color-neutral-100);
+  border-radius: var(--space-xl);
+}
+
+.pin-digit-focus {
+  box-shadow: 0 2px 4px rgba(23, 23, 23, 0.08), inset 0 0 0 3px var(--color-brand-500);
+  border-radius: var(--space-xl);
+}
+
+.pin-digit-fill {
+  flex: 1;
+  aspect-ratio: 1;
+}
+
+.pin-digit-s {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+
+.pin-digit-l {
+  width: 80px;
+  height: 80px;
+  flex: none;
+}
+
+/* The actual usage rule: Phone gets S (64px), Desktop gets L (80px) -- Fill isn't used by
+   any screen yet, it's just a third real Figma variant, kept available for whenever it is. */
+.pin-digit-responsive {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+
+@media (min-width: 768px) {
+  .pin-digit-responsive {
+    width: 80px;
+    height: 80px;
+  }
+}
+
+.pin-digit-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--content-full);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+.field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.field-label-mark {
+  color: var(--color-red-500);
+  font-size: 0.8em;
+}
+
+.field-input {
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  padding: var(--space-m) var(--space-l);
+  border-radius: var(--space-l);
+  border: 1px solid var(--color-neutral-200);
+  background: var(--background-base-full);
+  color: var(--content-full);
+}
+
+.field-input:focus {
+  outline: none;
+  border-color: var(--color-brand-500);
+}
+
+.field-input-error {
+  border-color: var(--color-red-500);
+}
+
+.field-error {
+  color: var(--content-negative);
+  font-size: var(--fs-caption);
+}
+
+.field-select-wrap {
+  position: relative;
+}
+
+.field-select {
+  appearance: none;
+  width: 100%;
+  padding-right: var(--space-4xl);
+}
+
+.field-select-caret {
+  position: absolute;
+  right: var(--space-l);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--content-full);
+}
+
+.account-selector {
+  background: var(--background-base-full);
+  border-radius: var(--space-l);
+  box-shadow: inset 0 0 6px rgba(23, 23, 23, 0.12);
+  overflow: hidden;
+}
+
+.account-selector-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding: var(--space-l);
+  background: none;
+  border: none;
+  font: inherit;
+  text-align: left;
+  color: var(--content-full);
+  cursor: pointer;
+}
+
+.account-selector-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.account-selector-role {
+  color: var(--content-medium);
+}
+
+.account-selector-divider {
+  height: 1px;
+  background: var(--color-neutral-100);
+  margin: 0 var(--space-l);
+}
+
+.action-zone {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-l) 0;
+  background: var(--background-base-full);
+  border-top: 1px solid var(--color-neutral-100);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  font-weight: var(--weight-bold);
+  padding: var(--space-m) var(--space-xl);
+  border-radius: var(--space-9xl);
+  border: none;
+  background: var(--background-positive-selected);
+  color: var(--content-full);
+  cursor: pointer;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.foto-rapida {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+.foto-rapida-item {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--space-s);
+  overflow: hidden;
+  background: var(--color-neutral-100);
+}
+
+.foto-rapida-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.foto-rapida-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(23, 23, 23, 0.5);
+  color: var(--color-witish-100);
+  font-weight: var(--weight-bold);
+}
+
+.foto-rapida-overlay-error {
+  background: rgba(204, 71, 71, 0.75);
+}
+
+.foto-rapida-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(23, 23, 23, 0.6);
+  color: var(--color-witish-100);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.foto-rapida-add {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--color-neutral-200);
+  border-radius: var(--space-s);
+  background: none;
+  color: var(--content-medium);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.foto-rapida-input {
+  display: none;
+}

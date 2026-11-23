@@ -8,6 +8,10 @@ from sqlalchemy import text
 from database import engine
 from modules.client_process_data.infrastructure.clients import create_client, find_client_by_document
 from modules.client_process_data.infrastructure.process_data_entries import REQUIRED_SECTIONS, compute_completion, file_counts_of
+from modules.client_process_data.infrastructure.uploads import attach_file
+
+# Fotos de la actividad, Primer Contacto's optional Foto rápida -- the only file type Guardar
+ACTIVITY_PHOTO_FILE_TYPE = 1
 
 FIND_OPEN_INSTANCE = text("""
     SELECT process_instance_id FROM process_instance
@@ -139,10 +143,14 @@ DELETE_CLIENT = text("DELETE FROM client WHERE client_id = :client_id")
 
 
 def start_process_instance(user_id, process_id, user_document_type, client_document_number, client_name, upload_ids):
-    """One transaction: the client (if new), its loan, and the ProcessInstance.
+    """One transaction for the client (if new), its loan and the ProcessInstance. upload_ids
+    (Fotos de la actividad, Foto rápida) are optional and best-effort: each is attached in its
+    own transaction afterward, the same as a later POST .../files, now that the instance exists
+    to attach it to. A upload_id that's missing, expired, someone else's or already attached is
+    simply skipped -- Guardar must succeed with or without photos.
 
-    Returns {"outcome": "duplicate", "client_id", "process_instance_id" (or None)},
-    {"outcome": "upload_missing"}, or {"outcome": "started", "process_instance_id", "client_id", "loan_id", "started_at"}.
+    Returns {"outcome": "duplicate", "client_id", "process_instance_id" (or None)}, or
+    {"outcome": "started", "process_instance_id", "client_id", "loan_id", "started_at"}.
     """
     with engine.begin() as connection:
         existing_client_id = find_client_by_document(connection, user_document_type, client_document_number)
@@ -156,23 +164,23 @@ def start_process_instance(user_id, process_id, user_document_type, client_docum
                 "process_instance_id": open_instance.process_instance_id if open_instance else None,
             }
 
-        if upload_ids:
-            # Uploads don't exist until M13 adds MinIO; any id given here is necessarily unknown.
-            return {"outcome": "upload_missing"}
-
         client_id, loan_id = create_client(connection, user_id, user_document_type, client_document_number, client_name)
         instance = connection.execute(INSERT_PROCESS_INSTANCE, {
             "process_id": process_id, "client_id": client_id, "loan_id": loan_id, "user_id": user_id,
         }).one()
         connection.execute(INSERT_PROCESS_DATA, {"process_instance_id": instance.process_instance_id})
         connection.execute(INSERT_ASSIGNMENT, {"process_instance_id": instance.process_instance_id, "user_id": user_id})
-        return {
-            "outcome": "started",
-            "process_instance_id": instance.process_instance_id,
-            "client_id": client_id,
-            "loan_id": loan_id,
-            "started_at": instance.started_at,
-        }
+
+    for upload_id in upload_ids:
+        attach_file(instance.process_instance_id, loan_id, upload_id, ACTIVITY_PHOTO_FILE_TYPE, user_id)
+
+    return {
+        "outcome": "started",
+        "process_instance_id": instance.process_instance_id,
+        "client_id": client_id,
+        "loan_id": loan_id,
+        "started_at": instance.started_at,
+    }
 
 
 def encode_instance_cursor(started_at, process_instance_id):

@@ -1,0 +1,107 @@
+import { useState } from 'react'
+import { apiFetch } from '../../api.js'
+import { DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
+import NavBar from '../../components/NavBar.jsx'
+import TextField from '../../components/TextField.jsx'
+import SelectField from '../../components/SelectField.jsx'
+
+// POST /users only accepts tier_code 1 (Ejecutivo) -- an Administrador is the only one who
+// can reach this screen, and they can only create Ejecutivo accounts.
+const TIER_OPTIONS = [{ value: 1, label: '1 - Ejecutivo' }]
+
+const DUPLICATE_FIELD_LABELS = {
+  email: 'correo electrónico',
+  contact_number: 'número de celular',
+  document_number: 'número de identificación',
+}
+
+export default function CreateUserScreen({ token, onSent }) {
+  const [name, setName] = useState('')
+  const [userDocumentType, setUserDocumentType] = useState(1)
+  const [documentNumber, setDocumentNumber] = useState('')
+  const [email, setEmail] = useState('')
+  const [contactNumber, setContactNumber] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const docError = documentNumberError(userDocumentType, documentNumber)
+  const canSubmit = name.trim() && documentNumber && !docError && email && contactNumber
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      await apiFetch('/users', {
+        method: 'POST',
+        token,
+        body: {
+          name: name.trim(),
+          user_document_type: userDocumentType,
+          document_number: documentNumber,
+          tier_code: 1,
+          email,
+          contact_number: contactNumber,
+        },
+      })
+      onSent?.()
+    } catch (err) {
+      if (err.code === 'duplicate_user') {
+        setError(`Ya existe un usuario con este ${DUPLICATE_FIELD_LABELS[err.field] ?? 'dato'}.`)
+      } else if (err.code === 'validation_error') {
+        setError(err.errors?.[0]?.message ?? 'Hay datos inválidos.')
+      } else {
+        setError('No se pudo crear el usuario.')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <>
+      <NavBar />
+      <form onSubmit={handleSubmit} className="screen">
+        <div className="screen-header screen-header-center">
+          <i className="fi fi-rr-book" aria-hidden="true" />
+          <h1 className="text-heading">Crear usuario</h1>
+        </div>
+
+        <TextField label="Nombre" value={name} onChange={(event) => setName(event.target.value)} />
+        <SelectField
+          label="Tipo Documento"
+          value={userDocumentType}
+          onChange={(event) => setUserDocumentType(Number(event.target.value))}
+          options={DOCUMENT_TYPES}
+        />
+        <TextField
+          label="Número de identificación"
+          value={documentNumber}
+          onChange={(event) => setDocumentNumber(event.target.value)}
+          error={docError}
+        />
+        <SelectField label="Tier" value={1} disabled options={TIER_OPTIONS} />
+        <TextField
+          label="Correo electrónico"
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <TextField
+          label="Número de celular"
+          value={contactNumber}
+          onChange={(event) => setContactNumber(event.target.value)}
+        />
+
+        {error && <p className="field-error">{error}</p>}
+
+        <div className="action-zone">
+          <button type="submit" className="btn-primary" disabled={!canSubmit || loading}>
+            <i className="fi fi-rr-envelope" aria-hidden="true" />
+            {loading ? 'Enviando…' : 'Enviar enlace'}
+          </button>
+        </div>
+      </form>
+    </>
+  )
+}

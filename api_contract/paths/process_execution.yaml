@@ -50,8 +50,11 @@
               upload_ids:
                 type: array
                 description: >-
-                  The photos staged with POST /uploads (Foto rápida). They become
-                  files of type 1, Negocio e Inventario.
+                  The photos staged with POST /uploads (Foto rápida), optional. They become
+                  files of type 1, Negocio e Inventario. Attaching is best-effort: an id that's
+                  missing, expired, someone else's or already attached is silently skipped
+                  rather than failing Guardar, since the visit it would attach to has, by
+                  construction, just been created in the same call.
                 uniqueItems: true
                 items:
                   type: string
@@ -135,24 +138,19 @@
         $ref: ../openapi.yaml#/components/responses/ForbiddenByTierOrViewport
       '409':
         description: >-
-          client_exists (checked first: a repeated Guardar gets it with the open
-          process_instance_id, and the app opens that instance), or
-          upload_missing when a listed upload has no bytes in storage, has
-          expired, or is unknown or someone else's.
+          client_exists: a repeated Guardar gets it with the open
+          process_instance_id, and the app opens that instance. A problem with one of
+          upload_ids never reaches here -- see upload_ids above.
         headers:
           X-Request-Id:
             $ref: ../openapi.yaml#/components/headers/X-Request-Id
         content:
           application/problem+json:
             schema:
-              oneOf:
-                - $ref: ../openapi.yaml#/components/schemas/ProblemClientExists
-                - $ref: ../openapi.yaml#/components/schemas/ProblemUploadMissing
+              $ref: ../openapi.yaml#/components/schemas/ProblemClientExists
             examples:
               client_exists:
                 $ref: ../openapi.yaml#/components/examples/ClientExists
-              upload_missing:
-                $ref: ../openapi.yaml#/components/examples/UploadMissing
       '422':
         description: validation_error, or upload_invalid for a staged photo.
         headers:

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../api.js'
+import NavBar from '../../components/NavBar.jsx'
+import AccountSelector from '../../components/AccountSelector.jsx'
+import PINInput from '../../components/PINInput.jsx'
 
 const ERROR_MESSAGES = {
   invalid_credentials: 'Usuario o PIN incorrecto.',
@@ -23,47 +26,61 @@ export default function LoginScreen({ onLogin }) {
       .catch(() => setError('No se pudo cargar la lista de usuarios.'))
   }, [])
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  // Auto-submits once the 4th digit is entered -- there's no separate submit button in the design.
+  useEffect(() => {
+    if (pin.length !== 4) return
+    let cancelled = false
     setError('')
     setLoading(true)
-    try {
-      const session = await apiFetch('/auth/login', { method: 'POST', body: { user_id: userId, pin } })
-      onLogin(session)
-    } catch (err) {
-      setError(ERROR_MESSAGES[err.code] ?? err.detail ?? 'No se pudo iniciar sesión.')
-    } finally {
-      setLoading(false)
+    apiFetch('/auth/login', { method: 'POST', body: { user_id: userId, pin } })
+      .then((session) => {
+        if (!cancelled) onLogin(session)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setError(ERROR_MESSAGES[err.code] ?? err.detail ?? 'No se pudo iniciar sesión.')
+        setPin('')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pin])
 
-  return (
-    <form onSubmit={handleSubmit} className="login-screen">
-      <h1>Iniciar sesión</h1>
-      <label>
-        Usuario
-        <select value={userId} onChange={(event) => setUserId(event.target.value)}>
-          {options.map((option) => (
-            <option key={option.user_id} value={option.user_id}>
-              {option.name} — {option.tier.description}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        PIN
-        <input
-          type="password"
-          inputMode="numeric"
-          maxLength={4}
-          value={pin}
-          onChange={(event) => setPin(event.target.value.replace(/\D/g, ''))}
-        />
-      </label>
-      {error && <p className="error">{error}</p>}
-      <button type="submit" disabled={loading || pin.length !== 4}>
-        {loading ? 'Entrando…' : 'Entrar'}
-      </button>
-    </form>
+    return (
+    <>
+      <NavBar />
+      <div className="screen-center">
+        <div className="screen">
+          <div className="screen-header">
+            <i className="fi fi-rr-user" aria-hidden="true" />
+            <h1 className="text-heading">Iniciar sesión</h1>
+          </div>
+
+          <div className="divider" />
+
+          <AccountSelector
+            options={options}
+            value={userId}
+            onChange={(id) => {
+              setUserId(id)
+              setPin('')
+              setError('')
+            }}
+          />
+
+          <div className="pin-section">
+            <h2 className="text-body-small text-mobile-body ">Introduce tu PIN</h2>
+            <PINInput value={pin} onChange={setPin} size='s'/>
+          </div>
+
+          {error && <p className="field-error">{error}</p>}
+          {loading && <p className="text-body-small">Entrando…</p>}
+        </div>
+      </div>
+    </>
   )
 }

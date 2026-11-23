@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from errors import APIError
 from ids import parse_id
+from modules.client_process_data.infrastructure.process_data_entries import compute_completion, file_counts_of
 from modules.identity_access.application.authentication_access_control.current_user import current_user
 from modules.process_execution.infrastructure.process_instances import (
     advance_process_instance,
@@ -149,16 +150,19 @@ def post_process_instance(
 
     outcome = start_process_instance(
         user["user_id"], request.process_id, request.client.user_document_type,
-        request.client.client_document_number, request.client.client_name, request.upload_ids,
+        request.client.client_document_number, request.client.client_name,
+        [parse_id(upload_id) for upload_id in request.upload_ids],
     )
     if outcome["outcome"] == "duplicate":
         extra = {"process_instance_id": str(outcome["process_instance_id"])} if outcome["process_instance_id"] else {}
         raise APIError(409, "Conflict", "client_exists", "This document already belongs to a client.",
                        client_id=str(outcome["client_id"]), **extra)
-    if outcome["outcome"] == "upload_missing":
-        raise APIError(409, "Conflict", "upload_missing", "The file has not finished uploading.")
 
     response.headers["Location"] = f"/api/v1/process-instances/{outcome['process_instance_id']}"
+    # {} payload: no process_data_entry exists yet. Real file_counts, though -- any Foto rápida
+    # photos given above are already attached by now, so activity_photos reflects them right away
+    # instead of waiting for the next fetch to catch up.
+    completion = compute_completion({}, file_counts_of(outcome["process_instance_id"]))
     return {
         "process_instance_id": outcome["process_instance_id"],
         "process": {"process_id": process["process_id"], "name": process["name"]},

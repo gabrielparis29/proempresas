@@ -1,0 +1,378 @@
+/* Generated from the Figma "Color Primitives" / "Color Tokens" / "Spacing" /
+   "Type Primitives" / "Type Tokens" variable collections (exported 2026-11-18). */
+
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* --- Color primitives --- */
+  --color-blackish-100: #171717;
+  --color-blackish-1000: #171717;
+  --color-blackish-200: #171717;
+  --color-blackish-300: #171717;
+  --color-blackish-400: #171717;
+  --color-blackish-500: #171717;
+  --color-blackish-600: #171717;
+  --color-blackish-700: #171717;
+  --color-blackish-800: #171717;
+  --color-blackish-900: #171717;
+  --color-blue-100: #D8F0FF;
+  --color-blue-1000: #081822;
+  --color-blue-200: #B1E1FF;
+  --color-blue-300: #89D2FF;
+  --color-blue-400: #62C3FF;
+  --color-blue-500: #3BB4FF;
+  --color-blue-600: #2F90CC;
+  --color-blue-700: #236C99;
+  --color-blue-800: #184866;
+  --color-blue-900: #0C2433;
+  --color-brand-100: #FFEDDC;
+  --color-brand-1000: #5A2F03;
+  --color-brand-200: #EDB680;
+  --color-brand-300: #F0AB68;
+  --color-brand-400: #EC943E;
+  --color-brand-500: #E27912;
+  --color-brand-600: #CE6B09;
+  --color-brand-700: #AC5907;
+  --color-brand-800: #914B05;
+  --color-brand-900: #733C04;
+  --color-green-100: #ECFFF0;
+  --color-green-1000: #142016;
+  --color-green-200: #D8FFE0;
+  --color-green-300: #C5FFD1;
+  --color-green-400: #B1FFC1;
+  --color-green-500: #9EFFB2;
+  --color-green-600: #7ECC8E;
+  --color-green-700: #5F996B;
+  --color-green-800: #3F6647;
+  --color-green-900: #203324;
+  --color-neutral-100: #DBDBDB;
+  --color-neutral-1000: #000000;
+  --color-neutral-200: #B8B8B8;
+  --color-neutral-300: #949494;
+  --color-neutral-400: #717171;
+  --color-neutral-500: #4D4D4D;
+  --color-neutral-600: #3E3E3E;
+  --color-neutral-700: #2E2E2E;
+  --color-neutral-800: #1F1F1F;
+  --color-neutral-900: #0F0F0F;
+  --color-red-100: #FFDEDE;
+  --color-red-1000: #200B0B;
+  --color-red-200: #FFBDBD;
+  --color-red-300: #FF9B9B;
+  --color-red-400: #FF7A7A;
+  --color-red-500: #FF5959;
+  --color-red-600: #CC4747;
+  --color-red-700: #993535;
+  --color-red-800: #662424;
+  --color-red-900: #331212;
+  --color-violet-100: #E8DEFD;
+  --color-violet-1000: #120B1F;
+  --color-violet-200: #D1BEFB;
+  --color-violet-300: #B99DFA;
+  --color-violet-400: #A27DF8;
+  --color-violet-500: #8B5CF6;
+  --color-violet-600: #6F4AC5;
+  --color-violet-700: #533794;
+  --color-violet-800: #382562;
+  --color-violet-900: #1C1231;
+  --color-witish-100: #FFFFFF;
+  --color-witish-1000: #F1F1F1;
+  --color-witish-200: #F1F1F1;
+  --color-witish-300: #F1F1F1;
+  --color-witish-400: #F1F1F1;
+  --color-witish-500: #F1F1F1;
+  --color-witish-600: #F1F1F1;
+  --color-witish-700: #F1F1F1;
+  --color-witish-800: #F1F1F1;
+  --color-witish-900: #F1F1F1;
+  --color-yellow-100: #F8EFD4;
+  --color-yellow-1000: #1C1605;
+  --color-yellow-200: #F1E0A8;
+  --color-yellow-300: #E9D07D;
+  --color-yellow-400: #E2C151;
+  --color-yellow-500: #DBB126;
+  --color-yellow-600: #AF8E1E;
+  --color-yellow-700: #836A17;
+  --color-yellow-800: #58470F;
+  --color-yellow-900: #2C2308;
+
+  /* --- Spacing scale --- */
+  --space-2xs: 2px;
+  --space-xs: 4px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-l: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 40px;
+  --space-4xl: 48px;
+  --space-5xl: 56px;
+  --space-6xl: 64px;
+  --space-7xl: 72px;
+  --space-8xl: 80px;
+  --space-9xl: 88px;
+  --space-10xl: 96px;
+  --space-11xl: 104px;
+  --space-12xl: 112px;
+  --space-13xl: 122px;
+  --space-14xl: 134px;
+  --space-15xl: 148px;
+  --space-16xl: 164px;
+  --space-17xl: 180px;
+
+  /* --- Type primitives --- */
+  --font-body: 'Figtree', sans-serif;
+  --font-title: 'Inter', sans-serif;
+  --weight-bold: 700;
+  --weight-medium: 500;
+  --weight-regular: 400;
+  --weight-semi-bold: 600;
+
+  /* --- Color tokens (semantic) --- */
+  --background-base-extra-light: #F1F1F1;
+  --background-base-full: #FFFFFF;
+  --background-base-high: #F1F1F1;
+  --background-base-inverse: #DBDBDB;
+  --background-base-light: #F1F1F1;
+  --background-base-medium: #F1F1F1;
+  --background-disabled: #0F0F0F;
+  --background-elevated: #1F1F1F;
+  --background-info: #081822;
+  --background-info-hover: #0C2433;
+  --background-info-selected: #B1E1FF;
+  --background-negative: #200B0B;
+  --background-negative-hover: #331212;
+  --background-negative-selected: #FFBDBD;
+  --background-neutral-subtle: #1F1F1F;
+  --background-positive: #142016;
+  --background-positive-hover: #203324;
+  --background-positive-selected: #D8FFE0;
+  --background-primary: #203324;
+  --background-primary-active: #5F996B;
+  --background-primary-focus: #5F996B;
+  --background-primary-hover: #3F6647;
+  --background-quaternary: #1C1231;
+  --background-quaternary-active: #533794;
+  --background-quaternary-focus: #533794;
+  --background-quaternary-hover: #382562;
+  --background-secondary: #0C2433;
+  --background-secondary-active: #236C99;
+  --background-secondary-focus: #236C99;
+  --background-secondary-hover: #184866;
+  --background-tertiary: #2C2308;
+  --background-tertiary-active: #836A17;
+  --background-tertiary-focus: #836A17;
+  --background-tertiary-hover: #58470F;
+  --background-warning: #1C1605;
+  --background-warning-hover: #2C2308;
+  --background-warning-selected: #F1E0A8;
+  --content-disabled: #949494;
+  --content-extra-light: #171717;
+  --content-full: #171717;
+  --content-high: #171717;
+  --content-info: #3BB4FF;
+  --content-info-selected: #2F90CC;
+  --content-inverse: #F1F1F1;
+  --content-low: #171717;
+  --content-medium: #171717;
+  --content-negative: #CC4747;
+  --content-positive: #9EFFB2;
+  --content-positive-selected: #5F996B;
+  --content-primary: #D8FFE0;
+  --content-primary-active: #ECFFF0;
+  --content-primary-focus: #ECFFF0;
+  --content-primary-hover: #ECFFF0;
+  --content-quaternary: #D1BEFB;
+  --content-quaternary-active: #E8DEFD;
+  --content-quaternary-focus: #E8DEFD;
+  --content-quaternary-hover: #E8DEFD;
+  --content-secondary: #B1E1FF;
+  --content-secondary-active: #D8F0FF;
+  --content-secondary-focus: #D8F0FF;
+  --content-secondary-hover: #D8F0FF;
+  --content-tertiary: #F1E0A8;
+  --content-tertiary-active: #F8EFD4;
+  --content-tertiary-focus: #F8EFD4;
+  --content-tertiary-hover: #F8EFD4;
+  --content-warning: #E2C151;
+  --content-warning-selected: #AF8E1E;
+  --surface-l0: #171717;
+  --surface-l1: #171717;
+  --surface-l2: #171717;
+  --surface-l3: #171717;
+  --surface-l4: #171717;
+
+  /* --- Type tokens: desktop sizes (default) --- */
+  --fs-display: 80px;
+  --fs-title: 56px;
+  --fs-subtitle: 38px;
+  --fs-heading: 28px;
+  --fs-subheading: 24px;
+  --fs-base: 22px;
+  --fs-bold: 22px;
+  --fs-small-base: 18px;
+  --fs-small-bold: 18px;
+  --fs-caption: 14px;
+}
+
+@media (max-width: 767px) {
+  /* matches getViewport() in api.js: below 768px is "phone" */
+  :root {
+    /* --- Type tokens: mobile sizes --- */
+    --fs-display: 60px;
+    --fs-title: 26px;
+    --fs-subtitle: 22px;
+    --fs-heading: 20px;
+    --fs-subheading: 20px;
+    --fs-base: 15px;
+    --fs-bold: 15px;
+    --fs-small-base: 12px;
+    --fs-small-bold: 12px;
+    --fs-caption: 12px;
+  }
+}
+
+/* Text styles -- apply as a className alongside a color utility (e.g. `text-content-full`). */
+.text-display {
+  font-family: var(--font-title);
+  font-size: var(--fs-display);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+}
+.text-title {
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  font-weight: var(--weight-semi-bold);
+  line-height: 1.15;
+}
+.text-subtitle {
+  font-family: var(--font-title);
+  font-size: var(--fs-subtitle);
+  font-weight: var(--weight-regular);
+  line-height: 1.2;
+}
+.text-heading {
+  font-family: var(--font-body);
+  font-size: var(--fs-heading);
+  font-weight: var(--weight-semi-bold);
+  line-height: 1.25;
+}
+.text-subheading {
+  font-family: var(--font-body);
+  font-size: var(--fs-subheading);
+  font-weight: var(--weight-semi-bold);
+  line-height: 1.3;
+}
+.text-body {
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  font-weight: var(--weight-regular);
+  line-height: 1.5;
+}
+.text-body-bold {
+  font-family: var(--font-body);
+  font-size: var(--fs-bold);
+  font-weight: var(--weight-bold);
+  line-height: 1.5;
+}
+.text-body-small {
+  font-family: var(--font-body);
+  font-size: var(--fs-small-base);
+  font-weight: var(--weight-regular);
+  line-height: 1.4;
+}
+.text-body-small-bold {
+  font-family: var(--font-body);
+  font-size: var(--fs-small-bold);
+  font-weight: var(--weight-bold);
+  line-height: 1.4;
+}
+.text-caption {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  font-weight: var(--weight-semi-bold);
+  line-height: 1.3;
+}
+
+/* Body.Link is not a Figma variable (no separate size/weight token) -- reuses text-body with the
+   info/link color and an underline. */
+.text-body-link {
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  font-weight: var(--weight-regular);
+  line-height: 1.5;
+  color: var(--content-info);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+
+
+/* Mobile-tier overrides -- the text-* classes above are desktop by default (same convention
+   as the --fs-* variables). Add one of these alongside a text-* class to use a *different*
+   tier on mobile, not just a smaller size of the same tier, e.g.:
+   <h2 className="text-body text-mobile-body-small"> -- text-body on desktop, text-body-small
+   on mobile. Same specificity as the text-* classes, so source order (this block comes last)
+   is what makes it win under the media query. */
+@media (max-width: 767px) {
+  .text-mobile-display {
+    font-family: var(--font-title);
+    font-size: var(--fs-display);
+    font-weight: var(--weight-bold);
+    line-height: 1.1;
+  }
+  .text-mobile-title {
+    font-family: var(--font-title);
+    font-size: var(--fs-title);
+    font-weight: var(--weight-semi-bold);
+    line-height: 1.15;
+  }
+  .text-mobile-subtitle {
+    font-family: var(--font-title);
+    font-size: var(--fs-subtitle);
+    font-weight: var(--weight-regular);
+    line-height: 1.2;
+  }
+  .text-mobile-heading {
+    font-family: var(--font-body);
+    font-size: var(--fs-heading);
+    font-weight: var(--weight-semi-bold);
+    line-height: 1.25;
+  }
+  .text-mobile-subheading {
+    font-family: var(--font-body);
+    font-size: var(--fs-subheading);
+    font-weight: var(--weight-semi-bold);
+    line-height: 1.3;
+  }
+  .text-mobile-body {
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    font-weight: var(--weight-regular);
+    line-height: 1.5;
+  }
+  .text-mobile-body-bold {
+    font-family: var(--font-body);
+    font-size: var(--fs-bold);
+    font-weight: var(--weight-bold);
+    line-height: 1.5;
+  }
+  .text-mobile-body-small {
+    font-family: var(--font-body);
+    font-size: var(--fs-small-base);
+    font-weight: var(--weight-regular);
+    line-height: 1.4;
+  }
+  .text-mobile-body-small-bold {
+    font-family: var(--font-body);
+    font-size: var(--fs-small-bold);
+    font-weight: var(--weight-bold);
+    line-height: 1.4;
+  }
+  .text-mobile-caption {
+    font-family: var(--font-body);
+    font-size: var(--fs-caption);
+    font-weight: var(--weight-semi-bold);
+    line-height: 1.3;
+  }
+}

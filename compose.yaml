@@ -30,7 +30,7 @@ services:
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: testtest123
     ports:
-      - 127.0.0.1:9000:4566
+      - 9000:4566
 
 volumes:
   postgres-data:
