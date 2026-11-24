@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { apiFetch, getViewport } from '../../api.js'
+import { formatDocumentNumber } from '../../document_number.js'
 import NavBar from '../../components/NavBar.jsx'
 import TabBar from '../../components/TabBar.jsx'
 import ProcessCard from '../../components/ProcessCard.jsx'
+import InstanceCard from '../../components/InstanceCard.jsx'
 
-// The one process with an existing screen to jump to -- matched by name since nothing else
-// in a ProcessSummary identifies it. Everything else in Crear is display-only for now.
+// The processes with an existing screen to jump to -- matched by name since nothing else
+// in a ProcessSummary identifies them. Everything else in Crear is display-only for now.
 const CREAR_USUARIO = 'CREAR USUARIO'
-const LEVANTAMIENTO = "LEVANTAMIENTO"
+const LEVANTAMIENTO = 'LEVANTAMIENTO'
 
 const TABS = [
   { key: 'crear', label: 'Crear', icon: 'fi-rr-plus-small' },
@@ -36,9 +38,11 @@ async function fetchCreatableProcesses(token, tierCode, viewport) {
   })
 }
 
-export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerContacto }) {
+export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerContacto, onInformacionCliente }) {
   const [viewport, setViewport] = useState(getViewport())
   const [activeTab, setActiveTab] = useState('crear')
+  const [searchInput, setSearchInput] = useState('')
+  const [query, setQuery] = useState('')
   // data.tab records which tab data.items actually belongs to. A plain !loading guard isn't
   // enough on its own: between a tab switch and its fetch resolving, the previous tab's items
   // would still render under the new tab's field mapping for one frame. Gating on
@@ -46,6 +50,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
   const [data, setData] = useState({ tab: 'crear', items: [] })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
 
   useEffect(() => {
     function onResize() {
@@ -55,17 +60,25 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
+  // Debounces the Buscar box so Pendientes isn't refetched on every keystroke.
+  useEffect(() => {
+    const timeout = setTimeout(() => setQuery(searchInput), 300)
+    return () => clearTimeout(timeout)
+  }, [searchInput])
+
   useEffect(() => {
     let cancelled = false
     setError('')
+    setActionError('')
     setLoading(true)
     const token = session.access_token
     const request =
       activeTab === 'crear'
         ? fetchCreatableProcesses(token, session.user.tier.tier_code, viewport)
-        : apiFetch(activeTab === 'pendientes' ? '/process-instances?status=0' : '/history', { token }).then(
-            (response) => response.items,
-          )
+        : apiFetch(
+            activeTab === 'pendientes' ? `/process-instances?status=0&q=${encodeURIComponent(query)}` : '/history',
+            { token },
+          ).then((response) => response.items)
     request
       .then((items) => {
         if (!cancelled) setData({ tab: activeTab, items })
@@ -79,7 +92,48 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
     return () => {
       cancelled = true
     }
-  }, [activeTab, viewport, session.access_token, session.user.tier.tier_code])
+  }, [activeTab, viewport, query, session.access_token, session.user.tier.tier_code])
+
+  async function handleDelete(item) {
+    if (!window.confirm('¿Eliminar esta visita? Esta acción no se puede deshacer.')) return
+    setActionError('')
+    try {
+      await apiFetch(`/process-instances/${item.process_instance_id}`, { method: 'DELETE', token: session.access_token })
+      setData((current) => ({
+        ...current,
+        items: current.items.filter((row) => row.process_instance_id !== item.process_instance_id),
+      }))
+    } catch {
+      setActionError('No se pudo eliminar la visita.')
+    }
+  }
+
+  // Reanudar's own viewport decides where it goes -- phone reopens Primer contacto; desktop
+  // opens Información Cliente (the info_inputs screen). Both call POST .../resume first: on
+  // desktop that's what locks first_contact against phone (process_instances.py), and it also
+  // hands back the subprocess_id the data-entry PATCH route needs. This whole branch is specific
+  // to LEVANTAMIENTO's current first_contact/info_inputs split, not a generic pattern -- a future
+  // process with its own steps would need its own routing here, not a reuse of this one.
+  async function handleResume(item) {
+    setActionError('')
+    try {
+      const response = await apiFetch(`/process-instances/${item.process_instance_id}/resume`, {
+        method: 'POST',
+        token: session.access_token,
+      })
+      if (getViewport() === 'desktop') {
+        onInformacionCliente(item, response.subprocess.subprocess_id)
+      } else {
+        onPrimerContacto(item.process.process_id, item)
+      }
+    } catch (err) {
+      setActionError(
+        err.code === 'viewport_rule'
+          ? 'Esta visita ya está siendo continuada desde el escritorio.'
+          : 'No se pudo reanudar la visita.',
+      )
+    }
+  }
 
   const tabReady = !loading && data.tab === activeTab
 
@@ -99,7 +153,20 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
         }}
       />
       <div className="screen">
+        {activeTab === 'pendientes' && (
+          <div className="search-field">
+            <i className="fi fi-rr-search" aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Buscar"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+            />
+          </div>
+        )}
+
         {error && <p className="field-error">{error}</p>}
+        {actionError && <p className="field-error">{actionError}</p>}
         {loading && <p className="text-body-small">Cargando…</p>}
 
         {tabReady && !error && data.items.length === 0 && (
@@ -123,11 +190,16 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
 
         {tabReady && activeTab === 'pendientes' &&
           data.items.map((item, index) => (
-            <ProcessCard
+            <InstanceCard
               key={item.process_instance_id}
               symbolNumber={index + 1}
-              title={item.client.client_name}
-              subtitle={`${item.process.name} · ${item.completion_percent}%`}
+              processName={item.process.name}
+              clientName={item.client.client_name}
+              documentLabel={formatDocumentNumber(item.client.user_document_type, item.client.client_document_number)}
+              completionPercent={item.completion_percent}
+              resumable={item.resumable}
+              onResume={() => handleResume(item)}
+              onDelete={() => handleDelete(item)}
             />
           ))}
 

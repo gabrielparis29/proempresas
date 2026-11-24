@@ -5,11 +5,18 @@ import SignUpScreen from './modules/identity_access/SignUpScreen.jsx'
 import CreateUserScreen from './modules/identity_access/CreateUserScreen.jsx'
 import HomeScreen from './modules/process_execution/HomeScreen.jsx'
 import PrimerContactoScreen from './modules/process_execution/PrimerContactoScreen.jsx'
+import InformacionClienteScreen from './modules/process_execution/InformacionClienteScreen.jsx'
+import InformacionPrestamoScreen from './modules/process_execution/InformacionPrestamoScreen.jsx'
 
 export default function App() {
   const [session, setSession] = useState(null)
   const [view, setView] = useState('home')
   const [primerContactoProcessId, setPrimerContactoProcessId] = useState(null)
+  const [resumedInstance, setResumedInstance] = useState(null)
+  // step picks which of the built Levantamiento data-entry screens is showing for the same
+  // instance/subprocessId -- switching it just swaps the rendered component; each screen fetches
+  // its own data on mount, so no shared loan/client state needs to live up here.
+  const [levantamiento, setLevantamiento] = useState(null)
   // The activation email links to "/activate#token=...", read once per hash -- cleared after use.
   const [activationToken, setActivationToken] = useState(
     () => new URLSearchParams(window.location.hash.slice(1)).get('token'),
@@ -44,19 +51,38 @@ export default function App() {
     return (
       <CreateUserScreen
         token={session.access_token}
+        onBack={() => setView('home')}
         onSent={() => setView('home')}
       />
     )
   }
 
   if (primerContactoProcessId) {
+    const closePrimerContacto = () => {
+      setPrimerContactoProcessId(null)
+      setResumedInstance(null)
+    }
     return (
       <PrimerContactoScreen
         processId={primerContactoProcessId}
+        instance={resumedInstance}
         token={session.access_token}
-        onSaved={() => setPrimerContactoProcessId(null)}
+        onBack={closePrimerContacto}
+        onSaved={closePrimerContacto}
       />
     )
+  }
+
+  if (levantamiento) {
+    const { instance, subprocessId, step } = levantamiento
+    const shared = {
+      instance,
+      subprocessId,
+      token: session.access_token,
+      onBack: () => setLevantamiento(null),
+      onSelectStep: (nextStep) => setLevantamiento({ instance, subprocessId, step: nextStep }),
+    }
+    return step === 'prestamo' ? <InformacionPrestamoScreen {...shared} /> : <InformacionClienteScreen {...shared} />
   }
 
   return (
@@ -64,7 +90,11 @@ export default function App() {
       session={session}
       onLogout={handleLogout}
       onCreateUser={() => setView('create-user')}
-      onPrimerContacto={setPrimerContactoProcessId}
+      onPrimerContacto={(processId, instance) => {
+        setPrimerContactoProcessId(processId)
+        setResumedInstance(instance ?? null)
+      }}
+      onInformacionCliente={(instance, subprocessId) => setLevantamiento({ instance, subprocessId, step: 'cliente' })}
     />
   )
 }

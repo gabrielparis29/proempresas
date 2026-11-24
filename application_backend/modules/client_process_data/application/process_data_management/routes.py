@@ -45,10 +45,11 @@ from modules.client_process_data.infrastructure.uploads import (
     delete_file,
     delete_staged_upload,
     find_file_for_download,
+    find_file_type,
     find_instance_for_files,
 )
 from modules.identity_access.application.authentication_access_control.current_user import current_user
-from modules.process_execution.infrastructure.process_instances import is_involved
+from modules.process_execution.infrastructure.process_instances import ACTIVITY_PHOTO_FILE_TYPE, is_involved
 from modules.process_management.infrastructure.process_definitions import find_process_steps
 
 router = APIRouter()
@@ -315,11 +316,16 @@ def responsible_instance_for_files(process_instance_id, user):
     return instance
 
 
-def current_subprocess(process_id, current_step, user, x_client_viewport):
-    """The instance's active subprocess, after the same tier/viewport gate as autosave."""
+def current_subprocess(process_id, current_step, user, x_client_viewport, file_type_id=None):
+    """The instance's active subprocess, after the same tier/viewport gate as autosave. Fotos de
+    la actividad (file_type_id ACTIVITY_PHOTO_FILE_TYPE) are Primer Contacto's own file, not the
+    subprocess's info_inputs data -- phone keeps the same access to it that Primer Contacto
+    itself has, instead of inheriting the subprocess's desktop-only rule."""
     subprocess = find_process_steps(process_id)[current_step]
     if subprocess["tier_code"] != user["tier_code"]:
         raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot perform this action.")
+    if file_type_id == ACTIVITY_PHOTO_FILE_TYPE:
+        return subprocess
     if subprocess["viewport_rules_code"] == 1 and x_client_viewport != "desktop":
         raise APIError(403, "Forbidden", "viewport_rule", "Info inputs is only available on desktop.",
                        allowed_viewports=["desktop"])
@@ -336,7 +342,9 @@ def post_attach_file(
 ):
     instance_id = parse_id(process_instance_id)
     instance = responsible_instance_for_files(instance_id, user)
-    subprocess = current_subprocess(instance["process_id"], instance["current_step"], user, x_client_viewport)
+    subprocess = current_subprocess(
+        instance["process_id"], instance["current_step"], user, x_client_viewport, request.file_type_id,
+    )
 
     outcome = attach_file(instance_id, instance["loan_id"], parse_id(request.upload_id), request.file_type_id, user["user_id"])
     if outcome["outcome"] == "not_found":
@@ -379,7 +387,10 @@ def delete_file_route(
 ):
     instance_id = parse_id(process_instance_id)
     instance = responsible_instance_for_files(instance_id, user)
-    subprocess = current_subprocess(instance["process_id"], instance["current_step"], user, x_client_viewport)
+    file_type_id = find_file_type(instance_id, parse_id(file_id))
+    if file_type_id is None:
+        raise APIError(404, "Not Found", "not_found", "The resource was not found.")
+    subprocess = current_subprocess(instance["process_id"], instance["current_step"], user, x_client_viewport, file_type_id)
 
     if not delete_file(instance_id, parse_id(file_id)):
         raise APIError(404, "Not Found", "not_found", "The resource was not found.")

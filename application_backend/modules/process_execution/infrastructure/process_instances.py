@@ -6,7 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
 
 from database import engine
-from modules.client_process_data.infrastructure.clients import create_client, find_client_by_document
+from modules.client_process_data.infrastructure.clients import create_client, find_client_by_document, update_client
 from modules.client_process_data.infrastructure.process_data_entries import REQUIRED_SECTIONS, compute_completion, file_counts_of
 from modules.client_process_data.infrastructure.uploads import attach_file
 
@@ -81,7 +81,7 @@ FIND_ASSIGNMENT = text("""
 """)
 
 FIND_INSTANCE_FOR_ACTION = text("""
-    SELECT pi.process_instance_id, pi.process_id, pi.current_step, pi.process_instance_status_id,
+    SELECT pi.process_instance_id, pi.process_id, pi.client_id, pi.current_step, pi.process_instance_status_id,
            pi.current_responsible_user_id, pda.process_data_id, pda.version, pda.consolidation_status_id
     FROM process_instance pi
     LEFT JOIN process_data pda ON pda.process_instance_id = pi.process_instance_id
@@ -181,6 +181,18 @@ def start_process_instance(user_id, process_id, user_document_type, client_docum
         "loan_id": loan_id,
         "started_at": instance.started_at,
     }
+
+
+def update_instance_client(client_id, user_document_type, client_document_number, client_name):
+    """Updates the Primer Contacto fields of an existing client. Returns {"outcome": "updated"},
+    or {"outcome": "duplicate", "client_id"} when the new document already belongs to a
+    different client."""
+    with engine.begin() as connection:
+        existing_client_id = find_client_by_document(connection, user_document_type, client_document_number)
+        if existing_client_id is not None and existing_client_id != client_id:
+            return {"outcome": "duplicate", "client_id": existing_client_id}
+        update_client(connection, client_id, user_document_type, client_document_number, client_name)
+    return {"outcome": "updated"}
 
 
 def encode_instance_cursor(started_at, process_instance_id):

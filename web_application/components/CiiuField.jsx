@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react'
+import { apiFetch } from '../api.js'
+import Label from './Label.jsx'
+
+// Matches Figma's searchable Código CIIU select -- 506 catalog rows is too many for a plain
+// <select>, so this searches GET /catalogs/ciiu-codes?q= as the user types (debounced) instead.
+export default function CiiuField({ label, mandatory = true, value, onChange, token }) {
+  const [query, setQuery] = useState('')
+  const [resolvedLabel, setResolvedLabel] = useState('')
+  const [results, setResults] = useState([])
+  const [open, setOpen] = useState(false)
+
+  // Resolves the description for a code that's already set (loaded from a saved entry), once.
+  useEffect(() => {
+    if (!value) {
+      setResolvedLabel('')
+      return
+    }
+    let cancelled = false
+    apiFetch(`/catalogs/ciiu-codes?q=${encodeURIComponent(value)}`, { token })
+      .then(({ items }) => {
+        const match = items.find((item) => item.id === value)
+        if (!cancelled && match) setResolvedLabel(`${match.id} - ${match.description}`)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [value, token])
+
+  useEffect(() => {
+    if (!query) {
+      setResults([])
+      return
+    }
+    let cancelled = false
+    const timeout = setTimeout(() => {
+      apiFetch(`/catalogs/ciiu-codes?q=${encodeURIComponent(query)}`, { token })
+        .then(({ items }) => { if (!cancelled) setResults(items) })
+        .catch(() => {})
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(timeout)
+    }
+  }, [query, token])
+
+  function pick(item) {
+    onChange(item.id)
+    setResolvedLabel(`${item.id} - ${item.description}`)
+    setQuery('')
+    setResults([])
+    setOpen(false)
+  }
+
+  return (
+    <label className="field">
+      <Label mandatory={mandatory}>{label}</Label>
+      <div className="ciiu-field">
+        <input
+          className="field-input"
+          placeholder={resolvedLabel || 'Buscar código CIIU'}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setOpen(true)
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+        />
+        {open && results.length > 0 && (
+          <div className="ciiu-field-results">
+            {results.map((item) => (
+              <button type="button" key={item.id} className="ciiu-field-option" onMouseDown={() => pick(item)}>
+                {item.id} - {item.description}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </label>
+  )
+}

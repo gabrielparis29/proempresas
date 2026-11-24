@@ -1,0 +1,458 @@
+import { useEffect, useState } from 'react'
+import { apiFetch } from '../../api.js'
+import { DOCUMENT_TYPES } from '../../document_number.js'
+import NavBar from '../../components/NavBar.jsx'
+import TextField from '../../components/TextField.jsx'
+import SelectField from '../../components/SelectField.jsx'
+import DateField from '../../components/DateField.jsx'
+import CurrencyField from '../../components/CurrencyField.jsx'
+import PercentageField from '../../components/PercentageField.jsx'
+import CiiuField from '../../components/CiiuField.jsx'
+import SingleFileField from '../../components/SingleFileField.jsx'
+import AccordionSection from '../../components/AccordionSection.jsx'
+import StepCounter from '../../components/StepCounter.jsx'
+import ReferenceList from '../../components/ReferenceList.jsx'
+import FotoRapida from '../../components/FotoRapida.jsx'
+
+// Fixed by the business rule baked into process_data_entries.PAYMENTS_PER_YEAR, not an
+// admin-editable catalog, so it's a local constant the same way CLIENT_TYPES is on the other tab.
+const LOAN_PAYMENT_FREQUENCIES = [
+  { value: 0, label: 'Semanal' },
+  { value: 1, label: 'Mensual' },
+  { value: 2, label: 'Anual' },
+]
+
+const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+const GUARANTOR_FIELDS = (kinships, types) => [
+  { key: 'personal_guarantee_kinship_id', label: 'Vínculo', type: 'select', options: kinships },
+  { key: 'name', label: 'Nombre completo', type: 'text' },
+  { key: 'personal_guarantee_type_id', label: 'Tipo de codeudor', type: 'select', options: types },
+  { key: 'user_document_type', label: 'Tipo de documento', type: 'select', options: DOCUMENT_TYPES },
+  { key: 'guarantee_document_number', label: 'No. Identificación', type: 'text' },
+]
+
+// Groups a /files listing by file_type_id the way this screen needs it: 2/3/4 (Garantía images,
+// many each) as arrays, 7/10 (Certificado de Tradición, Información Codeudores -- one-slot types
+// per uploads.SINGLE_FILE_TYPES) as a single file or null.
+function groupFiles(items) {
+  const byType = { 2: [], 3: [], 4: [], 7: null, 10: null }
+  for (const file of items) {
+    if (file.file_type_id === 7 || file.file_type_id === 10) byType[file.file_type_id] = file
+    else if (byType[file.file_type_id]) byType[file.file_type_id].push(file)
+  }
+  return byType
+}
+
+async function withDownloadUrls(files, token) {
+  return Promise.all(files.map((file) =>
+    apiFetch(`/files/${file.file_id}/download-url`, { token }).then(({ url }) => ({ file_id: file.file_id, url })),
+  ))
+}
+
+// Información Préstamo -- the second of the 3 step-counter tabs. Condiciones comerciales and
+// Codeudores count toward completion.percent (compute_completion); the 3 Garantía sections don't
+// (a loan only needs some of them, not all), so they render with no completion badge at all.
+export default function InformacionPrestamoScreen({ instance, subprocessId, token, onBack, onSelectStep }) {
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [open, setOpen] = useState({ loan_conditions: true })
+  const [completionSections, setCompletionSections] = useState({})
+  const [derived, setDerived] = useState({})
+
+  const [loan, setLoan] = useState({})
+  const [personalGuarantees, setPersonalGuarantees] = useState({})
+  const [propertyGuarantee, setPropertyGuarantee] = useState({})
+  const [vehicularGuarantee, setVehicularGuarantee] = useState({})
+  const [extraGuarantee, setExtraGuarantee] = useState({})
+
+  const [catalogs, setCatalogs] = useState({
+    loanDestinations: [], portfolios: [], personalGuaranteeKinships: [], personalGuaranteeTypes: [], propertyTypes: [], vehicleTypes: [],
+  })
+  const [files, setFiles] = useState({ 2: [], 3: [], 4: [], 7: null, 10: null })
+  const [newImageUploadIds, setNewImageUploadIds] = useState({ 2: [], 3: [], 4: [] })
+  const [newSingleUploadIds, setNewSingleUploadIds] = useState({ 7: null, 10: null })
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      apiFetch(`/process-instances/${instance.process_instance_id}/data`, { token }),
+      apiFetch('/catalogs', { token }),
+      apiFetch(`/process-instances/${instance.process_instance_id}/files`, { token }),
+    ])
+      .then(async ([data, { catalogs: allCatalogs }, filesPage]) => {
+        if (cancelled) return
+        const entry = data.entries.find((item) => item.subprocess_id === subprocessId)
+        const payload = entry?.payload ?? {}
+        setLoan(payload.loan ?? {})
+        setPersonalGuarantees(payload.personal_guarantees ?? {})
+        setPropertyGuarantee(payload.property_guarantee ?? {})
+        setVehicularGuarantee(payload.vehicular_guarantee ?? {})
+        setExtraGuarantee(payload.extra_guarantee ?? {})
+        setDerived(data.derived)
+        setCompletionSections(data.completion.sections)
+        setCatalogs({
+          loanDestinations: allCatalogs['loan-destinations'].map((item) => ({ value: item.id, label: item.description })),
+          portfolios: allCatalogs.portfolios.map((item) => ({ value: item.id, label: item.description })),
+          personalGuaranteeKinships: allCatalogs['personal-guarantee-kinships'].map((item) => ({ value: item.id, label: item.description })),
+          personalGuaranteeTypes: allCatalogs['personal-guarantee-types'].map((item) => ({ value: item.id, label: item.description })),
+          propertyTypes: allCatalogs['property-types'].map((item) => ({ value: item.id, label: item.description })),
+          vehicleTypes: allCatalogs['vehicle-types'].map((item) => ({ value: item.id, label: item.description })),
+        })
+
+        const byType = groupFiles(filesPage.items)
+        const [property, vehicular, extra] = await Promise.all(
+          [2, 3, 4].map((type) => withDownloadUrls(byType[type], token)),
+        )
+        if (!cancelled) setFiles({ 2: property, 3: vehicular, 4: extra, 7: byType[7], 10: byType[10] })
+      })
+      .catch(() => { if (!cancelled) setError('No se pudo cargar la información guardada.') })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [instance.process_instance_id, subprocessId, token])
+
+  function toggleSection(key) {
+    setOpen((current) => ({ ...current, [key]: !current[key] }))
+  }
+
+  function updateLoan(key, value) {
+    setLoan((current) => ({ ...current, [key]: value }))
+    setDirty(true)
+  }
+
+  function updateProperty(key, value) {
+    setPropertyGuarantee((current) => ({ ...current, [key]: value }))
+    setDirty(true)
+  }
+
+  function updateVehicular(key, value) {
+    setVehicularGuarantee((current) => ({ ...current, [key]: value }))
+    setDirty(true)
+  }
+
+  function updateExtra(key, value) {
+    setExtraGuarantee((current) => ({ ...current, [key]: value }))
+    setDirty(true)
+  }
+
+  function withDirty(setter) {
+    return (value) => {
+      setter(value)
+      setDirty(true)
+    }
+  }
+
+  async function handleSave() {
+    setError('')
+    setSaving(true)
+    try {
+      const response = await apiFetch(`/process-instances/${instance.process_instance_id}/data/entries/${subprocessId}`, {
+        method: 'PATCH',
+        token,
+        body: {
+          loan,
+          personal_guarantees: personalGuarantees,
+          property_guarantee: propertyGuarantee,
+          vehicular_guarantee: vehicularGuarantee,
+          extra_guarantee: extraGuarantee,
+        },
+      })
+
+      const toAttach = [
+        ...newImageUploadIds[2].map((uploadId) => ({ uploadId, fileTypeId: 2 })),
+        ...newImageUploadIds[3].map((uploadId) => ({ uploadId, fileTypeId: 3 })),
+        ...newImageUploadIds[4].map((uploadId) => ({ uploadId, fileTypeId: 4 })),
+        ...(newSingleUploadIds[7] ? [{ uploadId: newSingleUploadIds[7], fileTypeId: 7 }] : []),
+        ...(newSingleUploadIds[10] ? [{ uploadId: newSingleUploadIds[10], fileTypeId: 10 }] : []),
+      ]
+      for (const { uploadId, fileTypeId } of toAttach) {
+        await apiFetch(`/process-instances/${instance.process_instance_id}/files`, {
+          method: 'POST',
+          token,
+          body: { upload_id: uploadId, file_type_id: fileTypeId },
+        })
+      }
+      if (toAttach.length > 0) {
+        const { items } = await apiFetch(`/process-instances/${instance.process_instance_id}/files`, { token })
+        const byType = groupFiles(items)
+        const [property, vehicular, extra] = await Promise.all(
+          [2, 3, 4].map((type) => withDownloadUrls(byType[type], token)),
+        )
+        setFiles({ 2: property, 3: vehicular, 4: extra, 7: byType[7], 10: byType[10] })
+        setNewImageUploadIds({ 2: [], 3: [], 4: [] })
+        setNewSingleUploadIds({ 7: null, 10: null })
+      }
+
+      setDerived(response.derived)
+      setCompletionSections(response.completion.sections)
+      setDirty(false)
+    } catch (err) {
+      if (err.code === 'data_locked') {
+        setError('Ya no se puede modificar: el proceso tiene un documento o está completado.')
+      } else if (err.code === 'validation_error') {
+        setError(err.errors?.[0]?.message ?? 'Hay datos inválidos.')
+      } else {
+        setError('No se pudo guardar la información.')
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <>
+        <NavBar onBack={onBack} />
+        <div className="screen-wide">
+          <p className="text-body-small">Cargando…</p>
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <NavBar onBack={onBack} />
+      <div className="screen-wide">
+        <div className="data-header">
+          <span className="text-heading data-header-process">{instance.process.name}</span>
+          <span className="text-body text-muted">{instance.client.client_name}</span>
+        </div>
+
+        <StepCounter active="prestamo" onSelect={onSelectStep} />
+
+        <AccordionSection
+          title="Condiciones comerciales"
+          complete={!!completionSections.loan_conditions}
+          open={!!open.loan_conditions}
+          onToggle={() => toggleSection('loan_conditions')}
+        >
+          <div className="field-grid">
+            <SelectField
+              label="Destino"
+              value={loan.loan_destination_id ?? ''}
+              onChange={(event) => updateLoan('loan_destination_id', Number(event.target.value))}
+              options={catalogs.loanDestinations}
+            />
+            <CiiuField
+              label="Actividad Comercial del Préstamo"
+              value={loan.intended_ciiu_code ?? ''}
+              onChange={(code) => updateLoan('intended_ciiu_code', code)}
+              token={token}
+            />
+            <SelectField
+              label="Frecuencia de Pago"
+              value={loan.loan_payment_frequency_id ?? ''}
+              onChange={(event) => updateLoan('loan_payment_frequency_id', Number(event.target.value))}
+              options={LOAN_PAYMENT_FREQUENCIES}
+            />
+            <SelectField
+              label="Portafolio"
+              value={loan.portfolio_id ?? ''}
+              onChange={(event) => updateLoan('portfolio_id', Number(event.target.value))}
+              options={catalogs.portfolios}
+            />
+            <CurrencyField
+              label="Monto"
+              value={loan.loan_amount ?? ''}
+              onChange={(event) => updateLoan('loan_amount', Number(event.target.value))}
+            />
+            <TextField
+              label="Plazo (meses)"
+              type="number"
+              value={loan.loan_term ?? ''}
+              onChange={(event) => updateLoan('loan_term', Number(event.target.value))}
+            />
+            <PercentageField
+              label="Tasa"
+              value={loan.loan_rate ?? ''}
+              onChange={(event) => updateLoan('loan_rate', Number(event.target.value))}
+            />
+            <DateField
+              label="Fecha de Pago"
+              format="day"
+              value={loan.payday ?? ''}
+              onChange={(event) => updateLoan('payday', Number(event.target.value))}
+            />
+            <CurrencyField label="Valor cuota" mandatory={false} value={derived.monthly_fee ?? ''} disabled readOnly onChange={() => {}} />
+          </div>
+        </AccordionSection>
+
+        <AccordionSection
+          title="Codeudores"
+          complete={!!completionSections.personal_guarantees}
+          open={!!open.personal_guarantees}
+          onToggle={() => toggleSection('personal_guarantees')}
+        >
+          {derived.recommended_co_debtors && (
+            <div className="codeudor-banner">
+              <i className="fi fi-rr-info" aria-hidden="true" />
+              <div>
+                <p className="text-body-small"><strong>Codeudores recomendados</strong></p>
+                <p className="text-body-small">{derived.recommended_co_debtors.message}</p>
+              </div>
+            </div>
+          )}
+          <SingleFileField
+            label="Información Codeudores"
+            token={token}
+            fileTypeId={10}
+            accept=".xlsx"
+            contentType={XLSX_CONTENT_TYPE}
+            existingFile={files[10]}
+            onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 10: uploadId }))}
+          />
+          <ReferenceList
+            entries={personalGuarantees}
+            onChange={withDirty(setPersonalGuarantees)}
+            fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes)}
+          />
+        </AccordionSection>
+
+        <AccordionSection title="Garantía - Bien Inmueble" open={!!open.property_guarantee} onToggle={() => toggleSection('property_guarantee')}>
+          <div className="field-grid">
+            <SelectField
+              label="Tipo Inmueble"
+              value={propertyGuarantee.property_type_id ?? ''}
+              onChange={(event) => updateProperty('property_type_id', Number(event.target.value))}
+              options={catalogs.propertyTypes}
+            />
+            <TextField
+              label="No. Matrícula"
+              value={propertyGuarantee.property_registration_number ?? ''}
+              onChange={(event) => updateProperty('property_registration_number', event.target.value)}
+            />
+            <CurrencyField
+              label="Valor comercial"
+              value={propertyGuarantee.property_commercial_value ?? ''}
+              onChange={(event) => updateProperty('property_commercial_value', Number(event.target.value))}
+            />
+            <CurrencyField
+              label="Valor catastral"
+              value={propertyGuarantee.property_cadastral_value ?? ''}
+              onChange={(event) => updateProperty('property_cadastral_value', Number(event.target.value))}
+            />
+            <SingleFileField
+              label="Cert. Tradición y Libertad"
+              token={token}
+              fileTypeId={7}
+              accept="application/pdf"
+              contentType="application/pdf"
+              existingFile={files[7]}
+              onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 7: uploadId }))}
+            />
+            <div className="field-grid-full">
+              <TextField
+                label="Descripción"
+                value={propertyGuarantee.description ?? ''}
+                onChange={(event) => updateProperty('description', event.target.value)}
+              />
+            </div>
+          </div>
+          {files[2].length > 0 && (
+            <div className="foto-rapida">
+              {files[2].map((photo) => (
+                <div key={photo.file_id} className="foto-rapida-item">
+                  <img src={photo.url} alt="" className="foto-rapida-thumb" />
+                </div>
+              ))}
+            </div>
+          )}
+          <FotoRapida token={token} fileTypeId={2} onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 2: ids }))} />
+        </AccordionSection>
+
+        <AccordionSection title="Garantía - Vehículo Prendado" open={!!open.vehicular_guarantee} onToggle={() => toggleSection('vehicular_guarantee')}>
+          <div className="field-grid">
+            <SelectField
+              label="Tipo Vehículo"
+              value={vehicularGuarantee.vehicle_type_id ?? ''}
+              onChange={(event) => updateVehicular('vehicle_type_id', Number(event.target.value))}
+              options={catalogs.vehicleTypes}
+            />
+            <TextField
+              label="No. Placa"
+              value={vehicularGuarantee.license_plate ?? ''}
+              onChange={(event) => updateVehicular('license_plate', event.target.value)}
+            />
+            <CurrencyField
+              label="Valor de mercado"
+              value={vehicularGuarantee.market_value ?? ''}
+              onChange={(event) => updateVehicular('market_value', Number(event.target.value))}
+            />
+            <CurrencyField
+              label="Valor real"
+              value={vehicularGuarantee.real_value ?? ''}
+              onChange={(event) => updateVehicular('real_value', Number(event.target.value))}
+            />
+            <div className="field-grid-full">
+              <TextField
+                label="Descripción"
+                value={vehicularGuarantee.description ?? ''}
+                onChange={(event) => updateVehicular('description', event.target.value)}
+              />
+            </div>
+          </div>
+          {files[3].length > 0 && (
+            <div className="foto-rapida">
+              {files[3].map((photo) => (
+                <div key={photo.file_id} className="foto-rapida-item">
+                  <img src={photo.url} alt="" className="foto-rapida-thumb" />
+                </div>
+              ))}
+            </div>
+          )}
+          <FotoRapida token={token} fileTypeId={3} onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 3: ids }))} />
+        </AccordionSection>
+
+        <AccordionSection title="Garantía - Otras prendas" open={!!open.extra_guarantee} onToggle={() => toggleSection('extra_guarantee')}>
+          <div className="field-grid">
+            <TextField
+              label="Identificación"
+              value={extraGuarantee.identification_number ?? ''}
+              onChange={(event) => updateExtra('identification_number', event.target.value)}
+            />
+            <CurrencyField
+              label="Valor de mercado"
+              value={extraGuarantee.market_value ?? ''}
+              onChange={(event) => updateExtra('market_value', Number(event.target.value))}
+            />
+            <CurrencyField
+              label="Valor real"
+              value={extraGuarantee.real_value ?? ''}
+              onChange={(event) => updateExtra('real_value', Number(event.target.value))}
+            />
+            <div className="field-grid-full">
+              <TextField
+                label="Descripción"
+                value={extraGuarantee.description ?? ''}
+                onChange={(event) => updateExtra('description', event.target.value)}
+              />
+            </div>
+          </div>
+          {files[4].length > 0 && (
+            <div className="foto-rapida">
+              {files[4].map((photo) => (
+                <div key={photo.file_id} className="foto-rapida-item">
+                  <img src={photo.url} alt="" className="foto-rapida-thumb" />
+                </div>
+              ))}
+            </div>
+          )}
+          <FotoRapida token={token} fileTypeId={4} onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 4: ids }))} />
+        </AccordionSection>
+
+        {error && <p className="field-error">{error}</p>}
+
+        <div className="action-zone">
+          <button type="button" className="btn-primary" disabled={!dirty || saving} onClick={handleSave}>
+            <i className="fi fi-rr-check" aria-hidden="true" />
+            {saving ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}

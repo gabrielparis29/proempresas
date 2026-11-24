@@ -1,10 +1,16 @@
 import logo from '../assets/logo.png'
 
-// onMenuClick is optional -- only authenticated screens get the trailing hamburger
-// button (Login/SignUp don't have anything to put behind it yet).
-export default function NavBar({ onMenuClick }) {
+// onMenuClick and onBack are both optional -- only authenticated screens get the trailing
+// hamburger button, and only a screen reached by entering or resuming a process gets the
+// leading back arrow (Login/SignUp/Home have neither).
+export default function NavBar({ onMenuClick, onBack }) {
   return (
     <div className="nav-bar">
+      {onBack && (
+        <button type="button" className="nav-bar-back" onClick={onBack} aria-label="Volver">
+          <i className="fi fi-rr-arrow-left" aria-hidden="true" />
+        </button>
+      )}
       <img src={logo} alt="" className="nav-bar-logo" />
       <span className="text-caption nav-bar-label">ProEmpresas</span>
       {onMenuClick && (

@@ -1,0 +1,84 @@
+import TextField from './TextField.jsx'
+import SelectField from './SelectField.jsx'
+import DateField from './DateField.jsx'
+
+// Generic repeating-group editor for family/sector/commercial references and codeudores -- the
+// Patch models backing them are all a flat dict[string, fields], just with different field
+// lists, so one component covers all of them. entries is that same dict (client-generated uuid
+// keys); onChange replaces the whole dict.
+//
+// A select field starts at null, not its first option: a native <select> always shows some
+// option as chosen (it can't render "nothing picked" the way a text input can), so an untouched
+// field looks filled in even though it isn't yet -- defaulting the state to that same first
+// option looked like the fix, but one of these selects (user_document_type, on guarantors) is
+// cross-validated against its paired text field's format (check_document_numbers), so handing
+// the backend a real document type with a still-blank number turns "save what I've filled in so
+// far" into a hard 422 for the whole PATCH. Leaving it null avoids that; the visual mismatch on
+// an untouched select is the smaller problem.
+function emptyEntryFor(fields) {
+  const entry = {}
+  for (const field of fields) entry[field.key] = field.type === 'select' ? null : ''
+  return entry
+}
+
+export default function ReferenceList({ entries, onChange, fields }) {
+  function updateEntry(id, key, value) {
+    onChange({ ...entries, [id]: { ...entries[id], [key]: value } })
+  }
+
+  function removeEntry(id) {
+    const next = { ...entries }
+    delete next[id]
+    onChange(next)
+  }
+
+  function addEntry() {
+    onChange({ ...entries, [crypto.randomUUID()]: emptyEntryFor(fields) })
+  }
+
+  return (
+    <>
+      {Object.entries(entries).map(([id, entry]) => (
+        <div key={id} className="reference-card">
+          <div className="reference-card-top">
+            <button type="button" className="reference-remove" onClick={() => removeEntry(id)} aria-label="Quitar referencia">
+              <i className="fi fi-rr-cross-small" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="field-grid">
+            {fields.map((field) => (
+              <div key={field.key} className={field.fullWidth ? 'field-grid-full' : undefined}>
+                {field.type === 'select' ? (
+                  <SelectField
+                    label={field.label}
+                    value={entry[field.key] ?? ''}
+                    onChange={(event) => updateEntry(id, field.key, Number(event.target.value))}
+                    options={field.options}
+                  />
+                ) : field.type === 'date' ? (
+                  <DateField
+                    label={field.label}
+                    value={entry[field.key] ?? ''}
+                    onChange={(event) => updateEntry(id, field.key, event.target.value)}
+                  />
+                ) : (
+                  <TextField
+                    label={field.label}
+                    type={field.type === 'number' ? 'number' : 'text'}
+                    value={entry[field.key] ?? ''}
+                    onChange={(event) =>
+                      updateEntry(id, field.key, field.type === 'number' ? Number(event.target.value) : event.target.value)
+                    }
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      <button type="button" className="reference-add" onClick={addEntry} aria-label="Agregar referencia">
+        <i className="fi fi-rr-plus" aria-hidden="true" />
+      </button>
+    </>
+  )
+}

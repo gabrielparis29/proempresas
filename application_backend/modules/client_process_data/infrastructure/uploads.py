@@ -82,6 +82,11 @@ FIND_FILE_FOR_DELETE = text("""
     WHERE file_id = :file_id AND process_instance_id = :process_instance_id
 """)
 
+FIND_FILE_TYPE = text("""
+    SELECT file_type_id FROM supporting_file_reference
+    WHERE file_id = :file_id AND process_instance_id = :process_instance_id
+""")
+
 SWEEP_EXPIRED_UPLOADS = text("""
     DELETE FROM upload WHERE file_id IS NULL AND expires_at < now() RETURNING upload_id, storage_key
 """)
@@ -180,6 +185,14 @@ def attach_file(process_instance_id, loan_id, upload_id, file_type_id, user_id):
 def find_file_for_download(file_id):
     with engine.connect() as connection:
         return connection.execute(FIND_FILE_FOR_DOWNLOAD, {"file_id": file_id}).mappings().first()
+
+
+def find_file_type(process_instance_id, file_id):
+    """The file's own file_type_id, scoped to this instance -- read server-side so the delete
+    gate (desktop-only, except Fotos de la actividad) can't be fooled by a client-supplied type."""
+    with engine.connect() as connection:
+        row = connection.execute(FIND_FILE_TYPE, {"file_id": file_id, "process_instance_id": process_instance_id}).first()
+    return row.file_type_id if row else None
 
 
 def delete_file(process_instance_id, file_id):

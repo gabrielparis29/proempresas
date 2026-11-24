@@ -24,6 +24,16 @@
   padding: 0;
 }
 
+.nav-bar-back {
+  background: none;
+  border: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--content-full);
+  cursor: pointer;
+  padding: 0;
+}
+
 /* Crear / Pendientes / Historial switcher. No mockup existed for exact sizing yet --
    reasonable values from existing tokens, to be tuned later. */
 .tab-bar {
@@ -276,6 +286,13 @@
 }
 
 .field-input {
+  box-sizing: border-box;
+  /* Figma's own TextField/SelectField/DateField spec (h-[50px]). Without an explicit height, an
+     <input> that's a direct flex child of .field (column flex) hits a Chromium flex-sizing bug
+     that clips its value text to invisible -- only reproduces for a bare input, not one wrapped
+     in a non-flex-item span (e.g. .field-suffix-wrap), which is why Currency/PercentageField
+     never showed it. A fixed height removes the ambiguous auto-sizing path entirely. */
+  height: 50px;
   font-family: var(--font-body);
   font-size: var(--fs-base);
   padding: var(--space-m) var(--space-l);
@@ -376,13 +393,16 @@
   padding: var(--space-m) var(--space-xl);
   border-radius: var(--space-9xl);
   border: none;
-  background: var(--background-positive-selected);
-  color: var(--content-full);
+  /* Was --background-positive-selected (a pale green) -- didn't match brand orange used
+     everywhere else (process symbols, Reanudar's own mockup), so this was a stale token pick. */
+  background: var(--color-brand-500);
+  color: var(--content-inverse);
   cursor: pointer;
 }
 
 .btn-primary:disabled {
-  opacity: 0.5;
+  background: var(--color-neutral-100);
+  color: var(--content-medium);
   cursor: not-allowed;
 }
 
@@ -457,4 +477,364 @@
 
 .foto-rapida-input {
   display: none;
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-m) var(--space-l);
+  border-radius: var(--space-9xl);
+  border: 1px solid var(--color-neutral-200);
+  background: var(--background-base-full);
+  color: var(--content-medium);
+}
+
+.search-field input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  color: var(--content-full);
+}
+
+.instance-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  padding: var(--space-l);
+  background: var(--background-base-full);
+  border-radius: var(--space-l);
+  box-shadow: 0 2px 6px rgba(23, 23, 23, 0.1);
+}
+
+.instance-card-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+}
+
+.instance-card-row-end {
+  justify-content: space-between;
+}
+
+.instance-card-title {
+  flex: 1;
+}
+
+.instance-card-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-neutral-200);
+  background: var(--background-base-full);
+  color: var(--content-medium);
+  cursor: pointer;
+}
+
+.instance-card-delete:hover {
+  color: var(--content-negative);
+  border-color: var(--content-negative);
+}
+
+.instance-card-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-brand-100);
+  color: var(--color-brand-500);
+}
+
+.instance-card-client {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.instance-card-percent {
+  padding: var(--space-xs) var(--space-m);
+  border-radius: var(--space-9xl);
+  background: var(--color-brand-100);
+  color: var(--color-brand-600);
+  font-weight: var(--weight-bold);
+}
+
+/* Desktop data-entry screens (Información Cliente/Préstamo/Financiera) are much wider than
+   every phone-first screen that uses .screen's 480px cap, so they get their own container. */
+.screen-wide {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 var(--space-l) var(--space-9xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+.data-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-m);
+}
+
+.data-header-process {
+  text-transform: uppercase;
+}
+
+.step-counter {
+  display: flex;
+  gap: var(--space-m);
+}
+
+.step-item {
+  padding: var(--space-s) var(--space-l);
+  border-radius: var(--space-9xl);
+  border: 1px solid var(--color-neutral-200);
+  background: none;
+  font: inherit;
+  color: var(--content-medium);
+  cursor: pointer;
+}
+
+.step-item-active {
+  border-color: var(--color-brand-500);
+  color: var(--content-full);
+  font-weight: var(--weight-bold);
+}
+
+.step-item-disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.accordion {
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--space-l);
+  background: var(--background-base-full);
+}
+
+.accordion-open {
+  border: 3px solid var(--color-brand-500);
+}
+
+.accordion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: var(--space-m);
+  padding: var(--space-l) var(--space-xl);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.accordion-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+}
+
+.accordion-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-neutral-200);
+  color: var(--color-neutral-200);
+}
+
+.accordion-badge-complete {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
+  color: var(--color-witish-100);
+}
+
+.accordion-caret {
+  transition: transform 0.15s ease;
+}
+
+.accordion-caret-open {
+  transform: rotate(90deg);
+}
+
+.accordion-body {
+  padding: 0 var(--space-xl) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-m) var(--space-xl);
+}
+
+.field-grid-full {
+  grid-column: 1 / -1;
+}
+
+.date-field {
+  width: 100%;
+}
+
+.boolean-field {
+  display: flex;
+  gap: var(--space-s);
+}
+
+.boolean-item {
+  padding: var(--space-xs) var(--space-l);
+  border-radius: var(--space-m);
+  border: none;
+  background: none;
+  font-weight: var(--weight-bold);
+  color: var(--content-medium);
+  cursor: pointer;
+}
+
+.boolean-item-selected {
+  background: var(--color-brand-100);
+  color: var(--color-brand-600);
+}
+
+.ciiu-field {
+  position: relative;
+}
+
+.ciiu-field-results {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + var(--space-2xs));
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--background-base-full);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--space-m);
+  box-shadow: 0 4px 12px rgba(23, 23, 23, 0.15);
+}
+
+.ciiu-field-option {
+  display: block;
+  width: 100%;
+  padding: var(--space-s) var(--space-l);
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: var(--content-full);
+  cursor: pointer;
+}
+
+.ciiu-field-option:hover {
+  background: var(--color-brand-100);
+}
+
+.reference-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  padding: var(--space-l);
+  border-radius: var(--space-m);
+  border: 1px solid var(--color-neutral-200);
+  background: var(--background-base-light);
+}
+
+.reference-card-top {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.reference-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--color-neutral-200);
+  background: var(--background-base-full);
+  color: var(--content-medium);
+  cursor: pointer;
+}
+
+.reference-add {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: var(--background-base-full);
+  color: var(--content-full);
+  box-shadow: 0 2px 6px rgba(23, 23, 23, 0.15);
+  cursor: pointer;
+}
+
+.field-suffix-wrap {
+  position: relative;
+  display: block;
+}
+
+.field-suffix-wrap .field-input {
+  width: 100%;
+  padding-right: var(--space-4xl);
+}
+
+.field-suffix {
+  position: absolute;
+  right: var(--space-l);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--content-medium);
+  font-size: var(--fs-small-base);
+  pointer-events: none;
+}
+
+.single-file-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+}
+
+.single-file-button {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-s) var(--space-l);
+  border-radius: var(--space-m);
+  border: 1px solid var(--color-neutral-200);
+  background: var(--background-base-full);
+  color: var(--content-full);
+  font-size: var(--fs-small-base);
+  cursor: pointer;
+}
+
+.codeudor-banner {
+  display: flex;
+  gap: var(--space-m);
+  padding: var(--space-l);
+  border-radius: var(--space-m);
+  background: var(--color-green-200);
+  color: var(--color-green-1000);
 }

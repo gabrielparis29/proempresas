@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../api.js'
 
-const ACTIVITY_PHOTO_FILE_TYPE = 1
 const ALLOWED_TYPES = ['image/jpeg', 'image/png']
 
 // iPhones commonly capture/save photos as HEIC, which the backend's upload catalog has no slot
@@ -22,12 +21,13 @@ async function convertToJpeg(file) {
   return new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' })
 }
 
-// Fotos de la actividad, Primer Contacto's optional Foto rápida. Each photo stages and
-// uploads itself the moment it's picked (POST /uploads, then PUT straight to storage) --
-// Guardar just sends whichever upload_ids finished staging by the time it's pressed. Entirely
-// optional: onChange only ever reports photos that finished, so Guardar works the same with
-// zero of them.
-export default function FotoRapida({ token, onChange }) {
+// Fotos de la actividad, Primer Contacto's optional Foto rápida -- also reused for the Garantía
+// sections' own image slots (fileTypeId 2/3/4), which accept the same JPG/PNG formats. Each
+// photo stages and uploads itself the moment it's picked (POST /uploads, then PUT straight to
+// storage) -- Guardar just sends whichever upload_ids finished staging by the time it's pressed.
+// Entirely optional: onChange only ever reports photos that finished, so Guardar works the same
+// with zero of them.
+export default function FotoRapida({ token, onChange, fileTypeId = 1 }) {
   const [photos, setPhotos] = useState([])
   const inputRef = useRef(null)
 
@@ -60,7 +60,7 @@ export default function FotoRapida({ token, onChange }) {
         method: 'POST',
         token,
         body: {
-          file_type_id: ACTIVITY_PHOTO_FILE_TYPE,
+          file_type_id: fileTypeId,
           content_type: uploadFile.type,
           size_bytes: uploadFile.size,
           original_name: uploadFile.name,

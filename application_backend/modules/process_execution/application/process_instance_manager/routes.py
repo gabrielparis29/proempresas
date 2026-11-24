@@ -21,6 +21,7 @@ from modules.process_execution.infrastructure.process_instances import (
     lock_first_contact,
     missing_required_sections,
     start_process_instance,
+    update_instance_client,
 )
 from modules.client_process_data.application.process_data_management.routes import Completion
 from modules.client_process_data.infrastructure.process_data_entries import compute_completion
@@ -105,6 +106,10 @@ class ClientFields(BaseModel):
         if not document_number_is_valid(self.user_document_type, self.client_document_number):
             raise ValueError("client_document_number does not match its document type's format")
         return self
+
+
+class UpdateClientResponse(BaseModel):
+    client: ClientSummary
 
 
 class StartProcessInstanceRequest(BaseModel):
@@ -278,6 +283,38 @@ def post_resume_process_instance(
         "screen_parts": screen_parts,
         "version": str(instance["version"]),
     }
+
+
+@router.patch("/process-instances/{process_instance_id}/client", response_model=UpdateClientResponse)
+def patch_process_instance_client(
+    process_instance_id: str,
+    request: ClientFields,
+    x_client_viewport: Literal["phone", "desktop"] = Header(),
+    user=Depends(current_user),
+):
+    """Primer contacto's own fields stay editable from phone for as long as the instance's data
+    does (see data_locked in responsible_instance) -- the same rule that lets Guardar re-attach
+    more Fotos de la actividad. There's no desktop screen for this, so it's gated phone-only
+    the same way creating the instance is."""
+    instance = responsible_instance(process_instance_id, user)
+    first_step = find_process_steps(instance["process_id"])[0]
+    if first_step["viewport_rules_code"] == 1 and x_client_viewport != "phone":
+        raise APIError(403, "Forbidden", "viewport_rule", "Primer contacto is phone-only.",
+                       allowed_viewports=["phone"])
+
+    outcome = update_instance_client(
+        instance["client_id"], request.user_document_type, request.client_document_number, request.client_name,
+    )
+    if outcome["outcome"] == "duplicate":
+        raise APIError(409, "Conflict", "client_exists", "Ya existe un cliente con este número de documento.",
+                       client_id=str(outcome["client_id"]))
+
+    return {"client": {
+        "client_id": instance["client_id"],
+        "client_name": request.client_name,
+        "user_document_type": request.user_document_type,
+        "client_document_number": request.client_document_number,
+    }}
 
 
 @router.post("/process-instances/{process_instance_id}/advance", response_model=ProcessInstance)

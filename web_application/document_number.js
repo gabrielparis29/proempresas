@@ -16,3 +16,14 @@ export function documentNumberError(documentType, documentNumber) {
   if (valid) return null
   return documentType === 0 ? 'Formato esperado: 123456789-0' : 'Solo dígitos, máximo 10.'
 }
+
+const DOCUMENT_TYPE_PREFIX = { 0: 'NIT', 1: 'CC', 2: 'CE' }
+
+// "CC: 1.007.401.573" -- thousands dots on the plain CC/CE digit count. Not applied to NIT,
+// which already has its own fixed 123456789-0 shape.
+export function formatDocumentNumber(documentType, documentNumber) {
+  const prefix = DOCUMENT_TYPE_PREFIX[documentType] ?? ''
+  const formatted = documentType === 0 ? documentNumber : documentNumber.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return `${prefix}: ${formatted}`
+}
+

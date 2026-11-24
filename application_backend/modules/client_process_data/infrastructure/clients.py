@@ -20,6 +20,13 @@ INSERT_PERSONAL_DATA = text("""
 # creates starts unconfirmed until a later subprocess confirms it.
 INSERT_LOAN = text("INSERT INTO loan_data (client_id, loan_status_id) VALUES (:client_id, 0) RETURNING loan_id")
 
+UPDATE_PERSONAL_DATA = text("""
+    UPDATE personal_data
+    SET user_document_type = :user_document_type, client_document_number = :client_document_number,
+        client_name = :client_name
+    WHERE client_id = :client_id
+""")
+
 
 def find_client_by_document(connection, user_document_type, client_document_number):
     """The client_id already using this document, or None."""
@@ -44,3 +51,12 @@ def create_client(connection, user_id, user_document_type, client_document_numbe
     })
     loan_id = connection.execute(INSERT_LOAN, {"client_id": client_id}).scalar_one()
     return client_id, loan_id
+
+
+def update_client(connection, client_id, user_document_type, client_document_number, client_name):
+    connection.execute(UPDATE_PERSONAL_DATA, {
+        "client_id": client_id,
+        "user_document_type": user_document_type,
+        "client_document_number": client_document_number,
+        "client_name": client_name,
+    })
