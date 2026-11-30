@@ -34,6 +34,12 @@ FIND_ENTRY = text("""
     WHERE process_data_id = :process_data_id AND subprocess_id = :subprocess_id
 """)
 
+FIND_DUPLICATE_CLIENT = text("""
+    SELECT 1 FROM personal_data
+    WHERE user_document_type = :user_document_type AND client_document_number = :client_document_number
+      AND client_id != :exclude_client_id
+""")
+
 UPSERT_ENTRY = text("""
     INSERT INTO process_data_entry (process_data_id, subprocess_id, payload)
     VALUES (:process_data_id, :subprocess_id, CAST(:payload AS jsonb))
@@ -44,6 +50,10 @@ UPSERT_ENTRY = text("""
 BUMP_VERSION = text("""
     UPDATE process_data SET version = version + 1 WHERE process_data_id = :process_data_id
     RETURNING version
+""")
+
+UPDATE_COMPLETION_PERCENT = text("""
+    UPDATE process_data SET completion_percent = :percent WHERE process_data_id = :process_data_id
 """)
 
 FIND_FILES = text("""
@@ -248,6 +258,13 @@ def find_entry(process_data_id, subprocess_id):
         return connection.execute(FIND_ENTRY, {"process_data_id": process_data_id, "subprocess_id": subprocess_id}).mappings().first()
 
 
+def update_completion_percent(process_data_id, percent):
+    """Caches compute_completion's percent onto process_data, for the Pendientes list (and any
+    other instance-summary view) to read without recomputing it from the full payload + files."""
+    with engine.begin() as connection:
+        connection.execute(UPDATE_COMPLETION_PERCENT, {"process_data_id": process_data_id, "percent": percent})
+        
+
 def find_files(process_instance_id, file_type_id=None):
     with engine.connect() as connection:
         return connection.execute(FIND_FILES, {"process_instance_id": process_instance_id, "file_type_id": file_type_id}).mappings().all()
@@ -259,7 +276,17 @@ def file_counts_of(process_instance_id):
     return {row.file_type_id: row.n for row in rows}
 
 
-def check_document_numbers(payload):
+def find_duplicate_document_number(user_document_type, client_document_number, exclude_client_id):
+    """Whether some OTHER client already holds this (type, number) pair -- personal_data's own
+    unique constraint would reject it at Aprobar time regardless, but only as a raw DB error."""
+    with engine.connect() as connection:
+        return connection.execute(FIND_DUPLICATE_CLIENT, {
+            "user_document_type": user_document_type, "client_document_number": client_document_number,
+            "exclude_client_id": exclude_client_id,
+        }).first() is not None
+
+
+def check_document_numbers(payload, client_id):
     """Validates every document number against its own type, from the merged payload rather
     than the patch alone: a patch can send either half of the pair while the other half came
     from an earlier save, so only the merged result ever has both together."""
@@ -269,6 +296,9 @@ def check_document_numbers(payload):
         if not document_number_is_valid(client["user_document_type"], client["client_document_number"]):
             errors.append({"loc": ["body", "client", "client_document_number"],
                             "msg": "Does not match its document type's format", "type": "value_error"})
+        elif find_duplicate_document_number(client["user_document_type"], client["client_document_number"], client_id):
+            errors.append({"loc": ["body", "client", "client_document_number"],
+                            "msg": "Ya existe un cliente con este número de documento.", "type": "value_error"})
     for guarantee_id, guarantee in (payload.get("personal_guarantees") or {}).items():
         guarantee = guarantee or {}
         if guarantee.get("user_document_type") is not None and guarantee.get("guarantee_document_number") is not None:
@@ -279,16 +309,17 @@ def check_document_numbers(payload):
         raise RequestValidationError(errors)
 
 
-def save_entry(process_data_id, subprocess_id, patch):
+def save_entry(process_data_id, subprocess_id, patch, client_id):
     """Merges patch (RFC 7396) onto the stored payload and bumps process_data.version.
 
     Returns the merged payload and the new version. Raises RequestValidationError, leaving
-    stored data untouched, if the merged result has a document number for the wrong type.
+    stored data untouched, if the merged result has a document number for the wrong type or
+    one already claimed by a different client.
     """
     with engine.begin() as connection:
         current = connection.execute(FIND_ENTRY, {"process_data_id": process_data_id, "subprocess_id": subprocess_id}).mappings().first()
         merged = merge_patch(current.payload if current else {}, patch)
-        check_document_numbers(merged)
+        check_document_numbers(merged, client_id)
         connection.execute(UPSERT_ENTRY, {
             "process_data_id": process_data_id, "subprocess_id": subprocess_id, "payload": json.dumps(merged),
         })

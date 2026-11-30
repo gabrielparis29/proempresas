@@ -2,6 +2,13 @@ from sqlalchemy import text
 
 CLIENT_TYPE_OF_DOCUMENT = {0: 1, 1: 0, 2: 0}
 
+
+def _or_none(value):
+    """Primer contacto can leave name/document blank -- stored as NULL, not '', so an unknown
+    document never collides with another client's equally-unknown one under the UNIQUE constraint
+    (Postgres treats NULLs as distinct) or with a real document number later typed as ''."""
+    return value or None
+
 FIND_CLIENT_BY_DOCUMENT = text("""
     SELECT client_id FROM personal_data
     WHERE user_document_type = :user_document_type AND client_document_number = :client_document_number
@@ -29,10 +36,11 @@ UPDATE_PERSONAL_DATA = text("""
 
 
 def find_client_by_document(connection, user_document_type, client_document_number):
-    """The client_id already using this document, or None."""
+    """The client_id already using this document, or None. An unset document_number is never a
+    match (NULL = NULL is never true), so partial Primer contacto instances never collide."""
     row = connection.execute(FIND_CLIENT_BY_DOCUMENT, {
         "user_document_type": user_document_type,
-        "client_document_number": client_document_number
+        "client_document_number": _or_none(client_document_number)
     }).first()
     return row.client_id if row else None
 
@@ -44,10 +52,10 @@ def create_client(connection, user_id, user_document_type, client_document_numbe
         "client_type_id": CLIENT_TYPE_OF_DOCUMENT[user_document_type],
     }).scalar_one()
     connection.execute(INSERT_PERSONAL_DATA, {
-        "client_id": client_id, 
+        "client_id": client_id,
         "user_document_type": user_document_type,
-        "client_document_number": client_document_number,
-        "client_name": client_name
+        "client_document_number": _or_none(client_document_number),
+        "client_name": _or_none(client_name)
     })
     loan_id = connection.execute(INSERT_LOAN, {"client_id": client_id}).scalar_one()
     return client_id, loan_id
@@ -57,6 +65,6 @@ def update_client(connection, client_id, user_document_type, client_document_num
     connection.execute(UPDATE_PERSONAL_DATA, {
         "client_id": client_id,
         "user_document_type": user_document_type,
-        "client_document_number": client_document_number,
-        "client_name": client_name,
+        "client_document_number": _or_none(client_document_number),
+        "client_name": _or_none(client_name),
     })

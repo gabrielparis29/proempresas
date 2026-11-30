@@ -4,6 +4,7 @@ import { DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
+import DocumentNumberField from '../../components/DocumentNumberField.jsx'
 import DateField from '../../components/DateField.jsx'
 import BooleanField from '../../components/BooleanField.jsx'
 import CiiuField from '../../components/CiiuField.jsx'
@@ -63,9 +64,9 @@ const COMMERCIAL_FIELDS = (paymentMethods) => [
 // instance is the PendingItem Reanudar already has (process, client, process_instance_id);
 // subprocessId comes from the resume() call HomeScreen made to get here (Levantamiento's own
 // subprocess_id), since the PATCH route needs it.
-export default function InformacionClienteScreen({ instance, subprocessId, token, onBack, onSelectStep }) {
+export default function InformacionClienteScreen({ instance, subprocessId, token, onBack, onSelectStep, redirectError }) {
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(redirectError || '')
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [open, setOpen] = useState({ basic_data: true })
@@ -95,7 +96,29 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
         if (cancelled) return
         const entry = data.entries.find((item) => item.subprocess_id === subprocessId)
         const payload = entry?.payload ?? {}
-        setClient(payload.client ?? {})
+        const loadedClient = payload.client ?? {}
+        // Tipo de cliente / Tipo del documento show a real default (not a blank placeholder) the
+        // moment this screen loads, so the Natural/Jurídico toggle always has one of its two
+        // actual states -- bake that default into state right away, or an untouched dropdown
+        // looks filled in to Guardar too, but its key is never actually in `client`, so it never
+        // gets saved until the user happens to touch that specific field.
+        const defaultClientTypeId = loadedClient.client_type_id ?? CLIENT_TYPE_OF_DOCUMENT[instance.client.user_document_type] ?? 0
+        const backfilledType = loadedClient.client_type_id == null || loadedClient.user_document_type == null
+        // Primer contacto's own name/document (Fotos de la actividad's own personal_data-backed
+        // fields) carry over here the same way its photos already do -- only filling a gap this
+        // entry hasn't already got its own saved answer for, same as the type backfill above.
+        const backfilledName = loadedClient.client_name == null && instance.client.client_name != null
+        const backfilledDocumentNumber = loadedClient.client_document_number == null && instance.client.client_document_number != null
+        setClient({
+          ...loadedClient,
+          client_type_id: defaultClientTypeId,
+          user_document_type: loadedClient.user_document_type ?? (defaultClientTypeId === 1 ? 0 : 1),
+          ...(backfilledName && { client_name: instance.client.client_name }),
+          ...(backfilledDocumentNumber && { client_document_number: instance.client.client_document_number }),
+        })
+        // A saved instance missing any of these keys needs that backfilled default written back,
+        // even if the user changes nothing else -- otherwise it never gets past this same gap.
+        if (backfilledType || backfilledName || backfilledDocumentNumber) setDirty(true)
         setQualitativeReport(payload.qualitative_report ?? {})
         setFamilyReferences(payload.family_references ?? {})
         setSectorReferences(payload.sector_references ?? {})
@@ -205,7 +228,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
       <div className="screen-wide">
         <div className="data-header">
           <span className="text-heading data-header-process">{instance.process.name}</span>
-          <span className="text-body text-muted">{instance.client.client_name}</span>
+          <span className="text-body text-muted">{instance.client.client_name || 'Desconocido'}</span>
         </div>
 
         <StepCounter active="cliente" onSelect={onSelectStep} />
@@ -225,10 +248,11 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
             />
             <TextField label="Nombre" value={client.client_name ?? ''} onChange={(event) => updateClient('client_name', event.target.value)} />
             {isJuridico ? (
-              <TextField
+              <DocumentNumberField
                 label="NIT"
+                documentType={0}
                 value={client.client_document_number ?? ''}
-                onChange={(event) => updateClient('client_document_number', event.target.value)}
+                onChange={(value) => updateClient('client_document_number', value)}
                 error={docError}
               />
             ) : (
@@ -239,10 +263,11 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
                   onChange={(event) => updateClient('user_document_type', Number(event.target.value))}
                   options={NATURAL_DOCUMENT_TYPES}
                 />
-                <TextField
+                <DocumentNumberField
                   label="Número del Documento"
+                  documentType={client.user_document_type ?? 1}
                   value={client.client_document_number ?? ''}
-                  onChange={(event) => updateClient('client_document_number', event.target.value)}
+                  onChange={(value) => updateClient('client_document_number', value)}
                   error={docError}
                 />
               </>

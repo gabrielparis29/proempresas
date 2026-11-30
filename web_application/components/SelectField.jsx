@@ -8,6 +8,7 @@ export default function SelectField({ label, mandatory = true, options, error, .
       <Label mandatory={mandatory}>{label}</Label>
       <span className="field-select-wrap">
         <select className={`field-input field-select${error ? ' field-input-error' : ''}`} {...selectProps}>
+          <option value="" disabled hidden>Selecciona…</option>
           {options.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}

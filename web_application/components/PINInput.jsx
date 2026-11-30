@@ -5,7 +5,11 @@ import PINDigit from './PINDigit.jsx'
 // backspace all work normally -- the boxes are pure display driven by its value.
 // `autoFocus` is a controlled effect (not the native attribute) so a screen with a second
 // PINInput can focus it once the first one is filled, instead of both fighting for focus on mount.
-export default function PINInput({ value, onChange, length = 4, size = 'responsive', autoFocus = true }) {
+// `keepFocus`: for a screen where this is the only thing to type (login, the Aprobar PIN modal)
+// -- any click that isn't itself asking for focus (a button, a link, another field) hands focus
+// straight back, so a click on the background, a label or a heading never silently loses it.
+// Leave it off on a screen with more than one PINInput (two fields would fight over every click).
+export default function PINInput({ value, onChange, length = 4, size = 'responsive', autoFocus = true, keepFocus = false }) {
   const inputRef = useRef(null)
   const [focused, setFocused] = useState(false)
 
@@ -18,9 +22,35 @@ export default function PINInput({ value, onChange, length = 4, size = 'responsi
   }
 
   useEffect(() => {
-    if (autoFocus) focusInput()
+    if (!autoFocus) return
+    focusInput()
+    // The mount can happen while the window doesn't actually have OS-level focus -- the idle
+    // timeout's own logout is the exact case: it fires while the user is away, so by the time
+    // they come back, this ran on a backgrounded document and some browsers (Firefox in
+    // particular) never gave it a real, visible focus. Reapplying focus the moment the window or
+    // tab is actually looked at again fixes that regardless of why the first attempt didn't take.
+    function onVisible() {
+      if (document.visibilityState === 'visible') focusInput()
+    }
+    window.addEventListener('focus', focusInput)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('focus', focusInput)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoFocus])
+
+  useEffect(() => {
+    if (!keepFocus) return
+    function onDocumentClick(event) {
+      if (event.target.closest('button, a, input, textarea, select')) return
+      focusInput()
+    }
+    document.addEventListener('click', onDocumentClick)
+    return () => document.removeEventListener('click', onDocumentClick)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keepFocus])
 
   return (
     <div className="pin-input" onClick={focusInput}>

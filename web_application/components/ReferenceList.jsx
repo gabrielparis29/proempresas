@@ -1,6 +1,7 @@
 import TextField from './TextField.jsx'
 import SelectField from './SelectField.jsx'
 import DateField from './DateField.jsx'
+import DocumentNumberField from './DocumentNumberField.jsx'
 
 // Generic repeating-group editor for family/sector/commercial references and codeudores -- the
 // Patch models backing them are all a flat dict[string, fields], just with different field
@@ -60,6 +61,15 @@ export default function ReferenceList({ entries, onChange, fields }) {
                     label={field.label}
                     value={entry[field.key] ?? ''}
                     onChange={(event) => updateEntry(id, field.key, event.target.value)}
+                  />
+                ) : field.type === 'document-number' ? (
+                  // Masked like any other document number -- its type lives on the same card,
+                  // in the sibling field the backend's own PersonalGuaranteePatch pairs it with.
+                  <DocumentNumberField
+                    label={field.label}
+                    documentType={entry.user_document_type}
+                    value={entry[field.key] ?? ''}
+                    onChange={(value) => updateEntry(id, field.key, value)}
                   />
                 ) : (
                   <TextField

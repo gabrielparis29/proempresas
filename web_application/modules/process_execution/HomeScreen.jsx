@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { apiFetch, getViewport } from '../../api.js'
-import { formatDocumentNumber } from '../../document_number.js'
+import { formatDocumentNumber, unknownDocumentLabel } from '../../document_number.js'
 import NavBar from '../../components/NavBar.jsx'
+import SideMenu from '../../components/SideMenu.jsx'
 import TabBar from '../../components/TabBar.jsx'
 import ProcessCard from '../../components/ProcessCard.jsx'
 import InstanceCard from '../../components/InstanceCard.jsx'
+import HistorialTab from './HistorialTab.jsx'
 
 // The processes with an existing screen to jump to -- matched by name since nothing else
 // in a ProcessSummary identifies them. Everything else in Crear is display-only for now.
@@ -20,7 +22,6 @@ const TABS = [
 const EMPTY_MESSAGES = {
   crear: 'No tienes procesos disponibles para crear.',
   pendientes: 'No tienes procesos pendientes.',
-  historial: 'Aún no tienes historial.',
 }
 
 // Crear tab only: ?creatable=true already restricts this to the caller's tier, but says
@@ -38,9 +39,12 @@ async function fetchCreatableProcesses(token, tierCode, viewport) {
   })
 }
 
-export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerContacto, onInformacionCliente }) {
+export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerContacto, onInformacionCliente, onViewActa }) {
   const [viewport, setViewport] = useState(getViewport())
-  const [activeTab, setActiveTab] = useState('crear')
+  // Pendientes is always where this screen opens -- on a reload and on every return from
+  // elsewhere in the app (Home remounts fresh each time), never whichever tab was last open.
+  const [activeTab, setActiveTab] = useState('pendientes')
+  const [menuOpen, setMenuOpen] = useState(false)
   const [searchInput, setSearchInput] = useState('')
   const [query, setQuery] = useState('')
   // data.tab records which tab data.items actually belongs to. A plain !loading guard isn't
@@ -67,6 +71,8 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
   }, [searchInput])
 
   useEffect(() => {
+    // Historial manages its own fetching (year/month/search filters) in HistorialTab.
+    if (activeTab === 'historial') return
     let cancelled = false
     setError('')
     setActionError('')
@@ -75,10 +81,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
     const request =
       activeTab === 'crear'
         ? fetchCreatableProcesses(token, session.user.tier.tier_code, viewport)
-        : apiFetch(
-            activeTab === 'pendientes' ? `/process-instances?status=0&q=${encodeURIComponent(query)}` : '/history',
-            { token },
-          ).then((response) => response.items)
+        : apiFetch(`/process-instances?status=0&q=${encodeURIComponent(query)}`, { token }).then((response) => response.items)
     request
       .then((items) => {
         if (!cancelled) setData({ tab: activeTab, items })
@@ -139,7 +142,8 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
 
   return (
     <>
-      <NavBar onMenuClick={onLogout} />
+      <NavBar onMenuClick={() => setMenuOpen(true)} />
+      <SideMenu open={menuOpen} user={session.user} onClose={() => setMenuOpen(false)} onLogout={onLogout} />
       <TabBar
         tabs={TABS}
         active={activeTab}
@@ -165,11 +169,11 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
           </div>
         )}
 
-        {error && <p className="field-error">{error}</p>}
+        {activeTab !== 'historial' && error && <p className="field-error">{error}</p>}
         {actionError && <p className="field-error">{actionError}</p>}
-        {loading && <p className="text-body-small">Cargando…</p>}
+        {activeTab !== 'historial' && loading && <p className="text-body-small">Cargando…</p>}
 
-        {tabReady && !error && data.items.length === 0 && (
+        {tabReady && activeTab !== 'historial' && !error && data.items.length === 0 && (
           <p className="text-body-small text-muted">{EMPTY_MESSAGES[activeTab]}</p>
         )}
 
@@ -194,8 +198,12 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
               key={item.process_instance_id}
               symbolNumber={index + 1}
               processName={item.process.name}
-              clientName={item.client.client_name}
-              documentLabel={formatDocumentNumber(item.client.user_document_type, item.client.client_document_number)}
+              clientName={item.client.client_name || 'Desconocido'}
+              documentLabel={
+                item.client.client_document_number
+                  ? formatDocumentNumber(item.client.user_document_type, item.client.client_document_number)
+                  : unknownDocumentLabel(item.client.user_document_type)
+              }
               completionPercent={item.completion_percent}
               resumable={item.resumable}
               onResume={() => handleResume(item)}
@@ -203,15 +211,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
             />
           ))}
 
-        {tabReady && activeTab === 'historial' &&
-          data.items.map((item, index) => (
-            <ProcessCard
-              key={item.process_instance_id}
-              symbolNumber={index + 1}
-              title={item.client.client_name}
-              subtitle={item.process.name}
-            />
-          ))}
+        {activeTab === 'historial' && <HistorialTab token={session.access_token} onViewActa={onViewActa} />}
       </div>
     </>
   )

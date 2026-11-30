@@ -37,6 +37,7 @@ from modules.client_process_data.infrastructure.process_data_entries import (
     find_instance_header,
     find_subprocess,
     save_entry,
+    update_completion_percent
 )
 from modules.client_process_data.application.process_data_management.patch_models import LevantamientoPatch
 from modules.client_process_data.infrastructure.uploads import (
@@ -271,11 +272,14 @@ def save_process_data_entry(
         raise APIError(403, "Forbidden", "viewport_rule", "Info inputs is only available on desktop.",
                        allowed_viewports=["desktop"])
 
-    merged, version = save_entry(header["process_data_id"], subprocess["subprocess_id"], patch.model_dump(exclude_unset=True, mode="json"))
+    merged, version = save_entry(header["process_data_id"], subprocess["subprocess_id"],
+                                  patch.model_dump(exclude_unset=True, mode="json"), header["client_id"])
     file_counts = file_counts_of(instance_id)
+    completion = compute_completion(merged, file_counts)
+    update_completion_percent(header["process_data_id"], completion["percent"])
     response = JSONResponse({
         "version": str(version),
-        "completion": compute_completion(merged, file_counts),
+        "completion": completion,
         "derived": derived_of(merged, count_client_operations(header["client_id"], header["loan_id"])),
     })
     response.headers["ETag"] = f'"{version}"'
@@ -357,7 +361,9 @@ def post_attach_file(
     response.status_code = 200 if outcome["outcome"] == "already_attached" else 201
     entry = find_entry(instance["process_data_id"], subprocess["subprocess_id"])
     payload = entry["payload"] if entry else {}
-    return {"file": outcome["file"], "completion": compute_completion(payload, file_counts_of(instance_id))}
+    completion = compute_completion(payload, file_counts_of(instance_id))
+    update_completion_percent(instance["process_data_id"], completion["percent"])
+    return {"file": outcome["file"], "completion": completion}
 
 
 @router.get("/process-instances/{process_instance_id}/files", response_model=FilesPage)
@@ -397,7 +403,9 @@ def delete_file_route(
 
     entry = find_entry(instance["process_data_id"], subprocess["subprocess_id"])
     payload = entry["payload"] if entry else {}
-    return {"completion": compute_completion(payload, file_counts_of(instance_id))}
+    completion = compute_completion(payload, file_counts_of(instance_id))
+    update_completion_percent(instance["process_data_id"], completion["percent"])
+    return {"completion": completion}
 
 
 class ClientSummaryOut(BaseModel):

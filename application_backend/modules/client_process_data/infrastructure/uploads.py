@@ -87,6 +87,13 @@ FIND_FILE_TYPE = text("""
     WHERE file_id = :file_id AND process_instance_id = :process_instance_id
 """)
 
+FIND_FILES_FOR_GENERATION = text("""
+    SELECT file_id, file_type_id, file_format_id, storage_key, original_name
+    FROM supporting_file_reference
+    WHERE process_instance_id = :process_instance_id
+    ORDER BY file_type_id, created_at
+""")
+
 SWEEP_EXPIRED_UPLOADS = text("""
     DELETE FROM upload WHERE file_id IS NULL AND expires_at < now() RETURNING upload_id, storage_key
 """)
@@ -186,6 +193,13 @@ def find_file_for_download(file_id):
     with engine.connect() as connection:
         return connection.execute(FIND_FILE_FOR_DOWNLOAD, {"file_id": file_id}).mappings().first()
 
+
+def find_files_for_generation(process_instance_id):
+    """Every attached file for the Acta worker to embed, storage_key included -- unlike find_files
+    (process_data_entries.py), which is the public /files listing and never exposes storage_key."""
+    with engine.connect() as connection:
+        return connection.execute(FIND_FILES_FOR_GENERATION, {"process_instance_id": process_instance_id}).mappings().all()
+    
 
 def find_file_type(process_instance_id, file_id):
     """The file's own file_type_id, scoped to this instance -- read server-side so the delete

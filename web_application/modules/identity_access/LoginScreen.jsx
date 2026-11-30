@@ -10,7 +10,25 @@ const ERROR_MESSAGES = {
   user_not_active: 'Este usuario no está activo.',
 }
 
-export default function LoginScreen({ onLogin }) {
+const LAST_USER_KEY = 'proempresas.lastUserId'
+
+function rememberUser(userId) {
+  try {
+    localStorage.setItem(LAST_USER_KEY, userId)
+  } catch {
+    // Private browsing or blocked storage -- the account just won't be pre-selected next time.
+  }
+}
+
+function lastUsedUserId() {
+  try {
+    return localStorage.getItem(LAST_USER_KEY)
+  } catch {
+    return null
+  }
+}
+
+export default function LoginScreen({ onLogin, idleLoggedOut }) {
   const [options, setOptions] = useState([])
   const [userId, setUserId] = useState('')
   const [pin, setPin] = useState('')
@@ -21,7 +39,8 @@ export default function LoginScreen({ onLogin }) {
     apiFetch('/auth/sign-in-options')
       .then((page) => {
         setOptions(page.items)
-        if (page.items[0]) setUserId(page.items[0].user_id)
+        const remembered = page.items.find((option) => option.user_id === lastUsedUserId())
+        if (remembered) setUserId(remembered.user_id)
       })
       .catch(() => setError('No se pudo cargar la lista de usuarios.'))
   }, [])
@@ -34,7 +53,9 @@ export default function LoginScreen({ onLogin }) {
     setLoading(true)
     apiFetch('/auth/login', { method: 'POST', body: { user_id: userId, pin } })
       .then((session) => {
-        if (!cancelled) onLogin(session)
+        if (cancelled) return
+        rememberUser(session.user.user_id)
+        onLogin(session)
       })
       .catch((err) => {
         if (cancelled) return
@@ -62,6 +83,8 @@ export default function LoginScreen({ onLogin }) {
 
           <div className="divider" />
 
+          {idleLoggedOut && <p className="text-body-small text-negative">Tu sesión se cerró por inactividad.</p>}
+
           <AccountSelector
             options={options}
             value={userId}
@@ -72,10 +95,16 @@ export default function LoginScreen({ onLogin }) {
             }}
           />
 
-          <div className="pin-section">
-            <h2 className="text-body-small text-mobile-body ">Introduce tu PIN</h2>
-            <PINInput value={pin} onChange={setPin} size='s'/>
-          </div>
+          {userId && (
+            <div className="pin-section">
+              <h2 className="text-body-small text-mobile-body ">Introduce tu PIN</h2>
+              {/* key={userId}: picking a different account is a button click, which blurs the PIN
+                  input like any other click away from it -- remounting on the new account re-runs
+                  PINInput's own auto-focus so typing can resume immediately, the focus ring (its
+                  existing pin-digit-focus styling) included. */}
+              <PINInput key={userId} value={pin} onChange={setPin} size='s' keepFocus/>
+            </div>
+          )}
 
           {error && <p className="field-error">{error}</p>}
           {loading && <p className="text-body-small">Entrando…</p>}

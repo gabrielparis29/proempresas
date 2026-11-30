@@ -29,7 +29,7 @@ const GUARANTOR_FIELDS = (kinships, types) => [
   { key: 'name', label: 'Nombre completo', type: 'text' },
   { key: 'personal_guarantee_type_id', label: 'Tipo de codeudor', type: 'select', options: types },
   { key: 'user_document_type', label: 'Tipo de documento', type: 'select', options: DOCUMENT_TYPES },
-  { key: 'guarantee_document_number', label: 'No. Identificación', type: 'text' },
+  { key: 'guarantee_document_number', label: 'No. Identificación', type: 'document-number' },
 ]
 
 // Groups a /files listing by file_type_id the way this screen needs it: 2/3/4 (Garantía images,
@@ -219,7 +219,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
       <div className="screen-wide">
         <div className="data-header">
           <span className="text-heading data-header-process">{instance.process.name}</span>
-          <span className="text-body text-muted">{instance.client.client_name}</span>
+          <span className="text-body text-muted">{instance.client.client_name || 'Desconocido'}</span>
         </div>
 
         <StepCounter active="prestamo" onSelect={onSelectStep} />

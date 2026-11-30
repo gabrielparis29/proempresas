@@ -1,3 +1,5 @@
+import json
+
 from sqlalchemy import text
 
 from database import engine
@@ -18,6 +20,7 @@ SET_CONSOLIDATION_STATUS = text("UPDATE process_data SET consolidation_status_id
 FIND_DOCUMENT_FOR_ACCESS = text("""
     SELECT d.document_id, d.process_instance_id, d.document_type_id, d.document_status_id, d.storage_key,
            d.generated_at, d.approved_at, d.approved_by_user_id, u.name AS approved_by_name,
+           d.section_pages, d.page_count,
            pi.current_responsible_user_id, pi.process_instance_status_id, pi.client_id, pi.loan_id,
            pi.process_id, pi.current_step, pda.process_data_id
     FROM document d
@@ -29,14 +32,19 @@ FIND_DOCUMENT_FOR_ACCESS = text("""
 
 FIND_DOCUMENTS = text("""
     SELECT d.document_id, d.process_instance_id, d.document_type_id, d.document_status_id,
-           d.generated_at, d.approved_at, d.approved_by_user_id, u.name AS approved_by_name
+           d.generated_at, d.approved_at, d.approved_by_user_id, u.name AS approved_by_name,
+           d.section_pages, d.page_count
     FROM document d
     LEFT JOIN users u ON u.user_id = d.approved_by_user_id
     WHERE d.process_instance_id = :process_instance_id
     ORDER BY d.generated_at NULLS LAST
 """)
 
-MARK_GENERATED = text("UPDATE document SET document_status_id = 1, generated_at = now(), storage_key = :storage_key WHERE document_id = :document_id")
+MARK_GENERATED = text("""
+    UPDATE document SET document_status_id = 1, generated_at = now(), storage_key = :storage_key,
+        section_pages = CAST(:section_pages AS jsonb), page_count = :page_count
+    WHERE document_id = :document_id
+""")
 
 MARK_FAILED = text("UPDATE document SET document_status_id = 3 WHERE document_id = :document_id")
 
@@ -95,9 +103,12 @@ def find_documents(process_instance_id):
         return connection.execute(FIND_DOCUMENTS, {"process_instance_id": process_instance_id}).mappings().all()
 
 
-def mark_generated(document_id, storage_key):
+def mark_generated(document_id, storage_key, section_pages, page_count):
     with engine.begin() as connection:
-        connection.execute(MARK_GENERATED, {"document_id": document_id, "storage_key": storage_key})
+        connection.execute(MARK_GENERATED, {
+            "document_id": document_id, "storage_key": storage_key,
+            "section_pages": json.dumps(section_pages), "page_count": page_count,
+        })
 
 
 def mark_failed(document_id):

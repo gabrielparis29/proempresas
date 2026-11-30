@@ -9,6 +9,7 @@ export default function CiiuField({ label, mandatory = true, value, onChange, to
   const [resolvedLabel, setResolvedLabel] = useState('')
   const [results, setResults] = useState([])
   const [open, setOpen] = useState(false)
+  const [focused, setFocused] = useState(false)
 
   // Resolves the description for a code that's already set (loaded from a saved entry), once.
   useEffect(() => {
@@ -49,6 +50,7 @@ export default function CiiuField({ label, mandatory = true, value, onChange, to
     setQuery('')
     setResults([])
     setOpen(false)
+    setFocused(false)
   }
 
   return (
@@ -57,14 +59,14 @@ export default function CiiuField({ label, mandatory = true, value, onChange, to
       <div className="ciiu-field">
         <input
           className="field-input"
-          placeholder={resolvedLabel || 'Buscar código CIIU'}
-          value={query}
+          placeholder="Buscar código CIIU"
+          value={focused ? query : (query || resolvedLabel)}
           onChange={(event) => {
             setQuery(event.target.value)
             setOpen(true)
           }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onFocus={() => { setFocused(true); setOpen(true) }}
+          onBlur={() => setTimeout(() => { setFocused(false); setOpen(false); setQuery('') }, 150)}
         />
         {open && results.length > 0 && (
           <div className="ciiu-field-results">

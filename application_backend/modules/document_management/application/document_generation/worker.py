@@ -1,5 +1,6 @@
 from modules.client_process_data.infrastructure import object_storage
-from modules.client_process_data.infrastructure.process_data_entries import file_counts_of, find_entry
+from modules.client_process_data.infrastructure.process_data_entries import find_entry
+from modules.client_process_data.infrastructure.uploads import find_files_for_generation
 from modules.document_management.infrastructure.documents import find_generation_context, mark_failed, mark_generated
 from modules.document_management.infrastructure.pdf import render_acta_pdf
 from modules.process_management.infrastructure.process_definitions import find_process_steps
@@ -21,11 +22,11 @@ def generate_document_pdf(job):
         subprocess_id = find_process_steps(context["process_id"])[context["current_step"]]["subprocess_id"]
         entry = find_entry(context["process_data_id"], subprocess_id)
         payload = entry["payload"] if entry else {}
-        file_counts = file_counts_of(context["process_instance_id"])
-        pdf_bytes = render_acta_pdf(context, payload, file_counts)
+        files = find_files_for_generation(context["process_instance_id"])
+        pdf_bytes, section_pages, page_count = render_acta_pdf(context, payload, files)
 
         storage_key = f"documents/{document_id}.pdf"
         object_storage.put_object(storage_key, pdf_bytes, "application/pdf")
-        mark_generated(document_id, storage_key)
+        mark_generated(document_id, storage_key, section_pages, page_count)
     except Exception:
         mark_failed(document_id)

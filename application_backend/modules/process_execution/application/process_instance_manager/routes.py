@@ -4,13 +4,14 @@ from uuid import UUID
 from document_numbers import document_number_is_valid
 
 from fastapi import APIRouter, Depends, Header, Query, Response
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from errors import APIError
 from ids import parse_id
 from modules.client_process_data.infrastructure.process_data_entries import compute_completion, file_counts_of
 from modules.identity_access.application.authentication_access_control.current_user import current_user
 from modules.process_execution.infrastructure.process_instances import (
+    ACTIVITY_PHOTO_FILE_TYPE,
     advance_process_instance,
     delete_process_instance,
     find_instance_for_action,
@@ -44,9 +45,9 @@ class ProcessRef(BaseModel):
 
 class ClientSummary(BaseModel):
     client_id: UUID
-    client_name: str
+    client_name: str | None
     user_document_type: int
-    client_document_number: str
+    client_document_number: str | None
 
 
 class UserRef(BaseModel):
@@ -96,14 +97,17 @@ class ResumeResponse(BaseModel):
 
 
 class ClientFields(BaseModel):
+    """Primer contacto only ever needs one of client_name, client_document_number or a photo --
+    the rest is recollected later on desktop -- so neither is required here; a document number,
+    when given, still has to match its type's format."""
     model_config = ConfigDict(str_strip_whitespace=True)
-    client_name: str = Field(min_length=1)
+    client_name: str = ""
     user_document_type: Literal[0, 1, 2]
-    client_document_number: str
+    client_document_number: str = ""
 
     @model_validator(mode="after")
     def check_client_document_number(self):
-        if not document_number_is_valid(self.user_document_type, self.client_document_number):
+        if self.client_document_number and not document_number_is_valid(self.user_document_type, self.client_document_number):
             raise ValueError("client_document_number does not match its document type's format")
         return self
 
@@ -136,6 +140,15 @@ def ref_of(row, who):
     return {"user_id": row[f"{who}_user_id"], "name": row[f"{who}_user_name"]}
 
 
+def require_some_client_data(client, has_photo):
+    """Primer contacto's one real rule: name, document number and photo can't all be empty --
+    otherwise there would be nothing to show in Pendientes or recollect later on desktop."""
+    if not (client.client_name or client.client_document_number or has_photo):
+        raise APIError(422, "Unprocessable Content", "validation_error", "One or more fields are invalid.", errors=[
+            {"path": "client", "message": "Diligencia al menos uno: nombre, documento o una foto."},
+        ])
+
+
 @router.post("/process-instances", status_code=201, response_model=StartedProcessInstance)
 def post_process_instance(
     request: StartProcessInstanceRequest,
@@ -152,6 +165,7 @@ def post_process_instance(
     if first_step["viewport_rules_code"] == 1 and x_client_viewport != "phone":
         raise APIError(403, "Forbidden", "viewport_rule", "Primer contacto is phone-only.",
                        allowed_viewports=["phone"])
+    require_some_client_data(request.client, bool(request.upload_ids))
 
     outcome = start_process_instance(
         user["user_id"], request.process_id, request.client.user_document_type,
@@ -173,9 +187,9 @@ def post_process_instance(
         "process": {"process_id": process["process_id"], "name": process["name"]},
         "client": {
             "client_id": outcome["client_id"],
-            "client_name": request.client.client_name,
+            "client_name": request.client.client_name or None,
             "user_document_type": request.client.user_document_type,
-            "client_document_number": request.client.client_document_number,
+            "client_document_number": request.client.client_document_number or None,
         },
         "loan_id": outcome["loan_id"],
         "initiating_user": {"user_id": user["user_id"], "name": user["name"]},
@@ -239,14 +253,24 @@ def get_process_instance(process_instance_id: str, user=Depends(current_user)):
 
 
 def responsible_instance(process_instance_id, user):
-    """The instance for resume/advance/delete: 404, then 403 not_responsible, then 409 data_locked."""
+    """The instance for advance/delete/Primer-Contacto-edit: 404, then 403 not_responsible, then
+    409 data_locked."""
+    instance = viewable_instance(process_instance_id, user)
+    if instance["process_instance_status_id"] == 1 or instance["consolidation_status_id"] != 0:
+        raise APIError(409, "Conflict", "data_locked", "The data cannot change because a document exists or the process is completed.")
+    return instance
+
+
+def viewable_instance(process_instance_id, user):
+    """The instance for resume: 404, then 403 not_responsible -- no data_locked check. Resume
+    only looks up where to navigate (and, at most, flips the one-way first_contact_locked flag);
+    it doesn't touch anything data_locked protects, so a document existing or the process being
+    completed must not block getting back in to view the Acta tab."""
     instance = find_instance_for_action(parse_id(process_instance_id))
     if instance is None:
         raise APIError(404, "Not Found", "not_found", "The resource was not found.")
     if instance["current_responsible_user_id"] != user["user_id"]:
         raise APIError(403, "Forbidden", "not_responsible", "You are not the responsible user of this process instance.")
-    if instance["process_instance_status_id"] == 1 or instance["consolidation_status_id"] != 0:
-        raise APIError(409, "Conflict", "data_locked", "The data cannot change because a document exists or the process is completed.")
     return instance
 
 
@@ -256,7 +280,7 @@ def post_resume_process_instance(
     x_client_viewport: Literal["phone", "desktop"] = Header(),
     user=Depends(current_user),
 ):
-    instance = responsible_instance(process_instance_id, user)
+    instance = viewable_instance(process_instance_id, user)
     subprocess = find_process_steps(instance["process_id"])[instance["current_step"]]
     if subprocess["tier_code"] != user["tier_code"]:
         raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot perform this action.")
@@ -301,6 +325,8 @@ def patch_process_instance_client(
     if first_step["viewport_rules_code"] == 1 and x_client_viewport != "phone":
         raise APIError(403, "Forbidden", "viewport_rule", "Primer contacto is phone-only.",
                        allowed_viewports=["phone"])
+    has_photo = file_counts_of(instance["process_instance_id"]).get(ACTIVITY_PHOTO_FILE_TYPE, 0) > 0
+    require_some_client_data(request, has_photo)
 
     outcome = update_instance_client(
         instance["client_id"], request.user_document_type, request.client_document_number, request.client_name,
@@ -311,9 +337,9 @@ def patch_process_instance_client(
 
     return {"client": {
         "client_id": instance["client_id"],
-        "client_name": request.client_name,
+        "client_name": request.client_name or None,
         "user_document_type": request.user_document_type,
-        "client_document_number": request.client_document_number,
+        "client_document_number": request.client_document_number or None,
     }}
 
 

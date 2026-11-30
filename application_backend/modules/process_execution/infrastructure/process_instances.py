@@ -41,7 +41,7 @@ INSTANCE_FIELDS = """
 """
 
 LIST_PENDING = text(f"""
-    SELECT {INSTANCE_FIELDS}, vr.code AS viewport_rules_code,
+    SELECT {INSTANCE_FIELDS}, vr.code AS viewport_rules_code, s.pending_label,
            COALESCE((pde.payload -> '_meta' ->> 'first_contact_locked')::boolean, false) AS first_contact_locked
     FROM process_instance pi
     JOIN process p ON p.process_id = pi.process_id
@@ -56,6 +56,13 @@ LIST_PENDING = text(f"""
       AND (:q = '' OR pd.client_name ILIKE '%' || :q || '%' OR pd.client_document_number ILIKE '%' || :q || '%')
       AND (CAST(:after_started_at AS timestamptz) IS NULL
            OR (pi.started_at, pi.process_instance_id) < (CAST(:after_started_at AS timestamptz), CAST(:after_id AS uuid)))
+      -- Mirrors resumable_for exactly, so nothing ever shows here that Reanudar would then
+      -- refuse: a subprocess with no viewport rule (code 0) always shows; one that hands off
+      -- between viewports (Levantamiento's Primer Contacto -> desktop, and any future process
+      -- using the same pattern) always shows on desktop (which can pick it up at either stage),
+      -- but only shows on phone before that hand-off -- phone has nothing left to do with it after.
+      AND (vr.code = 0 OR :viewport = 'desktop'
+           OR NOT COALESCE((pde.payload -> '_meta' ->> 'first_contact_locked')::boolean, false))
     ORDER BY pi.started_at DESC, pi.process_instance_id DESC
     LIMIT :limit
 """)
@@ -215,19 +222,34 @@ def resumable_for(viewport, viewport_rules_code, first_contact_locked):
     return not first_contact_locked
 
 
+def pending_display_name(process_name, pending_label, first_contact_locked):
+    """The process name Pendientes shows -- pending_label while this subprocess's own hand-off
+    hasn't happened yet (Levantamiento's "Primer Contacto"), the process's own name once it has,
+    or always, for a subprocess with no hand-off state (first_contact_locked just stays false)."""
+    return pending_label if pending_label and not first_contact_locked else process_name
+
+
 def list_pending_instances(user_id, status, q, limit, cursor, viewport):
-    """Up to limit PENDIENTES cards, newest first, plus next_cursor (None on the last page)."""
+    """Up to limit PENDIENTES cards, newest first, plus next_cursor (None on the last page).
+
+    LIST_PENDING already excludes anything resumable_for(viewport, ...) would refuse, so every
+    row returned here is resumable on viewport -- that flag is kept anyway since the frontend
+    already reads it, not because a row could still fail it after this filtering.
+    """
     after_started_at, after_id = decode_instance_cursor(cursor) if cursor else (None, None)
     with engine.connect() as connection:
         rows = connection.execute(LIST_PENDING, {
-            "user_id": user_id, "status": status, "q": q or "",
+            "user_id": user_id, "status": status, "q": q or "", "viewport": viewport,
             "after_started_at": after_started_at, "after_id": after_id, "limit": limit + 1,
         }).mappings().all()
     page = rows[:limit]
     has_next_page = len(rows) > limit
     next_cursor = encode_instance_cursor(page[-1]["started_at"], page[-1]["process_instance_id"]) if has_next_page else None
-    items = [{**row, "resumable": resumable_for(viewport, row["viewport_rules_code"], row["first_contact_locked"])}
-             for row in page]
+    items = [{
+        **row,
+        "resumable": resumable_for(viewport, row["viewport_rules_code"], row["first_contact_locked"]),
+        "process_name": pending_display_name(row["process_name"], row["pending_label"], row["first_contact_locked"]),
+    } for row in page]
     return items, next_cursor
 
 

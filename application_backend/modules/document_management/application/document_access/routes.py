@@ -20,6 +20,18 @@ class UserRefOut(BaseModel):
     name: str
 
 
+class DocumentSubsection(BaseModel):
+    label: str
+    start_page: int
+
+
+class DocumentSection(BaseModel):
+    key: str
+    label: str
+    start_page: int
+    children: list[DocumentSubsection] | None = None
+
+
 class Document(BaseModel):
     document_id: UUID
     process_instance_id: UUID
@@ -28,6 +40,8 @@ class Document(BaseModel):
     generated_at: datetime | None
     approved_at: datetime | None
     approved_by: UserRefOut | None
+    page_count: int | None = None
+    section_pages: list[DocumentSection] | None = None
 
 
 class DocumentsPage(BaseModel):
@@ -48,6 +62,8 @@ def document_of(row):
         "generated_at": row["generated_at"],
         "approved_at": row["approved_at"],
         "approved_by": {"user_id": row["approved_by_user_id"], "name": row["approved_by_name"]} if row["approved_by_user_id"] else None,
+        "page_count": row["page_count"],
+        "section_pages": row["section_pages"],
     }
 
 

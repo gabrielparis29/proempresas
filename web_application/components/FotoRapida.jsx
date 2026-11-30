@@ -104,12 +104,17 @@ export default function FotoRapida({ token, onChange, fileTypeId = 1 }) {
         <button type="button" className="foto-rapida-add" onClick={() => inputRef.current?.click()} aria-label="Agregar foto">
           <i className="fi fi-rr-camera" aria-hidden="true" />
         </button>
+        {/* No `capture` attribute: that forces the OS straight into a one-shot camera, which is
+            exactly the "take one, come back, take another" friction this is meant to avoid.
+            Without it, the picker's own "Tomar foto o video" vs "Fototeca" choice still lets
+            someone snap one with the phone's own camera UI, but it also means they can shoot
+            several first in the phone's regular camera app, then come back here and multi-select
+            all of them from the gallery in one go -- `multiple` already supports that today. */}
         <input
           ref={inputRef}
           type="file"
           accept="image/*"
           multiple
-          capture="environment"
           className="foto-rapida-input"
           onChange={handleFiles}
         />

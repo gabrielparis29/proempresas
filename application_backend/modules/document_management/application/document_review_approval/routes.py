@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from errors import APIError
 from ids import parse_id
 from modules.client_process_data.infrastructure import object_storage
-from modules.client_process_data.infrastructure.process_data_entries import find_entry
+from modules.client_process_data.infrastructure.process_data_entries import find_duplicate_document_number, find_entry
 from modules.document_management.application.document_access.routes import Document, document_of
 from modules.document_management.infrastructure.documents import (
     approve_document, ciiu_code_exists, find_document_for_access, return_to_edit, start_review,
@@ -95,6 +95,15 @@ def post_approve_document(
                 {"path": "client_ciiu_code / intended_ciiu_code", "message": f"'{code}' is not a known CIIU code."},
             ])
 
+    # Same reasoning as the CIIU check above: a value can stop being valid after Generar Acta
+    # ran. personal_data's own unique constraint would otherwise reject this mid-consolidation
+    # as a raw 500 instead of a clean, actionable error.
+    doc_type, doc_number = client.get("user_document_type"), client.get("client_document_number")
+    if doc_type is not None and doc_number and find_duplicate_document_number(doc_type, doc_number, document["client_id"]):
+        raise APIError(422, "Unprocessable Content", "validation_error", "One or more fields are invalid.", errors=[
+            {"path": "client.client_document_number", "message": "Ya existe un cliente con este número de documento."},
+        ])
+
     approve_document(document["document_id"], document["process_instance_id"], document["process_data_id"],
                       document["client_id"], document["loan_id"], payload, user["user_id"])
 
@@ -113,8 +122,8 @@ def post_approve_document(
 def post_return_document_to_edit(document_id: str, x_client_viewport: Literal["phone", "desktop"] = Header(), user=Depends(current_user)):
     document = responsible_document(parse_id(document_id), user)
     require_desktop(x_client_viewport)
-    if document["document_status_id"] in (0, 3):
-        raise APIError(409, "Conflict", "document_not_ready", "The document is still being generated, or failed.")
+    if document["document_status_id"] == 0:
+        raise APIError(409, "Conflict", "document_not_ready", "The document is still being generated.")
     if document["document_status_id"] == 5:
         raise APIError(409, "Conflict", "data_locked", "The document was already approved.")
 

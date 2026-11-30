@@ -1,0 +1,193 @@
+import { useEffect, useState } from 'react'
+import { apiFetch } from '../../api.js'
+import NavBar from '../../components/NavBar.jsx'
+import SingleFileField from '../../components/SingleFileField.jsx'
+import AccordionSection from '../../components/AccordionSection.jsx'
+import StepCounter from '../../components/StepCounter.jsx'
+import FotoRapida from '../../components/FotoRapida.jsx'
+
+const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+// Groups a /files listing the way this screen needs it: 5/6/8 (Consulta CR - Cédula +
+// Autorización, Consulta CR, Información Financiera -- all one-slot per uploads.SINGLE_FILE_TYPES)
+// as a single file or null, 9 (Fotos Información Financiera, optional, many) as an array.
+function groupFiles(items) {
+  const byType = { 5: null, 6: null, 8: null, 9: [] }
+  for (const file of items) {
+    if (file.file_type_id === 9) byType[9].push(file)
+    else if (file.file_type_id in byType) byType[file.file_type_id] = file
+  }
+  return byType
+}
+
+// Información Financiera -- the third and last step-counter tab. Unlike the other two, neither
+// of its sections has any JSON payload field (LevantamientoPatch has nothing for them):
+// risk_bureau_queries and financial_information are both computed purely from file_counts
+// (process_data_entries.compute_completion), so Guardar here only ever attaches staged uploads,
+// never calls the data-entries PATCH route.
+export default function InformacionFinancieraScreen({ instance, subprocessId, token, onBack, onSelectStep }) {
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [open, setOpen] = useState({ risk_bureau_queries: true })
+  const [completionSections, setCompletionSections] = useState({})
+
+  const [files, setFiles] = useState({ 5: null, 6: null, 8: null, 9: [] })
+  const [newSingleUploadIds, setNewSingleUploadIds] = useState({ 5: null, 6: null, 8: null })
+  const [newImageUploadIds, setNewImageUploadIds] = useState([])
+
+  const dirty = newSingleUploadIds[5] || newSingleUploadIds[6] || newSingleUploadIds[8] || newImageUploadIds.length > 0
+
+  async function refresh() {
+    const [data, filesPage] = await Promise.all([
+      apiFetch(`/process-instances/${instance.process_instance_id}/data`, { token }),
+      apiFetch(`/process-instances/${instance.process_instance_id}/files`, { token }),
+    ])
+    setCompletionSections(data.completion.sections)
+    const byType = groupFiles(filesPage.items)
+    byType[9] = await Promise.all(byType[9].map((file) =>
+      apiFetch(`/files/${file.file_id}/download-url`, { token }).then(({ url }) => ({ file_id: file.file_id, url })),
+    ))
+    setFiles(byType)
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    refresh()
+      .catch(() => { if (!cancelled) setError('No se pudo cargar la información guardada.') })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [instance.process_instance_id, subprocessId, token])
+
+  function toggleSection(key) {
+    setOpen((current) => ({ ...current, [key]: !current[key] }))
+  }
+
+  async function handleSave() {
+    setError('')
+    setSaving(true)
+    try {
+      const toAttach = [
+        ...(newSingleUploadIds[5] ? [{ uploadId: newSingleUploadIds[5], fileTypeId: 5 }] : []),
+        ...(newSingleUploadIds[6] ? [{ uploadId: newSingleUploadIds[6], fileTypeId: 6 }] : []),
+        ...(newSingleUploadIds[8] ? [{ uploadId: newSingleUploadIds[8], fileTypeId: 8 }] : []),
+        ...newImageUploadIds.map((uploadId) => ({ uploadId, fileTypeId: 9 })),
+      ]
+      for (const { uploadId, fileTypeId } of toAttach) {
+        await apiFetch(`/process-instances/${instance.process_instance_id}/files`, {
+          method: 'POST',
+          token,
+          body: { upload_id: uploadId, file_type_id: fileTypeId },
+        })
+      }
+      await refresh()
+      setNewSingleUploadIds({ 5: null, 6: null, 8: null })
+      setNewImageUploadIds([])
+    } catch (err) {
+      setError(err.code === 'data_locked' ? 'Ya no se puede modificar: el proceso tiene un documento o está completado.' : 'No se pudo guardar la información.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <>
+        <NavBar onBack={onBack} />
+        <div className="screen-wide">
+          <p className="text-body-small">Cargando…</p>
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <NavBar onBack={onBack} />
+      <div className="screen-wide">
+        <div className="data-header">
+          <span className="text-heading data-header-process">{instance.process.name}</span>
+          <span className="text-body text-muted">{instance.client.client_name || 'Desconocido'}</span>
+        </div>
+
+        <StepCounter active="financiera" onSelect={onSelectStep} />
+
+        <AccordionSection
+          title="Consulta Centrales De Riesgo"
+          complete={!!completionSections.risk_bureau_queries}
+          open={!!open.risk_bureau_queries}
+          onToggle={() => toggleSection('risk_bureau_queries')}
+        >
+          <div className="field-grid">
+            <SingleFileField
+              label="Cédula + Autorización"
+              token={token}
+              fileTypeId={5}
+              accept="application/pdf"
+              contentType="application/pdf"
+              existingFile={files[5]}
+              onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 5: uploadId }))}
+            />
+            <SingleFileField
+              label="Consulta"
+              token={token}
+              fileTypeId={6}
+              accept="application/pdf"
+              contentType="application/pdf"
+              existingFile={files[6]}
+              onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 6: uploadId }))}
+            />
+          </div>
+        </AccordionSection>
+
+        <AccordionSection
+          title="Información Financiera"
+          complete={!!completionSections.financial_information}
+          open={!!open.financial_information}
+          onToggle={() => toggleSection('financial_information')}
+        >
+          <div className="warning-banner">
+            <i className="fi fi-rr-info" aria-hidden="true" />
+            <div>
+              <p className="text-body-small"><strong>Este campo debe contener:</strong></p>
+              <p className="text-body-small">Cualquier archivo Excel que contenga cálculos financieros del solicitante.</p>
+              <p className="text-body-small"><strong>Sin proforma establecida.</strong></p>
+            </div>
+          </div>
+          <div className="field-grid">
+            <SingleFileField
+              label="Información Financiera"
+              token={token}
+              fileTypeId={8}
+              accept=".xlsx"
+              contentType={XLSX_CONTENT_TYPE}
+              existingFile={files[8]}
+              onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 8: uploadId }))}
+            />
+          </div>
+          {files[9].length > 0 && (
+            <div className="foto-rapida">
+              {files[9].map((photo) => (
+                <div key={photo.file_id} className="foto-rapida-item">
+                  <img src={photo.url} alt="" className="foto-rapida-thumb" />
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="text-body-small text-muted">(Opcional) Fotos Información Financiera</p>
+          <FotoRapida token={token} fileTypeId={9} onChange={setNewImageUploadIds} />
+        </AccordionSection>
+
+        {error && <p className="field-error">{error}</p>}
+
+        <div className="action-zone">
+          <button type="button" className="btn-primary" disabled={!dirty || saving} onClick={handleSave}>
+            <i className="fi fi-rr-check" aria-hidden="true" />
+            {saving ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}

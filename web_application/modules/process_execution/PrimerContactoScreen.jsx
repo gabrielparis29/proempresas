@@ -4,6 +4,7 @@ import { DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
+import DocumentNumberField from '../../components/DocumentNumberField.jsx'
 import Label from '../../components/Label.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 
@@ -37,7 +38,10 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
   const [documentNumber, setDocumentNumber] = useState(instance?.client.client_document_number ?? '')
 
   const docError = documentNumberError(userDocumentType, documentNumber)
-  const canSubmit = clientName.trim() && documentNumber && !docError
+  // The rest is recollected later on desktop -- one of name, document or a photo is enough to
+  // save a visit, not all three.
+  const hasPhoto = uploadIds.length > 0 || existingPhotos.length > 0
+  const canSubmit = (clientName.trim() || documentNumber || hasPhoto) && !docError
 
   async function handleDeletePhoto(fileId) {
       if (!window.confirm('¿Eliminar esta foto? Esta acción no se puede deshacer.')) return
@@ -106,17 +110,19 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
           <h1 className="text-heading">Primer contacto</h1>
         </div>
 
-        <TextField label="Nombre" value={clientName} onChange={(event) => setClientName(event.target.value)} />
+        <TextField mandatory={false} label="Nombre" value={clientName} onChange={(event) => setClientName(event.target.value)} />
         <SelectField
           label="Tipo Documento"
           value={userDocumentType}
           onChange={(event) => setUserDocumentType(Number(event.target.value))}
           options={DOCUMENT_TYPES}
         />
-        <TextField
+        <DocumentNumberField
+          mandatory={false}
           label="Número de identificación"
+          documentType={userDocumentType}
           value={documentNumber}
-          onChange={(event) => setDocumentNumber(event.target.value)}
+          onChange={setDocumentNumber}
           error={docError}
         />
 

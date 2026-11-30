@@ -40,6 +40,11 @@ def put_object(key, data, content_type):
     _client.put_object(Bucket=_bucket, Key=key, Body=data, ContentType=content_type)
 
 
+def get_object(key):
+    """Downloads an object's bytes straight to the server (the Acta worker embedding attached files)."""
+    return _client.get_object(Bucket=_bucket, Key=key)["Body"].read()
+
+
 def object_exists(key):
     try:
         _client.head_object(Bucket=_bucket, Key=key)

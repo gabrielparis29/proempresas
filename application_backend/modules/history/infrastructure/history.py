@@ -35,7 +35,7 @@ def list_history_years(user_id):
     return [row.year for row in rows]
 
 
-def list_history(user_id, year, q, limit, cursor):
+def list_history(user_id, year, month, q, limit, cursor):
     """Up to limit finished visits the caller was involved in, newest completed_at first.
 
     Built per call, not as a module-level constant like the other queries here, because the
@@ -43,7 +43,7 @@ def list_history(user_id, year, q, limit, cursor):
     """
     after_completed_at, after_id = decode_history_cursor(cursor) if cursor else (None, None)
     params = {
-        "user_id": user_id, "year": year, "after_completed_at": after_completed_at,
+        "user_id": user_id, "year": year, "month": month, "after_completed_at": after_completed_at,
         "after_id": after_id, "limit": limit + 1,
     }
     # Every word must match the client name, document number, process name, or a date
@@ -71,6 +71,8 @@ def list_history(user_id, year, q, limit, cursor):
         WHERE pi.process_instance_status_id = 1
           AND (CAST(:year AS integer) IS NULL
                OR EXTRACT(YEAR FROM pi.completed_at AT TIME ZONE 'America/Bogota') = :year)
+          AND (CAST(:month AS integer) IS NULL
+               OR EXTRACT(MONTH FROM pi.completed_at AT TIME ZONE 'America/Bogota') = :month)
           AND (CAST(:after_completed_at AS timestamptz) IS NULL
                OR (pi.completed_at, pi.process_instance_id)
                   < (CAST(:after_completed_at AS timestamptz), CAST(:after_id AS uuid)))

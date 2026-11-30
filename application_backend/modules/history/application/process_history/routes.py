@@ -44,12 +44,13 @@ def get_history_years(user=Depends(current_user)):
 @router.get("/history", response_model=HistoryPage)
 def get_history(
     year: int | None = Query(default=None, ge=2000),
+    month: int | None = Query(default=None, ge=1, le=12),
     q: str | None = None,
     limit: int = Query(20, ge=1, le=100),
     cursor: str | None = None,
     user=Depends(current_user),
 ):
-    rows, next_cursor = list_history(user["user_id"], year, q, limit, cursor)
+    rows, next_cursor = list_history(user["user_id"], year, month, q, limit, cursor)
     return {
         "items": [{
             "process_instance_id": row["process_instance_id"],
