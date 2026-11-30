@@ -19,7 +19,7 @@ export default function SaveStatus({ dirty, saving, error, onRetry }) {
   if (dirty || saving) {
     return (
       <div className="save-status save-status-saving">
-        <i className="fi fi-rr-refresh save-status-spin" aria-hidden="true" />
+        <i className="fi fi-rr-refresh spin-icon" aria-hidden="true" />
         <span>Guardando…</span>
       </div>
     )

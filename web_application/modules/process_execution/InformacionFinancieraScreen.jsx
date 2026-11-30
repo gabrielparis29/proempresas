@@ -33,6 +33,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
   const savingRef = useRef(false)
   const [open, setOpen] = useState({ risk_bureau_queries: true })
   const [completionSections, setCompletionSections] = useState({})
+  const [completionPercent, setCompletionPercent] = useState(0)
 
   const [files, setFiles] = useState({ 5: null, 6: null, 8: null, 9: [] })
   const [newSingleUploadIds, setNewSingleUploadIds] = useState({ 5: null, 6: null, 8: null })
@@ -46,6 +47,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
       apiFetch(`/process-instances/${instance.process_instance_id}/files`, { token }),
     ])
     setCompletionSections(data.completion.sections)
+    setCompletionPercent(data.completion.percent)
     const byType = groupFiles(filesPage.items)
     byType[9] = await Promise.all(byType[9].map((file) =>
       apiFetch(`/files/${file.file_id}/download-url`, { token }).then(({ url }) => ({ file_id: file.file_id, url })),
@@ -124,8 +126,16 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
       <NavBar onBack={onBack} />
       <div className="screen-wide">
         <div className="data-header">
-          <span className="text-heading data-header-process">{instance.process.name}</span>
-          <span className="text-body text-muted">{instance.client.client_name || 'Desconocido'}</span>
+          <div className="data-header-title">
+            <span className="text-heading data-header-process">{instance.process.name}</span>
+            <span className="text-body text-muted">{instance.client.client_name || 'Desconocido'}</span>
+          </div>
+          <div className="data-header-actions">
+            <span className="text-body-small text-muted">{completionPercent}% completo</span>
+            <button type="button" className="btn-primary" disabled={completionPercent < 100} onClick={() => onSelectStep('acta', undefined, true)}>
+              Generar Acta
+            </button>
+          </div>
         </div>
 
         <StepCounter active="financiera" onSelect={onSelectStep} />

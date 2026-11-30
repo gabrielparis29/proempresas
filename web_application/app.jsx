@@ -268,7 +268,7 @@ export default function App() {
   }
 
   if (levantamiento) {
-    const { instance, subprocessId, step, redirectError } = levantamiento
+    const { instance, subprocessId, step, redirectError, autoGenerate } = levantamiento
     const shared = {
       instance,
       subprocessId,
@@ -276,12 +276,15 @@ export default function App() {
       onBack: () => setLevantamiento(null),
       // redirectError: a screen can send the user to a different step and have the message
       // waiting there already -- e.g. a duplicate document number only Información del cliente
-      // can fix, caught while generating or approving the Acta on a later step.
-      onSelectStep: (nextStep, nextRedirectError) => setLevantamiento({ instance, subprocessId, step: nextStep, redirectError: nextRedirectError }),
+      // can fix, caught while generating or approving the Acta on a later step. autoGenerate:
+      // the header's own Generar Acta button sends it true, so arriving at the Acta step goes
+      // straight into generating instead of landing on a second Generar Acta to press.
+      onSelectStep: (nextStep, nextRedirectError, nextAutoGenerate) =>
+        setLevantamiento({ instance, subprocessId, step: nextStep, redirectError: nextRedirectError, autoGenerate: nextAutoGenerate }),
     }
     if (step === 'prestamo') return <InformacionPrestamoScreen {...shared} />
     if (step === 'financiera') return <InformacionFinancieraScreen {...shared} />
-    if (step === 'acta') return <ActaScreen {...shared} />
+    if (step === 'acta') return <ActaScreen {...shared} autoGenerate={autoGenerate} />
     return <InformacionClienteScreen {...shared} redirectError={redirectError} />
   }
 

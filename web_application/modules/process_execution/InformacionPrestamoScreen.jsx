@@ -62,6 +62,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   const [dirty, setDirty] = useState(false)
   const [open, setOpen] = useState({ loan_conditions: true })
   const [completionSections, setCompletionSections] = useState({})
+  const [completionPercent, setCompletionPercent] = useState(0)
   const [derived, setDerived] = useState({})
 
   const [loan, setLoan] = useState({})
@@ -95,6 +96,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
         setExtraGuarantee(payload.extra_guarantee ?? {})
         setDerived(data.derived)
         setCompletionSections(data.completion.sections)
+        setCompletionPercent(data.completion.percent)
         setCatalogs({
           loanDestinations: allCatalogs['loan-destinations'].map((item) => ({ value: item.id, label: item.description })),
           portfolios: allCatalogs.portfolios.map((item) => ({ value: item.id, label: item.description })),
@@ -192,6 +194,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
       setDerived(response.derived)
       setCompletionSections(response.completion.sections)
+      setCompletionPercent(response.completion.percent)
       setDirty(false)
     } catch (err) {
       if (err.code === 'data_locked') {
@@ -243,8 +246,16 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
       <NavBar onBack={onBack} />
       <div className="screen-wide">
         <div className="data-header">
-          <span className="text-heading data-header-process">{instance.process.name}</span>
-          <span className="text-body text-muted">{instance.client.client_name || 'Desconocido'}</span>
+          <div className="data-header-title">
+            <span className="text-heading data-header-process">{instance.process.name}</span>
+            <span className="text-body text-muted">{instance.client.client_name || 'Desconocido'}</span>
+          </div>
+          <div className="data-header-actions">
+            <span className="text-body-small text-muted">{completionPercent}% completo</span>
+            <button type="button" className="btn-primary" disabled={completionPercent < 100} onClick={() => onSelectStep('acta', undefined, true)}>
+              Generar Acta
+            </button>
+          </div>
         </div>
 
         <StepCounter active="prestamo" onSelect={onSelectStep} />

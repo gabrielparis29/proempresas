@@ -445,11 +445,11 @@
   cursor: pointer;
 }
 
-.save-status-spin {
-  animation: save-status-spin 1s linear infinite;
+.spin-icon {
+  animation: spin 1s linear infinite;
 }
 
-@keyframes save-status-spin {
+@keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
@@ -654,12 +654,25 @@
 
 .data-header {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+}
+
+.data-header-title {
+  display: flex;
   align-items: baseline;
   gap: var(--space-m);
 }
 
 .data-header-process {
   text-transform: uppercase;
+}
+
+.data-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
 }
 
 .step-counter {
@@ -994,6 +1007,25 @@
   background: var(--background-base-full);
   border-radius: var(--space-l);
   box-shadow: 0 2px 4px rgba(23, 23, 23, 0.08), inset 0 0 0 1px var(--color-neutral-100);
+}
+
+/* The same two-pane shape as the real viewer (acta-pdf-frame/acta-index), filled with empty
+   placeholder space instead of content while the worker renders the PDF. */
+.acta-loading-frame {
+  width: 100%;
+  height: 80vh;
+  border-radius: var(--space-l);
+  background: var(--color-neutral-100);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-m);
+}
+
+.acta-loading-index {
+  height: 80vh;
+  background: var(--color-neutral-100);
 }
 
 .acta-index-item {

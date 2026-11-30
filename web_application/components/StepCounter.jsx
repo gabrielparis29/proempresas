@@ -2,11 +2,11 @@ const STEPS = [
   { key: 'cliente', label: 'Información del cliente' },
   { key: 'prestamo', label: 'Información del préstamo' },
   { key: 'financiera', label: 'Información financiera' },
-  { key: 'acta', label: 'Acta de visita' },
 ]
 
-// Shared by every Levantamiento data-entry screen -- all 4 tabs have a real screen now, so every
-// step is clickable.
+// Shared by every Levantamiento data-entry screen -- every step is clickable. Acta de visita
+// isn't one of these tabs: it's reached through the Generar Acta button in the header instead,
+// gated on completion the same way the tabs never were.
 export default function StepCounter({ active, onSelect }) {
   return (
     <div className="step-counter">
