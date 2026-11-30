@@ -24,9 +24,9 @@ async function convertToJpeg(file) {
 // Fotos de la actividad, Primer Contacto's optional Foto rápida -- also reused for the Garantía
 // sections' own image slots (fileTypeId 2/3/4), which accept the same JPG/PNG formats. Each
 // photo stages and uploads itself the moment it's picked (POST /uploads, then PUT straight to
-// storage) -- Guardar just sends whichever upload_ids finished staging by the time it's pressed.
-// Entirely optional: onChange only ever reports photos that finished, so Guardar works the same
-// with zero of them.
+// storage) -- autosave just attaches whichever upload_ids finished staging by the time it fires.
+// Entirely optional: onChange only ever reports photos that finished, so autosaving works the
+// same with zero of them.
 export default function FotoRapida({ token, onChange, fileTypeId = 1 }) {
   const [photos, setPhotos] = useState([])
   const inputRef = useRef(null)

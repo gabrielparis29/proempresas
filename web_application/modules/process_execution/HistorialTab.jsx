@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 
 const MONTHS = [
@@ -47,17 +47,31 @@ export default function HistorialTab({ token, onViewActa }) {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
+  const monthRefs = useRef({})
 
   useEffect(() => {
     apiFetch('/history/years', { token })
       .then(({ items: yearsFound }) => {
         setYears(yearsFound)
-        if (yearsFound.length > 0) setSelectedYear(yearsFound[0])
-        else setLoading(false)
+        if (yearsFound.length > 0) {
+          setSelectedYear(yearsFound[0])
+          // Only when that most-recent year is this one -- a past year's history has no "current
+          // month" of its own, so it starts showing every month instead.
+          if (yearsFound[0] === new Date().getFullYear()) setSelectedMonth(new Date().getMonth() + 1)
+        } else {
+          setLoading(false)
+        }
       })
       .catch(() => { setError('No se pudieron cargar los años.'); setLoading(false) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
+
+  // The carousel can start scrolled past the selected chip (the current month is usually near
+  // the end) -- center it into view instead of leaving the user to drag it there themselves.
+  useEffect(() => {
+    if (selectedMonth == null) return
+    monthRefs.current[selectedMonth]?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [selectedYear, selectedMonth])
 
   useEffect(() => {
     const timeout = setTimeout(() => setQuery(searchInput), 300)
@@ -143,6 +157,7 @@ export default function HistorialTab({ token, onViewActa }) {
           {MONTHS.map((label, index) => (
             <button
               key={label}
+              ref={(el) => { monthRefs.current[index + 1] = el }}
               type="button"
               className={`historial-month-chip${index + 1 === selectedMonth ? ' historial-chip-active' : ''}`}
               onClick={() => setSelectedMonth(index + 1 === selectedMonth ? null : index + 1)}

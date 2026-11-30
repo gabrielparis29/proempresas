@@ -410,6 +410,50 @@
   border-top: 1px solid var(--color-neutral-100);
 }
 
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--space-l);
+  border-radius: var(--space-9xl);
+  background: var(--color-neutral-100);
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  font-weight: var(--weight-semi-bold);
+}
+
+.save-status-saving {
+  color: var(--content-medium);
+}
+
+.save-status-saved {
+  color: var(--content-positive-selected);
+}
+
+.save-status-error {
+  color: var(--content-negative);
+}
+
+.save-status-retry {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: var(--weight-bold);
+  text-decoration: underline;
+  color: inherit;
+  cursor: pointer;
+}
+
+.save-status-spin {
+  animation: save-status-spin 1s linear infinite;
+}
+
+@keyframes save-status-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -1150,7 +1194,7 @@
 }
 
 .historial-month-chip.historial-chip-active {
-  background: var(--color-neutral-700);
+  background: var(--content-full);
   color: var(--content-inverse);
 }
 

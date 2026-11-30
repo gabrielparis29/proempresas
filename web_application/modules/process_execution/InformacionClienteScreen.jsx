@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import NavBar from '../../components/NavBar.jsx'
@@ -13,6 +13,7 @@ import StepCounter from '../../components/StepCounter.jsx'
 import ReferenceList from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 import Label from '../../components/Label.jsx'
+import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 
 const ACTIVITY_PHOTO_FILE_TYPE = 1
 
@@ -68,6 +69,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(redirectError || '')
   const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   const [dirty, setDirty] = useState(false)
   const [open, setOpen] = useState({ basic_data: true })
   const [completionSections, setCompletionSections] = useState({})
@@ -100,8 +102,8 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
         // Tipo de cliente / Tipo del documento show a real default (not a blank placeholder) the
         // moment this screen loads, so the Natural/Jurídico toggle always has one of its two
         // actual states -- bake that default into state right away, or an untouched dropdown
-        // looks filled in to Guardar too, but its key is never actually in `client`, so it never
-        // gets saved until the user happens to touch that specific field.
+        // looks filled in already, but its key is never actually in `client`, so it never
+        // autosaves until the user happens to touch that specific field.
         const defaultClientTypeId = loadedClient.client_type_id ?? CLIENT_TYPE_OF_DOCUMENT[instance.client.user_document_type] ?? 0
         const backfilledType = loadedClient.client_type_id == null || loadedClient.user_document_type == null
         // Primer contacto's own name/document (Fotos de la actividad's own personal_data-backed
@@ -167,6 +169,8 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
   const docError = documentNumberError(client.user_document_type ?? 1, client.client_document_number ?? '')
 
   async function handleSave() {
+    if (savingRef.current) return
+    savingRef.current = true
     setError('')
     setSaving(true)
     try {
@@ -208,8 +212,25 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
       }
     } finally {
       setSaving(false)
+      savingRef.current = false
     }
   }
+
+  // Autosaves a short pause after the last change instead of waiting for a Guardar click --
+  // depending on the fields themselves (not just `dirty`) so a burst of edits keeps resetting the
+  // timer with each one's own latest values, rather than firing once on stale data. A freshly
+  // staged photo counts as its own reason to save even though FotoRapida's onChange doesn't mark
+  // `dirty` -- it also fires once on mount with an empty list, which would otherwise autosave
+  // nothing the moment the screen opens. This only schedules the attempt -- handleSave's own
+  // savingRef guard is what actually keeps two overlapping saves from racing each other; gating
+  // the schedule itself on `saving` would instead retry a failed save forever; with nothing about
+  // the data having changed, it would just fail the same way every time.
+  useEffect(() => {
+    if (!dirty && newUploadIds.length === 0) return
+    const timeout = setTimeout(() => { handleSave() }, AUTOSAVE_DELAY_MS)
+    return () => clearTimeout(timeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, qualitativeReport, familyReferences, sectorReferences, commercialReferences, newUploadIds, dirty])
 
   if (loading) {
     return (
@@ -359,7 +380,6 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias familiares"
-          complete={!!completionSections.family_references}
           open={!!open.family_references}
           onToggle={() => toggleSection('family_references')}
         >
@@ -368,7 +388,6 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias del sector"
-          complete={!!completionSections.sector_references}
           open={!!open.sector_references}
           onToggle={() => toggleSection('sector_references')}
         >
@@ -377,7 +396,6 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias comerciales"
-          complete={!!completionSections.commercial_references}
           open={!!open.commercial_references}
           onToggle={() => toggleSection('commercial_references')}
         >
@@ -388,13 +406,8 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
           />
         </AccordionSection>
 
-        {error && <p className="field-error">{error}</p>}
-
         <div className="action-zone">
-          <button type="button" className="btn-primary" disabled={!dirty || saving} onClick={handleSave}>
-            <i className="fi fi-rr-check" aria-hidden="true" />
-            {saving ? 'Guardando…' : 'Guardar'}
-          </button>
+          <SaveStatus dirty={dirty || newUploadIds.length > 0} saving={saving} error={error} onRetry={handleSave} />
         </div>
       </div>
     </>

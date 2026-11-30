@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import NavBar from '../../components/NavBar.jsx'
 import SingleFileField from '../../components/SingleFileField.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
+import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
@@ -23,12 +24,13 @@ function groupFiles(items) {
 // Información Financiera -- the third and last step-counter tab. Unlike the other two, neither
 // of its sections has any JSON payload field (LevantamientoPatch has nothing for them):
 // risk_bureau_queries and financial_information are both computed purely from file_counts
-// (process_data_entries.compute_completion), so Guardar here only ever attaches staged uploads,
-// never calls the data-entries PATCH route.
+// (process_data_entries.compute_completion), so autosaving here only ever attaches staged
+// uploads, never calls the data-entries PATCH route.
 export default function InformacionFinancieraScreen({ instance, subprocessId, token, onBack, onSelectStep }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   const [open, setOpen] = useState({ risk_bureau_queries: true })
   const [completionSections, setCompletionSections] = useState({})
 
@@ -65,6 +67,8 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
   }
 
   async function handleSave() {
+    if (savingRef.current) return
+    savingRef.current = true
     setError('')
     setSaving(true)
     try {
@@ -88,8 +92,21 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
       setError(err.code === 'data_locked' ? 'Ya no se puede modificar: el proceso tiene un documento o está completado.' : 'No se pudo guardar la información.')
     } finally {
       setSaving(false)
+      savingRef.current = false
     }
   }
+
+  // Autosaves a short pause after the last staged file instead of waiting for a Guardar click.
+  // This only schedules the attempt -- handleSave's own savingRef guard is what actually keeps
+  // two overlapping saves from racing each other; gating the schedule itself on `saving` would
+  // instead retry a failed save forever, since with nothing about the data having changed, it
+  // would just fail the same way every time.
+  useEffect(() => {
+    if (!dirty) return
+    const timeout = setTimeout(() => { handleSave() }, AUTOSAVE_DELAY_MS)
+    return () => clearTimeout(timeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newSingleUploadIds, newImageUploadIds, dirty])
 
   if (loading) {
     return (
@@ -179,13 +196,8 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
           <FotoRapida token={token} fileTypeId={9} onChange={setNewImageUploadIds} />
         </AccordionSection>
 
-        {error && <p className="field-error">{error}</p>}
-
         <div className="action-zone">
-          <button type="button" className="btn-primary" disabled={!dirty || saving} onClick={handleSave}>
-            <i className="fi fi-rr-check" aria-hidden="true" />
-            {saving ? 'Guardando…' : 'Guardar'}
-          </button>
+          <SaveStatus dirty={dirty} saving={saving} error={error} onRetry={handleSave} />
         </div>
       </div>
     </>

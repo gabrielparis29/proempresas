@@ -252,7 +252,6 @@ export default function App() {
         instance={resumedInstance}
         token={session.access_token}
         onBack={closePrimerContacto}
-        onSaved={closePrimerContacto}
       />
     )
   }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES } from '../../document_number.js'
 import NavBar from '../../components/NavBar.jsx'
@@ -13,6 +13,7 @@ import AccordionSection from '../../components/AccordionSection.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import ReferenceList from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
+import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 
 // Fixed by the business rule baked into process_data_entries.PAYMENTS_PER_YEAR, not an
 // admin-editable catalog, so it's a local constant the same way CLIENT_TYPES is on the other tab.
@@ -57,6 +58,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   const [dirty, setDirty] = useState(false)
   const [open, setOpen] = useState({ loan_conditions: true })
   const [completionSections, setCompletionSections] = useState({})
@@ -146,6 +148,8 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   }
 
   async function handleSave() {
+    if (savingRef.current) return
+    savingRef.current = true
     setError('')
     setSaving(true)
     try {
@@ -199,8 +203,29 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
       }
     } finally {
       setSaving(false)
+      savingRef.current = false
     }
   }
+
+  // A freshly staged file counts as its own reason to save even though these onChange handlers
+  // don't mark `dirty` -- FotoRapida also fires once on mount with an empty list, which would
+  // otherwise autosave nothing the moment the screen opens.
+  const hasNewFiles = newImageUploadIds[2].length > 0 || newImageUploadIds[3].length > 0 || newImageUploadIds[4].length > 0
+    || Boolean(newSingleUploadIds[7]) || Boolean(newSingleUploadIds[10])
+
+  // Autosaves a short pause after the last change instead of waiting for a Guardar click --
+  // depending on the fields themselves (not just `dirty`) so a burst of edits keeps resetting the
+  // timer with each one's own latest values, rather than firing once on stale data. This only
+  // schedules the attempt -- handleSave's own savingRef guard is what actually keeps two
+  // overlapping saves from racing each other; gating the schedule itself on `saving` would
+  // instead retry a failed save forever, since with nothing about the data having changed, it
+  // would just fail the same way every time.
+  useEffect(() => {
+    if (!dirty && !hasNewFiles) return
+    const timeout = setTimeout(() => { handleSave() }, AUTOSAVE_DELAY_MS)
+    return () => clearTimeout(timeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loan, personalGuarantees, propertyGuarantee, vehicularGuarantee, extraGuarantee, newImageUploadIds, newSingleUploadIds, dirty])
 
   if (loading) {
     return (
@@ -444,13 +469,8 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
           <FotoRapida token={token} fileTypeId={4} onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 4: ids }))} />
         </AccordionSection>
 
-        {error && <p className="field-error">{error}</p>}
-
         <div className="action-zone">
-          <button type="button" className="btn-primary" disabled={!dirty || saving} onClick={handleSave}>
-            <i className="fi fi-rr-check" aria-hidden="true" />
-            {saving ? 'Guardando…' : 'Guardar'}
-          </button>
+          <SaveStatus dirty={dirty || hasNewFiles} saving={saving} error={error} onRetry={handleSave} />
         </div>
       </div>
     </>
