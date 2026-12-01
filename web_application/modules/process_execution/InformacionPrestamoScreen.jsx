@@ -278,6 +278,14 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
           onToggle={() => toggleSection('loan_conditions')}
         >
           <div className="field-grid">
+            <TextField
+              label="Número de Pagaré"
+              mandatory={false}
+              value={derived.external_loan_number ?? ''}
+              disabled
+              readOnly
+              onChange={() => {}}
+            />
             <SelectField
               label="Destino"
               value={loan.loan_destination_id ?? ''}

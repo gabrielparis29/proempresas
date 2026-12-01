@@ -30,6 +30,7 @@ from modules.client_process_data.infrastructure.process_data_entries import (
     compute_monthly_fee,
     compute_recommended_co_debtors,
     count_client_operations,
+    external_loan_number,
     file_counts_of,
     find_entries,
     find_entry,
@@ -79,6 +80,7 @@ class CoDebtorRecommendation(BaseModel):
 class Derived(BaseModel):
     monthly_fee: float | None
     recommended_co_debtors: CoDebtorRecommendation | None
+    external_loan_number: str | None
 
 
 class ProcessDataEntryModel(BaseModel):
@@ -189,11 +191,12 @@ def get_catalog(catalog_name: str, q: str | None = None, user=Depends(current_us
     return cached_json({"items": items}, if_none_match)
 
 
-def derived_of(payload, operation_number):
+def derived_of(payload, operation_number, consecutive_number):
     loan = payload.get("loan")
     return {
         "monthly_fee": compute_monthly_fee(loan),
-        "recommended_co_debtors": compute_recommended_co_debtors(payload.get("client"), loan, operation_number)
+        "recommended_co_debtors": compute_recommended_co_debtors(payload.get("client"), loan, operation_number),
+        "external_loan_number": external_loan_number((loan or {}).get("portfolio_id"), consecutive_number),
     }
     
 
@@ -227,7 +230,7 @@ def get_process_data(process_instance_id: str, user=Depends(current_user)):
         "entries": [entry_of(row) for row in entries],
         "files": find_files(parse_id(process_instance_id)),
         "completion": compute_completion(payload, file_counts),
-        "derived": derived_of(payload, count_client_operations(header["client_id"], header["loan_id"])),
+        "derived": derived_of(payload, count_client_operations(header["client_id"], header["loan_id"]), header["consecutive_number"]),
     }
 
 
@@ -280,7 +283,7 @@ def save_process_data_entry(
     response = JSONResponse({
         "version": str(version),
         "completion": completion,
-        "derived": derived_of(merged, count_client_operations(header["client_id"], header["loan_id"])),
+        "derived": derived_of(merged, count_client_operations(header["client_id"], header["loan_id"]), header["consecutive_number"]),
     })
     response.headers["ETag"] = f'"{version}"'
     return response

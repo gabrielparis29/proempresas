@@ -11,9 +11,10 @@ from merge_patch import merge_patch
 FIND_INSTANCE_HEADER = text("""
     SELECT pi.current_responsible_user_id, pi.process_instance_status_id, pi.process_id, pi.current_step,
         pi.client_id, pi.loan_id, pd.process_data_id, pd.consolidation_status_id, pd.last_completed_step,
-        pd.version, pd.consolidated_at
+        pd.version, pd.consolidated_at, ld.consecutive_number
     FROM process_instance pi
     JOIN process_data pd ON pd.process_instance_id = pi.process_instance_id
+    JOIN loan_data ld ON ld.loan_id = pi.loan_id
     WHERE pi.process_instance_id = :process_instance_id
 """)
 
@@ -168,6 +169,31 @@ def compute_completion(payload, file_counts):
         "financial": sections["risk_bureau_queries"] and sections["financial_information"] and sections["co_debtors"],
     }
     return {"percent": round(100 * filled_weight / total_weight), "tabs": tabs, "sections": sections}
+
+
+# Sample pagaré/crédito numbering scheme (Estructura Numeración Pagarés y Créditos). Only one
+# placeholder executive and city exist right now -- there's no per-user executive code or cities
+# catalog yet -- so every loan reuses the same codes (all keyed to "Aldemar", the one name common
+# to all three code tables) until those exist. Promociones/Oscorp prefix with a portfolio code and
+# use that portfolio's own 2-digit executive code; Finnet/Finance (DSH) skip the portfolio prefix
+# and use a 1-letter executive code instead.
+CITY_CODES = {1: "01"}  # 1 = Bogotá; add more cities here as they're supported
+PORTFOLIO_CODES = {0: "PRO", 3: "OSC"}  # Promociones, Oscorp
+EXECUTIVE_CODE_BY_PORTFOLIO = {0: "10", 1: "A", 2: "A", 3: "54"}  # Promociones, Finnet, Finance, Oscorp
+PORTFOLIOS_WITH_PREFIX = {0, 3}  # Promociones, Oscorp
+
+
+def external_loan_number(portfolio_id, consecutive_number):
+    """Portafolio-Ciudad-Ejecutivo-Consecutivo for Promociones/Oscorp, Ejecutivo-Ciudad-Consecutivo
+    for Finnet/Finance -- None until a portfolio is chosen, since the format itself depends on it."""
+    if portfolio_id is None:
+        return None
+    city = CITY_CODES[1]
+    executive = EXECUTIVE_CODE_BY_PORTFOLIO[portfolio_id]
+    consecutive = f"{consecutive_number:05d}"
+    if portfolio_id in PORTFOLIOS_WITH_PREFIX:
+        return f"{PORTFOLIO_CODES[portfolio_id]}{city}{executive}{consecutive}"
+    return f"{executive}{city}{consecutive}"
 
 
 def compute_monthly_fee(loan):
