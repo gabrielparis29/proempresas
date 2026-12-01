@@ -24,6 +24,20 @@ const CLIENT_TYPE_OF_DOCUMENT = { 0: 1, 1: 0, 2: 0 }
 const CLIENT_TYPES = [{ value: 0, label: 'Natural' }, { value: 1, label: 'Jurídico' }]
 const NATURAL_DOCUMENT_TYPES = DOCUMENT_TYPES.filter((type) => type.value !== 0)
 
+// Mirrors process_data_entries.BASIC_DATA_FIELDS -- Datos básicos' own "7/12" counts exactly
+// these keys on `client`, the same ones basic_data's own completion flag already checks.
+const BASIC_DATA_KEYS = [
+  'client_type_id', 'client_name', 'user_document_type', 'client_document_number', 'birth_date',
+  'client_ciiu_code', 'client_email', 'client_contact_number', 'client_main_address',
+  'client_height', 'client_weight', 'owns_real_estate',
+]
+
+// Mirrors process_data_entries.fields_filled: present and non-blank, not just truthy (so a
+// boolean false, like owns_real_estate, still counts as filled).
+function countFilled(values, keys) {
+  return keys.filter((key) => values[key] !== undefined && values[key] !== null && values[key] !== '').length
+}
+
 const QUALITATIVE_FIELDS = [
   { key: 'main_activity', title: 'Actividad Principal.', hint: 'Desarrollo del negocio desde sus inicios. Experiencia. Antigüedad.' },
   { key: 'products_services', title: 'Productos o Servicios.', hint: 'Descripción del proceso. Productos. Servicios. Estructura de ventas.' },
@@ -263,11 +277,12 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
           </div>
         </div>
 
-        <StepCounter active="cliente" onSelect={onSelectStep} />
+        <StepCounter active="cliente" onSelect={onSelectStep} completionSections={completionSections} />
 
         <AccordionSection
           title="Datos básicos"
           complete={!!completionSections.basic_data}
+          progress={[countFilled(client, BASIC_DATA_KEYS), BASIC_DATA_KEYS.length]}
           open={!!open.basic_data}
           onToggle={() => toggleSection('basic_data')}
         >
@@ -354,6 +369,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
         <AccordionSection
           title="Informe cualitativo"
           complete={!!completionSections.qualitative_report}
+          progress={[countFilled(qualitativeReport, QUALITATIVE_FIELDS.map((field) => field.key)), QUALITATIVE_FIELDS.length]}
           open={!!open.qualitative_report}
           onToggle={() => toggleSection('qualitative_report')}
         >
@@ -374,6 +390,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
         <AccordionSection
           title="Fotos de la actividad"
           complete={!!completionSections.activity_photos}
+          count={existingPhotos.length + newUploadIds.length}
           open={!!open.activity_photos}
           onToggle={() => toggleSection('activity_photos')}
         >
@@ -391,6 +408,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias familiares"
+          count={Object.keys(familyReferences).length}
           open={!!open.family_references}
           onToggle={() => toggleSection('family_references')}
         >
@@ -399,6 +417,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias del sector"
+          count={Object.keys(sectorReferences).length}
           open={!!open.sector_references}
           onToggle={() => toggleSection('sector_references')}
         >
@@ -407,6 +426,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias comerciales"
+          count={Object.keys(commercialReferences).length}
           open={!!open.commercial_references}
           onToggle={() => toggleSection('commercial_references')}
         >

@@ -4,7 +4,11 @@
 // that flips when open. Every such section on the Información Cliente/Préstamo screens uses this
 // shell. complete is left undefined (not false) for the 3 Garantía sections, which aren't part
 // of completion.percent and show no badge at all in the design -- only a title and caret.
-export default function AccordionSection({ title, complete, open, onToggle, children }) {
+// progress is [filled, total] fields -- shown as "7/12" next to the title, including a section
+// whose total is 1 (Información Financiera's single required file shows "0/1"/"1/1"). count is a
+// plain number instead, for a repeating list with no fixed total -- Fotos de la actividad,
+// Referencias and Codeudores show how many items are there, not a fraction of some target.
+export default function AccordionSection({ title, complete, progress, count, open, onToggle, children }) {
   return (
     <div className={`accordion${open ? ' accordion-open' : ''}`}>
       <button type="button" className="accordion-header" onClick={onToggle}>
@@ -15,6 +19,8 @@ export default function AccordionSection({ title, complete, open, onToggle, chil
             </span>
           )}
           <span className="text-body">{title}</span>
+          {progress && <span className="accordion-progress">{progress[0]}/{progress[1]}</span>}
+          {count !== undefined && <span className="accordion-progress">{count}</span>}
         </span>
         <i className={`fi fi-rr-caret-right accordion-caret${open ? ' accordion-caret-open' : ''}`} aria-hidden="true" />
       </button>

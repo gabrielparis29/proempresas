@@ -138,11 +138,12 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
           </div>
         </div>
 
-        <StepCounter active="financiera" onSelect={onSelectStep} />
+        <StepCounter active="financiera" onSelect={onSelectStep} completionSections={completionSections} />
 
         <AccordionSection
           title="Consulta Centrales De Riesgo"
           complete={!!completionSections.risk_bureau_queries}
+          progress={[(files[5] ? 1 : 0) + (files[6] ? 1 : 0), 2]}
           open={!!open.risk_bureau_queries}
           onToggle={() => toggleSection('risk_bureau_queries')}
         >
@@ -171,6 +172,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
         <AccordionSection
           title="Información Financiera"
           complete={!!completionSections.financial_information}
+          progress={[files[8] ? 1 : 0, 1]}
           open={!!open.financial_information}
           onToggle={() => toggleSection('financial_information')}
         >

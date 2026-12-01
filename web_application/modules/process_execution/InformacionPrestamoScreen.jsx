@@ -25,6 +25,16 @@ const LOAN_PAYMENT_FREQUENCIES = [
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
+// Mirrors process_data_entries.LOAN_CONDITIONS_FIELDS -- Condiciones comerciales' own "X/8".
+const LOAN_CONDITIONS_KEYS = [
+  'loan_destination_id', 'intended_ciiu_code', 'loan_payment_frequency_id', 'portfolio_id',
+  'loan_amount', 'loan_term', 'loan_rate', 'payday',
+]
+
+function countFilled(values, keys) {
+  return keys.filter((key) => values[key] !== undefined && values[key] !== null && values[key] !== '').length
+}
+
 const GUARANTOR_FIELDS = (kinships, types) => [
   { key: 'personal_guarantee_kinship_id', label: 'Vínculo', type: 'select', options: kinships },
   { key: 'name', label: 'Nombre completo', type: 'text' },
@@ -258,11 +268,12 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
           </div>
         </div>
 
-        <StepCounter active="prestamo" onSelect={onSelectStep} />
+        <StepCounter active="prestamo" onSelect={onSelectStep} completionSections={completionSections} />
 
         <AccordionSection
           title="Condiciones comerciales"
           complete={!!completionSections.loan_conditions}
+          progress={[countFilled(loan, LOAN_CONDITIONS_KEYS), LOAN_CONDITIONS_KEYS.length]}
           open={!!open.loan_conditions}
           onToggle={() => toggleSection('loan_conditions')}
         >
@@ -320,6 +331,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
         <AccordionSection
           title="Codeudores"
           complete={!!completionSections.personal_guarantees}
+          count={Object.keys(personalGuarantees).length}
           open={!!open.personal_guarantees}
           onToggle={() => toggleSection('personal_guarantees')}
         >
@@ -348,7 +360,12 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
           />
         </AccordionSection>
 
-        <AccordionSection title="Garantía - Bien Inmueble" open={!!open.property_guarantee} onToggle={() => toggleSection('property_guarantee')}>
+        <AccordionSection
+          title="Garantía - Bien Inmueble"
+          count={completionSections.property_guarantee ? 1 : 0}
+          open={!!open.property_guarantee}
+          onToggle={() => toggleSection('property_guarantee')}
+        >
           <div className="field-grid">
             <SelectField
               label="Tipo Inmueble"
@@ -400,7 +417,12 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
           <FotoRapida token={token} fileTypeId={2} onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 2: ids }))} />
         </AccordionSection>
 
-        <AccordionSection title="Garantía - Vehículo Prendado" open={!!open.vehicular_guarantee} onToggle={() => toggleSection('vehicular_guarantee')}>
+        <AccordionSection
+          title="Garantía - Vehículo Prendado"
+          count={completionSections.vehicular_guarantee ? 1 : 0}
+          open={!!open.vehicular_guarantee}
+          onToggle={() => toggleSection('vehicular_guarantee')}
+        >
           <div className="field-grid">
             <SelectField
               label="Tipo Vehículo"
@@ -443,7 +465,12 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
           <FotoRapida token={token} fileTypeId={3} onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 3: ids }))} />
         </AccordionSection>
 
-        <AccordionSection title="Garantía - Otras prendas" open={!!open.extra_guarantee} onToggle={() => toggleSection('extra_guarantee')}>
+        <AccordionSection
+          title="Garantía - Otras prendas"
+          count={completionSections.extra_guarantee ? 1 : 0}
+          open={!!open.extra_guarantee}
+          onToggle={() => toggleSection('extra_guarantee')}
+        >
           <div className="field-grid">
             <TextField
               label="Identificación"
