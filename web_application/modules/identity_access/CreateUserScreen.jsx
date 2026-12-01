@@ -5,6 +5,7 @@ import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
 import DocumentNumberField from '../../components/DocumentNumberField.jsx'
+import PhoneField from '../../components/PhoneField.jsx'
 
 // POST /users only accepts tier_code 1 (Ejecutivo) -- an Administrador is the only one who
 // can reach this screen, and they can only create Ejecutivo accounts.
@@ -89,11 +90,7 @@ export default function CreateUserScreen({ token, onBack, onSent }) {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <TextField
-          label="Número de celular"
-          value={contactNumber}
-          onChange={(event) => setContactNumber(event.target.value)}
-        />
+        <PhoneField label="Número de celular" value={contactNumber} onChange={setContactNumber} />
 
         {error && <p className="field-error">{error}</p>}
 

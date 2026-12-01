@@ -302,11 +302,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
               onChange={(event) => updateLoan('portfolio_id', Number(event.target.value))}
               options={catalogs.portfolios}
             />
-            <CurrencyField
-              label="Monto"
-              value={loan.loan_amount ?? ''}
-              onChange={(event) => updateLoan('loan_amount', Number(event.target.value))}
-            />
+            <CurrencyField label="Monto" value={loan.loan_amount ?? ''} onChange={(value) => updateLoan('loan_amount', value)} />
             <TextField
               label="Plazo (meses)"
               type="number"
@@ -381,12 +377,12 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             <CurrencyField
               label="Valor comercial"
               value={propertyGuarantee.property_commercial_value ?? ''}
-              onChange={(event) => updateProperty('property_commercial_value', Number(event.target.value))}
+              onChange={(value) => updateProperty('property_commercial_value', value)}
             />
             <CurrencyField
               label="Valor catastral"
               value={propertyGuarantee.property_cadastral_value ?? ''}
-              onChange={(event) => updateProperty('property_cadastral_value', Number(event.target.value))}
+              onChange={(value) => updateProperty('property_cadastral_value', value)}
             />
             <SingleFileField
               label="Cert. Tradición y Libertad"
@@ -438,12 +434,12 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             <CurrencyField
               label="Valor de mercado"
               value={vehicularGuarantee.market_value ?? ''}
-              onChange={(event) => updateVehicular('market_value', Number(event.target.value))}
+              onChange={(value) => updateVehicular('market_value', value)}
             />
             <CurrencyField
               label="Valor real"
               value={vehicularGuarantee.real_value ?? ''}
-              onChange={(event) => updateVehicular('real_value', Number(event.target.value))}
+              onChange={(value) => updateVehicular('real_value', value)}
             />
             <div className="field-grid-full">
               <TextField
@@ -480,12 +476,12 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             <CurrencyField
               label="Valor de mercado"
               value={extraGuarantee.market_value ?? ''}
-              onChange={(event) => updateExtra('market_value', Number(event.target.value))}
+              onChange={(value) => updateExtra('market_value', value)}
             />
             <CurrencyField
               label="Valor real"
               value={extraGuarantee.real_value ?? ''}
-              onChange={(event) => updateExtra('real_value', Number(event.target.value))}
+              onChange={(value) => updateExtra('real_value', value)}
             />
             <div className="field-grid-full">
               <TextField

@@ -5,6 +5,7 @@ import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
 import DocumentNumberField from '../../components/DocumentNumberField.jsx'
+import PhoneField from '../../components/PhoneField.jsx'
 import DateField from '../../components/DateField.jsx'
 import BooleanField from '../../components/BooleanField.jsx'
 import CiiuField from '../../components/CiiuField.jsx'
@@ -53,7 +54,7 @@ const QUALITATIVE_FIELDS = [
 
 const FAMILY_FIELDS = (kinships) => [
   { key: 'reference_name', label: 'Nombre', type: 'text' },
-  { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'text' },
+  { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone' },
   { key: 'reference_occupation', label: 'Ocupación', type: 'text' },
   { key: 'kinship_id', label: 'Parentesco', type: 'select', options: kinships },
   { key: 'observations', label: 'Observaciones', type: 'text', fullWidth: true },
@@ -68,7 +69,7 @@ const SECTOR_FIELDS = [
 const COMMERCIAL_FIELDS = (paymentMethods) => [
   { key: 'name', label: 'Nombre', type: 'text' },
   { key: 'reference_address', label: 'Dirección de referencia', type: 'text' },
-  { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'text' },
+  { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone' },
   { key: 'reference_business_relation', label: 'Relación comercial', type: 'text' },
   { key: 'reference_birth_date', label: 'Fecha de nacimiento', type: 'date' },
   { key: 'payment_method_id', label: 'Forma de pago', type: 'select', options: paymentMethods },
@@ -336,10 +337,10 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
               value={client.client_email ?? ''}
               onChange={(event) => updateClient('client_email', event.target.value)}
             />
-            <TextField
+            <PhoneField
               label="Número de Celular"
               value={client.client_contact_number ?? ''}
-              onChange={(event) => updateClient('client_contact_number', event.target.value)}
+              onChange={(value) => updateClient('client_contact_number', value)}
             />
             <TextField
               label="Dirección principal"

@@ -917,6 +917,54 @@
   pointer-events: none;
 }
 
+.field-prefix-wrap {
+  position: relative;
+  display: block;
+}
+
+.field-prefix-wrap .field-input {
+  width: 100%;
+  padding-left: 88px;
+}
+
+.field-prefix {
+  position: absolute;
+  left: var(--space-l);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--content-medium);
+  font-size: var(--fs-small-base);
+  pointer-events: none;
+}
+
+.field-prefix-flag {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.field-prefix-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--color-neutral-200);
+}
+
+.field-prefix-suffix-wrap {
+  position: relative;
+  display: block;
+}
+
+.field-prefix-suffix-wrap .field-input {
+  width: 100%;
+  padding-left: 32px;
+  padding-right: var(--space-4xl);
+}
+
 .single-file-field {
   display: flex;
   align-items: center;

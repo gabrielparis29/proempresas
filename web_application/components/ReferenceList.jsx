@@ -2,6 +2,7 @@ import TextField from './TextField.jsx'
 import SelectField from './SelectField.jsx'
 import DateField from './DateField.jsx'
 import DocumentNumberField from './DocumentNumberField.jsx'
+import PhoneField from './PhoneField.jsx'
 
 // Generic repeating-group editor for family/sector/commercial references and codeudores -- the
 // Patch models backing them are all a flat dict[string, fields], just with different field
@@ -68,6 +69,12 @@ export default function ReferenceList({ entries, onChange, fields }) {
                   <DocumentNumberField
                     label={field.label}
                     documentType={entry.user_document_type}
+                    value={entry[field.key] ?? ''}
+                    onChange={(value) => updateEntry(id, field.key, value)}
+                  />
+                ) : field.type === 'phone' ? (
+                  <PhoneField
+                    label={field.label}
                     value={entry[field.key] ?? ''}
                     onChange={(value) => updateEntry(id, field.key, value)}
                   />
