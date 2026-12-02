@@ -805,6 +805,25 @@
   width: 100%;
 }
 
+.date-field-wrap {
+  position: relative;
+  display: block;
+}
+
+.date-field-wrap .date-field {
+  padding-left: 48px;
+}
+
+.date-field-age {
+  left: var(--space-s);
+}
+
+.date-field-age-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--color-neutral-200);
+}
+
 .boolean-field {
   display: flex;
   gap: var(--space-s);

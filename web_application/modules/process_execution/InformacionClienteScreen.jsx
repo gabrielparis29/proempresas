@@ -347,6 +347,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
             )}
             <DateField
               label={isJuridico ? 'Fecha de fundación' : 'Fecha de nacimiento'}
+              showAge
               value={client.birth_date ?? ''}
               onChange={(event) => updateClient('birth_date', event.target.value)}
             />
