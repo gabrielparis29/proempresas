@@ -335,6 +335,22 @@ def check_document_numbers(payload, client_id):
         raise RequestValidationError(errors)
 
 
+def fill_ciiu_cross_reference(merged):
+    """Client and loan CIIU codes default to each other's value the first time either is set, but
+    never overwrite one that's already there: whichever gets typed first (on either Información
+    Cliente or Información Préstamo) fills the other's blank, and from then on each stays exactly
+    what was put in it, even if the one that filled it later changes."""
+    client = merged.get("client")
+    loan = merged.get("loan")
+    client_ciiu = (client or {}).get("client_ciiu_code")
+    loan_ciiu = (loan or {}).get("intended_ciiu_code")
+    if client_ciiu not in (None, "") and loan_ciiu in (None, ""):
+        merged["loan"] = {**(loan or {}), "intended_ciiu_code": client_ciiu}
+    elif loan_ciiu not in (None, "") and client_ciiu in (None, ""):
+        merged["client"] = {**(client or {}), "client_ciiu_code": loan_ciiu}
+    return merged
+
+
 def save_entry(process_data_id, subprocess_id, patch, client_id):
     """Merges patch (RFC 7396) onto the stored payload and bumps process_data.version.
 
@@ -344,7 +360,7 @@ def save_entry(process_data_id, subprocess_id, patch, client_id):
     """
     with engine.begin() as connection:
         current = connection.execute(FIND_ENTRY, {"process_data_id": process_data_id, "subprocess_id": subprocess_id}).mappings().first()
-        merged = merge_patch(current.payload if current else {}, patch)
+        merged = fill_ciiu_cross_reference(merge_patch(current.payload if current else {}, patch))
         check_document_numbers(merged, client_id)
         connection.execute(UPSERT_ENTRY, {
             "process_data_id": process_data_id, "subprocess_id": subprocess_id, "payload": json.dumps(merged),
