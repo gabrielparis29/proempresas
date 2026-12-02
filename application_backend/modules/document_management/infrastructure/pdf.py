@@ -221,7 +221,7 @@ def render_loan_pdf(payload):
         ("loan_payment_frequency_id", "Frecuencia de pago", LOAN_PAYMENT_FREQUENCY_LABELS),
         ("portfolio_id", "Portafolio", PORTFOLIO_LABELS),
         ("loan_amount", "Monto"), ("loan_term", "Plazo (meses)"), ("loan_rate", "Tasa E.A. (%)"),
-        ("payday", "Día de pago"),
+        ("payday", "Día de pago"), ("insurance_value", "Valor del seguro"),
     ])
     return HTML(string=wrap_page(body)).write_pdf()
 

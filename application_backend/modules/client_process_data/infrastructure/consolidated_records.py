@@ -46,13 +46,13 @@ FIND_COMMERCIAL_REFERENCES = text("""
 
 FIND_CLIENT_LOANS = text("""
     SELECT loan_id, client_id, loan_status_id, loan_destination_id, intended_ciiu_code, loan_payment_frequency_id,
-           portfolio_id, loan_amount, loan_term, loan_rate, payday, monthly_fee, created_at
+           portfolio_id, loan_amount, loan_term, loan_rate, payday, insurance_value, monthly_fee, created_at
     FROM loan_data WHERE client_id = :client_id AND intended_ciiu_code IS NOT NULL ORDER BY created_at
 """)
 
 FIND_CONSOLIDATED_LOAN = text("""
     SELECT loan_id, client_id, loan_status_id, loan_destination_id, intended_ciiu_code, loan_payment_frequency_id,
-           portfolio_id, loan_amount, loan_term, loan_rate, payday, monthly_fee, created_at
+           portfolio_id, loan_amount, loan_term, loan_rate, payday, insurance_value, monthly_fee, created_at
     FROM loan_data WHERE loan_id = :loan_id AND intended_ciiu_code IS NOT NULL
 """)
 

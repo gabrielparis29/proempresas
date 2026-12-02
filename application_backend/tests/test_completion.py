@@ -12,7 +12,7 @@ COMPLETE_QUALITATIVE_REPORT = {
 }
 COMPLETE_LOAN = {
     "loan_destination_id": 0, "intended_ciiu_code": "4711", "loan_payment_frequency_id": 1, "portfolio_id": 0,
-    "loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "payday": 5,
+    "loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "payday": 5, "insurance_value": 50000,
 }
 COMPLETE_GUARANTEE = {
     "personal_guarantee_kinship_id": 0, "name": "x", "personal_guarantee_type_id": 0,
@@ -86,3 +86,12 @@ def test_monthly_fee_matches_the_architecture_worked_example():
 def test_monthly_fee_at_zero_rate_is_a_flat_division():
     fee = compute_monthly_fee({"loan_amount": 12000, "loan_term": 12, "loan_rate": 0, "loan_payment_frequency_id": 1})
     assert fee == 1000
+
+
+def test_monthly_fee_adds_insurance_value_flat_on_top():
+    base = compute_monthly_fee({"loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1})
+    with_insurance = compute_monthly_fee({
+        "loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1,
+        "insurance_value": 50000,
+    })
+    assert with_insurance == base + 50000

@@ -26,10 +26,10 @@ const LOAN_PAYMENT_FREQUENCIES = [
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
-// Mirrors process_data_entries.LOAN_CONDITIONS_FIELDS -- Condiciones comerciales' own "X/8".
+// Mirrors process_data_entries.LOAN_CONDITIONS_FIELDS -- Condiciones comerciales' own "X/9".
 const LOAN_CONDITIONS_KEYS = [
   'loan_destination_id', 'intended_ciiu_code', 'loan_payment_frequency_id', 'portfolio_id',
-  'loan_amount', 'loan_term', 'loan_rate', 'payday',
+  'loan_amount', 'loan_term', 'loan_rate', 'payday', 'insurance_value',
 ]
 
 function countFilled(values, keys) {
@@ -375,6 +375,11 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
               format="day"
               value={loan.payday ?? ''}
               onChange={(event) => updateLoan('payday', Number(event.target.value))}
+            />
+            <CurrencyField
+              label="Valor del seguro"
+              value={loan.insurance_value ?? ''}
+              onChange={(value) => updateLoan('insurance_value', value)}
             />
             <CurrencyField label="Valor cuota" mandatory={false} value={derived.monthly_fee ?? ''} disabled readOnly onChange={() => {}} />
           </div>

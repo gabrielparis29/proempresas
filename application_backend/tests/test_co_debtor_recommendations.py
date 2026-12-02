@@ -4,7 +4,7 @@ from modules.client_process_data.infrastructure.process_data_entries import comp
 
 COMPLETE_LOAN = {
     "loan_destination_id": 0, "intended_ciiu_code": "4711", "loan_payment_frequency_id": 1, "portfolio_id": 0,
-    "loan_term": 12, "loan_rate": 24, "payday": 5,
+    "loan_term": 12, "loan_rate": 24, "payday": 5, "insurance_value": 50000,
 }
 NATURAL, JURIDICO = 0, 1
 

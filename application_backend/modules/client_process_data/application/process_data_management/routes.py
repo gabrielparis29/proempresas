@@ -518,6 +518,7 @@ class LoanConsolidated(BaseModel):
     loan_term: int | None
     loan_rate: float | None
     payday: int | None
+    insurance_value: float | None
     monthly_fee: float | None
     created_at: datetime
     personal_guarantees: list[PersonalGuaranteeOut]

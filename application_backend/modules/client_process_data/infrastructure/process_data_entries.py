@@ -83,7 +83,7 @@ QUALITATIVE_REPORT_FIELDS = [
 ]
 LOAN_CONDITIONS_FIELDS = [
     "loan_destination_id", "intended_ciiu_code", "loan_payment_frequency_id", "portfolio_id",
-    "loan_amount", "loan_term", "loan_rate", "payday",
+    "loan_amount", "loan_term", "loan_rate", "payday", "insurance_value",
 ]
 PERSONAL_GUARANTEE_FIELDS = [
     "personal_guarantee_kinship_id", "name", "personal_guarantee_type_id", "user_document_type",
@@ -197,7 +197,9 @@ def external_loan_number(portfolio_id, consecutive_number):
 
 
 def compute_monthly_fee(loan):
-    """Valor cuota (French amortization), or None until amount, term, rate and frequency are all set."""
+    """Valor cuota: French amortization plus insurance_value added flat on top (it isn't amortized,
+    just carried alongside each installment), or None until amount, term, rate and frequency are
+    all set -- insurance_value alone, with nothing to add it to, isn't a fee either."""
     loan = loan or {}
     amount, term, rate = loan.get("loan_amount"), loan.get("loan_term"), loan.get("loan_rate")
     frequency = loan.get("loan_payment_frequency_id")
@@ -205,10 +207,11 @@ def compute_monthly_fee(loan):
         return None
     k = PAYMENTS_PER_YEAR[frequency]
     n = math.ceil(term * k / 12)
+    insurance = loan.get("insurance_value") or 0
     if rate == 0:
-        return round(amount / n)
+        return round(amount / n) + insurance
     i = (1 + rate / 100) ** (1 / k) - 1
-    return round(amount * i / (1 - (1 + i) ** -n))
+    return round(amount * i / (1 - (1 + i) ** -n)) + insurance
 
 
 # Codeudores recomendados (Architecture, table "Codeudores recomendados"). The 1st/2nd operation a
