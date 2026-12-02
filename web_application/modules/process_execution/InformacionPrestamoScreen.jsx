@@ -69,6 +69,14 @@ async function withDownloadUrls(files, token) {
   ))
 }
 
+// 7 is a PDF (Cert. Tradición y Libertad) -- fetched for SingleFileField's preview. 10 is XLSX,
+// which has no "first page" to preview, so it's left without a download URL.
+async function withDownloadUrl(file, token) {
+  if (!file) return null
+  const { url } = await apiFetch(`/files/${file.file_id}/download-url`, { token })
+  return { ...file, url }
+}
+
 // Información Préstamo -- the second of the 3 step-counter tabs. Condiciones comerciales and
 // Codeudores count toward completion.percent (compute_completion); the 3 Garantía sections don't
 // (a loan only needs some of them, not all), so they render with no completion badge at all.
@@ -125,10 +133,11 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
         })
 
         const byType = groupFiles(filesPage.items)
-        const [property, vehicular, extra] = await Promise.all(
-          [2, 3, 4].map((type) => withDownloadUrls(byType[type], token)),
-        )
-        if (!cancelled) setFiles({ 2: property, 3: vehicular, 4: extra, 7: byType[7], 10: byType[10] })
+        const [property, vehicular, extra, certificate] = await Promise.all([
+          ...[2, 3, 4].map((type) => withDownloadUrls(byType[type], token)),
+          withDownloadUrl(byType[7], token),
+        ])
+        if (!cancelled) setFiles({ 2: property, 3: vehicular, 4: extra, 7: certificate, 10: byType[10] })
       })
       .catch(() => { if (!cancelled) setError('No se pudo cargar la información guardada.') })
       .finally(() => { if (!cancelled) setLoading(false) })
@@ -138,6 +147,30 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
   function toggleSection(key) {
     setOpen((current) => ({ ...current, [key]: !current[key] }))
+  }
+
+  async function handleDeletePhoto(fileType, fileId) {
+    if (!window.confirm('¿Eliminar esta foto? Esta acción no se puede deshacer.')) return
+    try {
+      const { completion } = await apiFetch(`/process-instances/${instance.process_instance_id}/files/${fileId}`, { method: 'DELETE', token })
+      setFiles((current) => ({ ...current, [fileType]: current[fileType].filter((photo) => photo.file_id !== fileId) }))
+      setCompletionSections(completion.sections)
+      setCompletionPercent(completion.percent)
+    } catch {
+      setError('No se pudo eliminar la foto.')
+    }
+  }
+
+  // SingleFileField already confirms with the user itself before calling this.
+  async function handleDeleteSingleFile(fileType) {
+    try {
+      const { completion } = await apiFetch(`/process-instances/${instance.process_instance_id}/files/${files[fileType].file_id}`, { method: 'DELETE', token })
+      setFiles((current) => ({ ...current, [fileType]: null }))
+      setCompletionSections(completion.sections)
+      setCompletionPercent(completion.percent)
+    } catch {
+      setError('No se pudo eliminar el archivo.')
+    }
   }
 
   function updateLoan(key, value) {
@@ -208,10 +241,11 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
       if (toAttach.length > 0) {
         const { items } = await apiFetch(`/process-instances/${instance.process_instance_id}/files`, { token })
         const byType = groupFiles(items)
-        const [property, vehicular, extra] = await Promise.all(
-          [2, 3, 4].map((type) => withDownloadUrls(byType[type], token)),
-        )
-        setFiles({ 2: property, 3: vehicular, 4: extra, 7: byType[7], 10: byType[10] })
+        const [property, vehicular, extra, certificate] = await Promise.all([
+          ...[2, 3, 4].map((type) => withDownloadUrls(byType[type], token)),
+          withDownloadUrl(byType[7], token),
+        ])
+        setFiles({ 2: property, 3: vehicular, 4: extra, 7: certificate, 10: byType[10] })
         setNewImageUploadIds({ 2: [], 3: [], 4: [] })
         setNewSingleUploadIds({ 7: null, 10: null })
       }
@@ -357,7 +391,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             <div className="codeudor-banner">
               <i className="fi fi-rr-info" aria-hidden="true" />
               <div>
-                <p className="text-body-small"><strong>Codeudores recomendados</strong></p>
+                <p className="text-body-small"><strong>Codeuda mínima</strong></p>
                 <p className="text-body-small">{derived.recommended_co_debtors.message}</p>
               </div>
             </div>
@@ -370,6 +404,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             contentType={XLSX_CONTENT_TYPE}
             existingFile={files[10]}
             onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 10: uploadId }))}
+            onDelete={() => handleDeleteSingleFile(10)}
           />
           <ReferenceList
             entries={personalGuarantees}
@@ -414,6 +449,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
               contentType="application/pdf"
               existingFile={files[7]}
               onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 7: uploadId }))}
+              onDelete={() => handleDeleteSingleFile(7)}
             />
             <div className="field-grid-full">
               <TextField
@@ -423,16 +459,14 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
               />
             </div>
           </div>
-          {files[2].length > 0 && (
-            <div className="foto-rapida">
-              {files[2].map((photo) => (
-                <div key={photo.file_id} className="foto-rapida-item">
-                  <img src={photo.url} alt="" className="foto-rapida-thumb" />
-                </div>
-              ))}
-            </div>
-          )}
-          <FotoRapida token={token} fileTypeId={2} onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 2: ids }))} />
+          <FotoRapida
+            key={files[2].length}
+            token={token}
+            fileTypeId={2}
+            onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 2: ids }))}
+            existingPhotos={files[2]}
+            onDeleteExisting={(fileId) => handleDeletePhoto(2, fileId)}
+          />
         </AccordionSection>
 
         <AccordionSection
@@ -472,16 +506,14 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
               />
             </div>
           </div>
-          {files[3].length > 0 && (
-            <div className="foto-rapida">
-              {files[3].map((photo) => (
-                <div key={photo.file_id} className="foto-rapida-item">
-                  <img src={photo.url} alt="" className="foto-rapida-thumb" />
-                </div>
-              ))}
-            </div>
-          )}
-          <FotoRapida token={token} fileTypeId={3} onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 3: ids }))} />
+          <FotoRapida
+            key={files[3].length}
+            token={token}
+            fileTypeId={3}
+            onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 3: ids }))}
+            existingPhotos={files[3]}
+            onDeleteExisting={(fileId) => handleDeletePhoto(3, fileId)}
+          />
         </AccordionSection>
 
         <AccordionSection
@@ -514,16 +546,14 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
               />
             </div>
           </div>
-          {files[4].length > 0 && (
-            <div className="foto-rapida">
-              {files[4].map((photo) => (
-                <div key={photo.file_id} className="foto-rapida-item">
-                  <img src={photo.url} alt="" className="foto-rapida-thumb" />
-                </div>
-              ))}
-            </div>
-          )}
-          <FotoRapida token={token} fileTypeId={4} onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 4: ids }))} />
+          <FotoRapida
+            key={files[4].length}
+            token={token}
+            fileTypeId={4}
+            onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 4: ids }))}
+            existingPhotos={files[4]}
+            onDeleteExisting={(fileId) => handleDeletePhoto(4, fileId)}
+          />
         </AccordionSection>
 
         <div className="action-zone">

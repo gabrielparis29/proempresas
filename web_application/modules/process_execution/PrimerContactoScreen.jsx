@@ -176,24 +176,13 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
 
         <div className="field">
           <Label mandatory={false}>Fotos de la actividad</Label>
-          {existingPhotos.length > 0 && (
-            <div className="foto-rapida">
-              {existingPhotos.map((photo) => (
-                <div key={photo.file_id} className="foto-rapida-item">
-                  <img src={photo.url} alt="" className="foto-rapida-thumb" />
-                  <button
-                    type="button"
-                    className="foto-rapida-remove"
-                    onClick={() => handleDeletePhoto(photo.file_id)}
-                    aria-label="Quitar foto"
-                  >
-                    <i className="fi fi-rr-cross-small" aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-          <FotoRapida token={token} onChange={setUploadIds} />
+          <FotoRapida
+            key={existingPhotos.length}
+            token={token}
+            onChange={setUploadIds}
+            existingPhotos={existingPhotos}
+            onDeleteExisting={handleDeletePhoto}
+          />
         </div>
 
         <div className="action-zone">

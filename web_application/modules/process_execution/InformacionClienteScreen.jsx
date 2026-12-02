@@ -166,6 +166,18 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
     setOpen((current) => ({ ...current, [key]: !current[key] }))
   }
 
+  async function handleDeletePhoto(fileId) {
+    if (!window.confirm('¿Eliminar esta foto? Esta acción no se puede deshacer.')) return
+    try {
+      const { completion } = await apiFetch(`/process-instances/${instance.process_instance_id}/files/${fileId}`, { method: 'DELETE', token })
+      setExistingPhotos((current) => current.filter((photo) => photo.file_id !== fileId))
+      setCompletionSections(completion.sections)
+      setCompletionPercent(completion.percent)
+    } catch {
+      setError('No se pudo eliminar la foto.')
+    }
+  }
+
   function updateClient(key, value) {
     setClient((current) => ({ ...current, [key]: value }))
     setDirty(true)
@@ -408,16 +420,13 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
           open={!!open.activity_photos}
           onToggle={() => toggleSection('activity_photos')}
         >
-          {existingPhotos.length > 0 && (
-            <div className="foto-rapida">
-              {existingPhotos.map((photo) => (
-                <div key={photo.file_id} className="foto-rapida-item">
-                  <img src={photo.url} alt="" className="foto-rapida-thumb" />
-                </div>
-              ))}
-            </div>
-          )}
-          <FotoRapida token={token} onChange={setNewUploadIds} />
+          <FotoRapida
+            key={existingPhotos.length}
+            token={token}
+            onChange={setNewUploadIds}
+            existingPhotos={existingPhotos}
+            onDeleteExisting={handleDeletePhoto}
+          />
         </AccordionSection>
 
         <AccordionSection

@@ -21,6 +21,14 @@ function groupFiles(items) {
   return byType
 }
 
+// 5 and 6 are PDFs (Cédula + Autorización, Consulta) -- fetched for SingleFileField's preview.
+// 8 is XLSX, which has no "first page" to preview, so it's left without a download URL.
+async function withDownloadUrl(file, token) {
+  if (!file) return null
+  const { url } = await apiFetch(`/files/${file.file_id}/download-url`, { token })
+  return { ...file, url }
+}
+
 // Información Financiera -- the third and last step-counter tab. Unlike the other two, neither
 // of its sections has any JSON payload field (LevantamientoPatch has nothing for them):
 // risk_bureau_queries and financial_information are both computed purely from file_counts
@@ -52,6 +60,8 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
     byType[9] = await Promise.all(byType[9].map((file) =>
       apiFetch(`/files/${file.file_id}/download-url`, { token }).then(({ url }) => ({ file_id: file.file_id, url })),
     ))
+    byType[5] = await withDownloadUrl(byType[5], token)
+    byType[6] = await withDownloadUrl(byType[6], token)
     setFiles(byType)
   }
 
@@ -66,6 +76,26 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
 
   function toggleSection(key) {
     setOpen((current) => ({ ...current, [key]: !current[key] }))
+  }
+
+  async function handleDeletePhoto(fileId) {
+    if (!window.confirm('¿Eliminar esta foto? Esta acción no se puede deshacer.')) return
+    try {
+      await apiFetch(`/process-instances/${instance.process_instance_id}/files/${fileId}`, { method: 'DELETE', token })
+      await refresh()
+    } catch {
+      setError('No se pudo eliminar la foto.')
+    }
+  }
+
+  // SingleFileField already confirms with the user itself before calling this.
+  async function handleDeleteSingleFile(fileType) {
+    try {
+      await apiFetch(`/process-instances/${instance.process_instance_id}/files/${files[fileType].file_id}`, { method: 'DELETE', token })
+      await refresh()
+    } catch {
+      setError('No se pudo eliminar el archivo.')
+    }
   }
 
   async function handleSave() {
@@ -156,6 +186,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
               contentType="application/pdf"
               existingFile={files[5]}
               onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 5: uploadId }))}
+              onDelete={() => handleDeleteSingleFile(5)}
             />
             <SingleFileField
               label="Consulta"
@@ -165,6 +196,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
               contentType="application/pdf"
               existingFile={files[6]}
               onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 6: uploadId }))}
+              onDelete={() => handleDeleteSingleFile(6)}
             />
           </div>
         </AccordionSection>
@@ -193,19 +225,18 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
               contentType={XLSX_CONTENT_TYPE}
               existingFile={files[8]}
               onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 8: uploadId }))}
+              onDelete={() => handleDeleteSingleFile(8)}
             />
           </div>
-          {files[9].length > 0 && (
-            <div className="foto-rapida">
-              {files[9].map((photo) => (
-                <div key={photo.file_id} className="foto-rapida-item">
-                  <img src={photo.url} alt="" className="foto-rapida-thumb" />
-                </div>
-              ))}
-            </div>
-          )}
           <p className="text-body-small text-muted">(Opcional) Fotos Información Financiera</p>
-          <FotoRapida token={token} fileTypeId={9} onChange={setNewImageUploadIds} />
+          <FotoRapida
+            key={files[9].length}
+            token={token}
+            fileTypeId={9}
+            onChange={setNewImageUploadIds}
+            existingPhotos={files[9]}
+            onDeleteExisting={handleDeletePhoto}
+          />
         </AccordionSection>
 
         <div className="action-zone">

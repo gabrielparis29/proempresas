@@ -988,6 +988,29 @@
   cursor: pointer;
 }
 
+.single-file-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-neutral-100);
+  color: var(--content-negative);
+  cursor: pointer;
+}
+
+.pdf-thumbnail {
+  display: block;
+  margin-top: var(--space-s);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--space-s);
+  max-width: 120px;
+  height: auto;
+}
+
 .codeudor-banner {
   display: flex;
   gap: var(--space-m);

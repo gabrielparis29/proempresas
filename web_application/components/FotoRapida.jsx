@@ -22,12 +22,20 @@ async function convertToJpeg(file) {
 }
 
 // Fotos de la actividad, Primer Contacto's optional Foto rápida -- also reused for the Garantía
-// sections' own image slots (fileTypeId 2/3/4), which accept the same JPG/PNG formats. Each
-// photo stages and uploads itself the moment it's picked (POST /uploads, then PUT straight to
-// storage) -- autosave just attaches whichever upload_ids finished staging by the time it fires.
-// Entirely optional: onChange only ever reports photos that finished, so autosaving works the
-// same with zero of them.
-export default function FotoRapida({ token, onChange, fileTypeId = 1 }) {
+// sections' own image slots (fileTypeId 2/3/4) and Información Financiera's optional photos
+// (fileTypeId 9), which accept the same JPG/PNG formats. Each photo stages and uploads itself the
+// moment it's picked (POST /uploads, then PUT straight to storage) -- autosave just attaches
+// whichever upload_ids finished staging by the time it fires. Entirely optional: onChange only
+// ever reports photos that finished, so autosaving works the same with zero of them.
+//
+// existingPhotos (already attached, from an earlier save) render in this same row, right before
+// the ones still staging, so the add button never gets pushed onto a line of its own the moment
+// one photo exists -- it's one flex-wrap row of cards either way, not two stacked blocks. Removing
+// an existing photo is the caller's call to confirm and carry out (onDeleteExisting), since only
+// the caller knows which instance it's attached to and what completion it affects; a freshly
+// staged, not-yet-attached one is just discarded locally with no confirmation, the same as always
+// -- nothing has actually been saved yet for there to be anything to lose.
+export default function FotoRapida({ token, onChange, fileTypeId = 1, existingPhotos = [], onDeleteExisting }) {
   const [photos, setPhotos] = useState([])
   const inputRef = useRef(null)
 
@@ -91,6 +99,19 @@ export default function FotoRapida({ token, onChange, fileTypeId = 1 }) {
   return (
     <div>
       <div className="foto-rapida">
+        {existingPhotos.map((photo) => (
+          <div key={photo.file_id} className="foto-rapida-item">
+            <img src={photo.url} alt="" className="foto-rapida-thumb" />
+            <button
+              type="button"
+              className="foto-rapida-remove"
+              onClick={() => onDeleteExisting(photo.file_id)}
+              aria-label="Quitar foto"
+            >
+              <i className="fi fi-rr-cross-small" aria-hidden="true" />
+            </button>
+          </div>
+        ))}
         {photos.map((photo) => (
           <div key={photo.localId} className="foto-rapida-item">
             <img src={photo.previewUrl} alt="" className="foto-rapida-thumb" />
