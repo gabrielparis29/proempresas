@@ -321,6 +321,11 @@
   font-size: var(--fs-caption);
 }
 
+.field-hint {
+  color: var(--content-medium);
+  font-size: var(--fs-caption);
+}
+
 .field-select-wrap {
   position: relative;
 }

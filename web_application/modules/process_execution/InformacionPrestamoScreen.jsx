@@ -8,6 +8,7 @@ import DateField from '../../components/DateField.jsx'
 import CurrencyField from '../../components/CurrencyField.jsx'
 import PercentageField from '../../components/PercentageField.jsx'
 import CiiuField from '../../components/CiiuField.jsx'
+import LicensePlateField from '../../components/LicensePlateField.jsx'
 import SingleFileField from '../../components/SingleFileField.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
@@ -33,6 +34,13 @@ const LOAN_CONDITIONS_KEYS = [
 
 function countFilled(values, keys) {
   return keys.filter((key) => values[key] !== undefined && values[key] !== null && values[key] !== '').length
+}
+
+// Mirrors process_data_entries.map_section_complete's own per-card rule: a codeudor card only
+// counts once every one of its fields is filled -- an empty or half-filled card stays out of the
+// count instead of showing as "1" just for existing.
+function countCompleteEntries(entries, keys) {
+  return Object.values(entries).filter((entry) => keys.every((key) => entry[key] !== undefined && entry[key] !== null && entry[key] !== '')).length
 }
 
 const GUARANTOR_FIELDS = (kinships, types) => [
@@ -184,12 +192,18 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
         ...(newSingleUploadIds[7] ? [{ uploadId: newSingleUploadIds[7], fileTypeId: 7 }] : []),
         ...(newSingleUploadIds[10] ? [{ uploadId: newSingleUploadIds[10], fileTypeId: 10 }] : []),
       ]
+      // The PATCH's own completion is already stale for co_debtors the moment file type 10 is
+      // attached below -- it reflects file_counts as of the PATCH, before this loop existed. Each
+      // attach response carries its own up-to-date completion instead, same as this route always
+      // returns; the last one attached is the one that reflects all of them.
+      let completion = response.completion
       for (const { uploadId, fileTypeId } of toAttach) {
-        await apiFetch(`/process-instances/${instance.process_instance_id}/files`, {
+        const attached = await apiFetch(`/process-instances/${instance.process_instance_id}/files`, {
           method: 'POST',
           token,
           body: { upload_id: uploadId, file_type_id: fileTypeId },
         })
+        completion = attached.completion
       }
       if (toAttach.length > 0) {
         const { items } = await apiFetch(`/process-instances/${instance.process_instance_id}/files`, { token })
@@ -203,8 +217,8 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
       }
 
       setDerived(response.derived)
-      setCompletionSections(response.completion.sections)
-      setCompletionPercent(response.completion.percent)
+      setCompletionSections(completion.sections)
+      setCompletionPercent(completion.percent)
       setDirty(false)
     } catch (err) {
       if (err.code === 'data_locked') {
@@ -335,7 +349,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
         <AccordionSection
           title="Codeudores"
           complete={!!completionSections.personal_guarantees}
-          count={Object.keys(personalGuarantees).length}
+          count={countCompleteEntries(personalGuarantees, GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes).map((field) => field.key))}
           open={!!open.personal_guarantees}
           onToggle={() => toggleSection('personal_guarantees')}
         >
@@ -434,10 +448,11 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
               onChange={(event) => updateVehicular('vehicle_type_id', Number(event.target.value))}
               options={catalogs.vehicleTypes}
             />
-            <TextField
+            <LicensePlateField
               label="No. Placa"
               value={vehicularGuarantee.license_plate ?? ''}
-              onChange={(event) => updateVehicular('license_plate', event.target.value)}
+              vehicleTypeId={vehicularGuarantee.vehicle_type_id}
+              onChange={(value) => updateVehicular('license_plate', value)}
             />
             <CurrencyField
               label="Valor de mercado"
