@@ -7,7 +7,13 @@ from sqlalchemy import text
 
 from database import engine
 from modules.client_process_data.infrastructure.clients import create_client, find_client_by_document, update_client
-from modules.client_process_data.infrastructure.process_data_entries import REQUIRED_SECTIONS, compute_completion, file_counts_of
+from modules.client_process_data.infrastructure.process_data_entries import (
+    REQUIRED_SECTIONS,
+    compute_completion,
+    file_counts_of,
+    update_completion_percent,
+)
+from modules.client_process_data.infrastructure import object_storage
 from modules.client_process_data.infrastructure.uploads import attach_file
 
 # Fotos de la actividad, Primer Contacto's optional Foto rápida -- the only file type Guardar
@@ -26,7 +32,8 @@ INSERT_PROCESS_INSTANCE = text("""
 """)
 
 INSERT_PROCESS_DATA = text(
-    "INSERT INTO process_data (process_instance_id, consolidation_status_id) VALUES (:process_instance_id, 0)"
+    "INSERT INTO process_data (process_instance_id, consolidation_status_id) VALUES (:process_instance_id, 0) "
+    "RETURNING process_data_id"
 )
 
 INSERT_ASSIGNMENT = text("""
@@ -125,6 +132,14 @@ BUMP_LAST_COMPLETED_STEP = text("""
     WHERE process_instance_id = :process_instance_id AND last_completed_step < :step
 """)
 
+FIND_SUPPORTING_FILES_FOR_DELETE = text(
+    "SELECT file_id, storage_key FROM supporting_file_reference WHERE process_instance_id = :process_instance_id"
+)
+
+DELETE_SUPPORTING_FILES = text(
+    "DELETE FROM supporting_file_reference WHERE process_instance_id = :process_instance_id"
+)
+
 DELETE_ENTRIES = text("""
     DELETE FROM process_data_entry
     WHERE process_data_id = (SELECT process_data_id FROM process_data WHERE process_instance_id = :process_instance_id)
@@ -157,7 +172,7 @@ def start_process_instance(user_id, process_id, user_document_type, client_docum
     simply skipped -- Guardar must succeed with or without photos.
 
     Returns {"outcome": "duplicate", "client_id", "process_instance_id" (or None)}, or
-    {"outcome": "started", "process_instance_id", "client_id", "loan_id", "started_at"}.
+    {"outcome": "started", "process_instance_id", "client_id", "loan_id", "started_at", "completion_percent"}.
     """
     with engine.begin() as connection:
         existing_client_id = find_client_by_document(connection, user_document_type, client_document_number)
@@ -175,11 +190,17 @@ def start_process_instance(user_id, process_id, user_document_type, client_docum
         instance = connection.execute(INSERT_PROCESS_INSTANCE, {
             "process_id": process_id, "client_id": client_id, "loan_id": loan_id, "user_id": user_id,
         }).one()
-        connection.execute(INSERT_PROCESS_DATA, {"process_instance_id": instance.process_instance_id})
+        process_data_id = connection.execute(INSERT_PROCESS_DATA, {"process_instance_id": instance.process_instance_id}).scalar_one()
         connection.execute(INSERT_ASSIGNMENT, {"process_instance_id": instance.process_instance_id, "user_id": user_id})
 
     for upload_id in upload_ids:
         attach_file(instance.process_instance_id, loan_id, upload_id, ACTIVITY_PHOTO_FILE_TYPE, user_id)
+
+    # Pendientes (and this same POST's own response) read completion_percent back from here, not
+    # by recomputing it -- without this, a photo attached above wouldn't count until whatever
+    # later PATCH happens to touch this instance's data entries first.
+    completion_percent = compute_completion({}, file_counts_of(instance.process_instance_id))["percent"]
+    update_completion_percent(process_data_id, completion_percent)
 
     return {
         "outcome": "started",
@@ -187,6 +208,7 @@ def start_process_instance(user_id, process_id, user_document_type, client_docum
         "client_id": client_id,
         "loan_id": loan_id,
         "started_at": instance.started_at,
+        "completion_percent": completion_percent,
     }
 
 
@@ -303,11 +325,14 @@ def advance_process_instance(process_instance_id, completed_step):
 
 
 def delete_process_instance(process_instance_id):
-    """Deletes the instance and everything it created: its working data, assignments, loan, and
-    its client when the client has no other loan. M14 must extend this cascade once uploads,
-    supporting files and documents start getting created for an instance (their foreign keys are
-    ON DELETE RESTRICT, so a file left behind would make this fail)."""
+    """Deletes the instance and everything it created: its working data, assignments, any
+    supporting files (Fotos de la actividad and the like -- their foreign keys are ON DELETE
+    RESTRICT, so they have to go first or the instance/loan delete below fails), the loan, and its
+    client when the client has no other loan. responsible_instance's own data_locked check already
+    keeps this from ever running while a document exists, so documents aren't part of this cascade."""
     with engine.begin() as connection:
+        files = connection.execute(FIND_SUPPORTING_FILES_FOR_DELETE, {"process_instance_id": process_instance_id}).mappings().all()
+        connection.execute(DELETE_SUPPORTING_FILES, {"process_instance_id": process_instance_id})
         connection.execute(DELETE_ENTRIES, {"process_instance_id": process_instance_id})
         connection.execute(DELETE_PROCESS_DATA, {"process_instance_id": process_instance_id})
         connection.execute(DELETE_ASSIGNMENTS, {"process_instance_id": process_instance_id})
@@ -317,3 +342,6 @@ def delete_process_instance(process_instance_id):
         if other_loans == 0:
             connection.execute(DELETE_PERSONAL_DATA, {"client_id": instance.client_id})
             connection.execute(DELETE_CLIENT, {"client_id": instance.client_id})
+
+    for file in files:
+        object_storage.delete_object(file["storage_key"])

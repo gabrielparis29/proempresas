@@ -198,8 +198,8 @@ def post_process_instance(
         "process_instance_status_id": 0,
         "started_at": outcome["started_at"],
         "completed_at": None,
-        "completion_percent": 0,
-        "completion": Completion(**compute_completion({}, {})),
+        "completion_percent": outcome["completion_percent"],
+        "completion": Completion(**completion),
     }
 
 

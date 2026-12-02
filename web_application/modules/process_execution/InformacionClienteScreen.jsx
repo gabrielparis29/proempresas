@@ -39,6 +39,13 @@ function countFilled(values, keys) {
   return keys.filter((key) => values[key] !== undefined && values[key] !== null && values[key] !== '').length
 }
 
+// Mirrors process_data_entries.map_section_complete's own per-card rule: a reference card only
+// counts once every one of its fields is filled -- an empty or half-filled card some fields some
+// blank stays out of the count instead of showing as "1" just for existing.
+function countCompleteEntries(entries, keys) {
+  return Object.values(entries).filter((entry) => keys.every((key) => entry[key] !== undefined && entry[key] !== null && entry[key] !== '')).length
+}
+
 const QUALITATIVE_FIELDS = [
   { key: 'main_activity', title: 'Actividad Principal.', hint: 'Desarrollo del negocio desde sus inicios. Experiencia. Antigüedad.' },
   { key: 'products_services', title: 'Productos o Servicios.', hint: 'Descripción del proceso. Productos. Servicios. Estructura de ventas.' },
@@ -202,12 +209,18 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
           commercial_references: commercialReferences,
         },
       })
+      // The PATCH's own completion is already stale for activity_photos the moment a photo is
+      // attached below -- it reflects file_counts as of the PATCH, before this loop existed. Each
+      // attach response carries its own up-to-date completion instead, same as this route always
+      // returns; the last one attached is the one that reflects all of them.
+      let completion = response.completion
       for (const uploadId of newUploadIds) {
-        await apiFetch(`/process-instances/${instance.process_instance_id}/files`, {
+        const attached = await apiFetch(`/process-instances/${instance.process_instance_id}/files`, {
           method: 'POST',
           token,
           body: { upload_id: uploadId, file_type_id: ACTIVITY_PHOTO_FILE_TYPE },
         })
+        completion = attached.completion
       }
       if (newUploadIds.length > 0) {
         const { items } = await apiFetch(`/process-instances/${instance.process_instance_id}/files?file_type_id=${ACTIVITY_PHOTO_FILE_TYPE}`, { token })
@@ -217,8 +230,8 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
         setExistingPhotos(photos)
         setNewUploadIds([])
       }
-      setCompletionSections(response.completion.sections)
-      setCompletionPercent(response.completion.percent)
+      setCompletionSections(completion.sections)
+      setCompletionPercent(completion.percent)
       setDirty(false)
     } catch (err) {
       if (err.code === 'data_locked') {
@@ -409,7 +422,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias familiares"
-          count={Object.keys(familyReferences).length}
+          count={countCompleteEntries(familyReferences, FAMILY_FIELDS(catalogs.kinships).map((field) => field.key))}
           open={!!open.family_references}
           onToggle={() => toggleSection('family_references')}
         >
@@ -418,7 +431,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias del sector"
-          count={Object.keys(sectorReferences).length}
+          count={countCompleteEntries(sectorReferences, SECTOR_FIELDS.map((field) => field.key))}
           open={!!open.sector_references}
           onToggle={() => toggleSection('sector_references')}
         >
@@ -427,7 +440,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias comerciales"
-          count={Object.keys(commercialReferences).length}
+          count={countCompleteEntries(commercialReferences, COMMERCIAL_FIELDS(catalogs.paymentMethods).map((field) => field.key))}
           open={!!open.commercial_references}
           onToggle={() => toggleSection('commercial_references')}
         >
