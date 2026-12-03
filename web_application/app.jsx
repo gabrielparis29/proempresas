@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiFetch, restoreSession, setSessionHandlers } from './api.js'
+import { getLastStep } from './instance_nav.js'
 import NavBar from './components/NavBar.jsx'
 import LoginScreen from './modules/identity_access/LoginScreen.jsx'
 import SignUpScreen from './modules/identity_access/SignUpScreen.jsx'
@@ -297,7 +298,9 @@ export default function App() {
         setPrimerContactoProcessId(processId)
         setResumedInstance(instance ?? null)
       }}
-      onInformacionCliente={(instance, subprocessId) => setLevantamiento({ instance, subprocessId, step: 'cliente' })}
+      onInformacionCliente={(instance, subprocessId) =>
+        setLevantamiento({ instance, subprocessId, step: getLastStep(instance.process_instance_id) ?? 'cliente' })
+      }
       onViewActa={setHistoricalActa}
     />
   )

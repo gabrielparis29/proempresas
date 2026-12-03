@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
+import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
 import NavBar from '../../components/NavBar.jsx'
 import SingleFileField from '../../components/SingleFileField.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
@@ -39,7 +40,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
-  const [open, setOpen] = useState({ risk_bureau_queries: true })
+  const [open, setOpen] = useState(() => getOpenSections(instance.process_instance_id, 'financiera') ?? { risk_bureau_queries: true })
   const [completionSections, setCompletionSections] = useState({})
   const [completionPercent, setCompletionPercent] = useState(0)
 
@@ -77,6 +78,16 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
   function toggleSection(key) {
     setOpen((current) => ({ ...current, [key]: !current[key] }))
   }
+
+  // Remembers this instance's last-visited step and, on it, which accordion sections were open --
+  // so reopening it from Pendientes lands exactly where it was left, per instance.
+  useEffect(() => {
+    setLastStep(instance.process_instance_id, 'financiera')
+  }, [instance.process_instance_id])
+
+  useEffect(() => {
+    setOpenSections(instance.process_instance_id, 'financiera', open)
+  }, [instance.process_instance_id, open])
 
   async function handleDeletePhoto(fileId) {
     if (!window.confirm('¿Eliminar esta foto? Esta acción no se puede deshacer.')) return

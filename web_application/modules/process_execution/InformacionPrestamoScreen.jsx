@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES } from '../../document_number.js'
+import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
 import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
@@ -9,6 +10,7 @@ import CurrencyField from '../../components/CurrencyField.jsx'
 import PercentageField from '../../components/PercentageField.jsx'
 import CiiuField from '../../components/CiiuField.jsx'
 import LicensePlateField from '../../components/LicensePlateField.jsx'
+import MatriculaInmobiliariaField from '../../components/MatriculaInmobiliariaField.jsx'
 import SingleFileField from '../../components/SingleFileField.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
@@ -86,7 +88,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const [dirty, setDirty] = useState(false)
-  const [open, setOpen] = useState({ loan_conditions: true })
+  const [open, setOpen] = useState(() => getOpenSections(instance.process_instance_id, 'prestamo') ?? { loan_conditions: true })
   const [completionSections, setCompletionSections] = useState({})
   const [completionPercent, setCompletionPercent] = useState(0)
   const [derived, setDerived] = useState({})
@@ -148,6 +150,16 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   function toggleSection(key) {
     setOpen((current) => ({ ...current, [key]: !current[key] }))
   }
+
+  // Remembers this instance's last-visited step and, on it, which accordion sections were open --
+  // so reopening it from Pendientes lands exactly where it was left, per instance.
+  useEffect(() => {
+    setLastStep(instance.process_instance_id, 'prestamo')
+  }, [instance.process_instance_id])
+
+  useEffect(() => {
+    setOpenSections(instance.process_instance_id, 'prestamo', open)
+  }, [instance.process_instance_id, open])
 
   async function handleDeletePhoto(fileType, fileId) {
     if (!window.confirm('¿Eliminar esta foto? Esta acción no se puede deshacer.')) return
@@ -371,7 +383,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
               onChange={(event) => updateLoan('loan_rate', Number(event.target.value))}
             />
             <DateField
-              label="Fecha de Pago"
+              label="Día de pago"
               format="day"
               value={loan.payday ?? ''}
               onChange={(event) => updateLoan('payday', Number(event.target.value))}
@@ -431,10 +443,10 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
               onChange={(event) => updateProperty('property_type_id', Number(event.target.value))}
               options={catalogs.propertyTypes}
             />
-            <TextField
+            <MatriculaInmobiliariaField
               label="No. Matrícula"
               value={propertyGuarantee.property_registration_number ?? ''}
-              onChange={(event) => updateProperty('property_registration_number', event.target.value)}
+              onChange={(digits) => updateProperty('property_registration_number', digits)}
             />
             <CurrencyField
               label="Valor comercial"

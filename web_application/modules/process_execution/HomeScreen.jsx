@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiFetch, getViewport } from '../../api.js'
 import { formatDocumentNumber, unknownDocumentLabel } from '../../document_number.js'
+import { clearInstanceNav } from '../../instance_nav.js'
 import NavBar from '../../components/NavBar.jsx'
 import SideMenu from '../../components/SideMenu.jsx'
 import TabBar from '../../components/TabBar.jsx'
@@ -102,6 +103,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
     setActionError('')
     try {
       await apiFetch(`/process-instances/${item.process_instance_id}`, { method: 'DELETE', token: session.access_token })
+      clearInstanceNav(item.process_instance_id)
       setData((current) => ({
         ...current,
         items: current.items.filter((row) => row.process_instance_id !== item.process_instance_id),
