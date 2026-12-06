@@ -388,10 +388,16 @@ def fill_ciiu_cross_reference(merged):
     return merged
 
 
-def _is_pristine_guarantor_card(card, client):
+def _is_pristine_guarantor_card(card, client, recommendation):
     """True if this card is still exactly what _co_debtor_templates could have produced -- nothing
     a loan officer has typed into it (beyond a template's own preset fields) would be lost by
-    regenerating it to match a since-changed recommendation."""
+    regenerating it to match a since-changed recommendation.
+
+    A full self-guarantee card only counts as that template's own output -- and so only as safe to
+    regenerate away -- when the CURRENT recommendation still is "Firma el cliente". An officer can
+    pick Firma personal by hand on any card regardless of what's recommended (Vínculo always lists
+    it), and once picked it fills out to this exact shape too; treating it as pristine there would
+    silently revert the officer's own choice back to the recommended template on the next save."""
     non_empty = {key: value for key, value in (card or {}).items() if value not in (None, "")}
     if not non_empty:
         return True  # a blank placeholder (Socios como codeudores)
@@ -402,7 +408,10 @@ def _is_pristine_guarantor_card(card, client):
         "user_document_type", "guarantee_document_number",
     }:
         return (
-            non_empty["personal_guarantee_kinship_id"] == SELF_GUARANTEE_KINSHIP_ID
+            recommendation is not None
+            and not recommendation["requires_mortgage"]
+            and not recommendation["guarantors"]
+            and non_empty["personal_guarantee_kinship_id"] == SELF_GUARANTEE_KINSHIP_ID
             and non_empty["personal_guarantee_type_id"] == PERSONAL_GUARANTEE_TYPE_ID
             and non_empty["name"] == client.get("client_name")
             and non_empty["user_document_type"] == client.get("user_document_type")
@@ -457,10 +466,10 @@ def fill_recommended_co_debtor_templates(merged, operation_number):
     card), none of them are touched again, however the recommendation goes on to change."""
     client = merged.get("client") or {}
     existing = merged.get("personal_guarantees") or {}
-    if existing and not all(_is_pristine_guarantor_card(card, client) for card in existing.values()):
+    recommendation = compute_recommended_co_debtors(client, merged.get("loan"), operation_number)
+    if existing and not all(_is_pristine_guarantor_card(card, client, recommendation) for card in existing.values()):
         return merged
 
-    recommendation = compute_recommended_co_debtors(client, merged.get("loan"), operation_number)
     templates = _co_debtor_templates(recommendation, client)
     if templates is None:
         return merged
