@@ -62,7 +62,9 @@ function isSelfGuarantee(entry) {
 
 const GUARANTOR_FIELDS = (kinships, types) => [
   { key: 'personal_guarantee_kinship_id', label: 'Vínculo', type: 'select', options: kinships },
-  { key: 'name', label: 'Nombre completo', type: 'text' },
+  // Firma personal means the codeudor IS the client -- name and document aren't a separate
+  // choice, so they're filled from Datos básicos and locked the same way Tipo de codeudor is.
+  { key: 'name', label: 'Nombre completo', type: 'text', disabled: isSelfGuarantee },
   {
     key: 'personal_guarantee_type_id',
     label: 'Tipo de codeudor',
@@ -75,8 +77,8 @@ const GUARANTOR_FIELDS = (kinships, types) => [
     locked: isSelfGuarantee,
   },
   // A codeudor is always a person, never a company -- NIT never applies.
-  { key: 'user_document_type', label: 'Tipo de documento', type: 'select', options: NATURAL_DOCUMENT_TYPES },
-  { key: 'guarantee_document_number', label: 'No. Identificación', type: 'document-number' },
+  { key: 'user_document_type', label: 'Tipo de documento', type: 'select', options: NATURAL_DOCUMENT_TYPES, disabled: isSelfGuarantee },
+  { key: 'guarantee_document_number', label: 'No. Identificación', type: 'document-number', disabled: isSelfGuarantee },
 ]
 
 // Groups a /files listing by file_type_id the way this screen needs it: 2/3/4 (Garantía images,
@@ -609,6 +611,11 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
                   onChange={withDirty(setPersonalGuarantees)}
                   fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes)}
                   itemLabel="Codeudor"
+                  selfGuaranteeIdentity={{
+                    name: instance.client.client_name,
+                    user_document_type: instance.client.user_document_type,
+                    guarantee_document_number: instance.client.client_document_number,
+                  }}
                 />
               )}
             </>

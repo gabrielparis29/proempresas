@@ -36,12 +36,15 @@ function resolve(prop, entry) {
   return typeof prop === 'function' ? prop(entry) : prop
 }
 
-export default function ReferenceList({ entries, onChange, fields, itemLabel }) {
+export default function ReferenceList({ entries, onChange, fields, itemLabel, selfGuaranteeIdentity }) {
   function updateEntry(id, key, value) {
     const patch = { [key]: value }
     if (key === 'personal_guarantee_kinship_id') {
       if (value === SELF_GUARANTEE_KINSHIP_ID) {
         patch.personal_guarantee_type_id = PERSONAL_GUARANTEE_TYPE_ID
+        // A self-guarantee card is always the client's own identity, never a free choice -- the
+        // same values the backend's own template generation would have used.
+        if (selfGuaranteeIdentity) Object.assign(patch, selfGuaranteeIdentity)
       } else if (entries[id].personal_guarantee_type_id === PERSONAL_GUARANTEE_TYPE_ID) {
         // Personal only ever pairs with Firma personal -- moving Vínculo away from it must clear
         // the now-invalid Personal value, or the backend rejects the save (and the <select>, with
@@ -98,6 +101,7 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel }) 
                     documentType={entry.user_document_type}
                     value={entry[field.key] ?? ''}
                     onChange={(value) => updateEntry(id, field.key, value)}
+                    disabled={resolve(field.disabled, entry)}
                   />
                 ) : field.type === 'phone' ? (
                   <PhoneField
@@ -113,6 +117,7 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel }) 
                     onChange={(event) =>
                       updateEntry(id, field.key, field.type === 'number' ? Number(event.target.value) : event.target.value)
                     }
+                    disabled={resolve(field.disabled, entry)}
                   />
                 )}
               </div>
