@@ -23,9 +23,19 @@ function emptyEntryFor(fields) {
   return entry
 }
 
+// Mirrors process_data_entries.SELF_GUARANTEE_KINSHIP_ID / PERSONAL_GUARANTEE_TYPE_ID -- a
+// codeudor card for the client's own signature always pairs with exactly this type, the same
+// pairing the backend itself enforces on save.
+const SELF_GUARANTEE_KINSHIP_ID = 14
+const PERSONAL_GUARANTEE_TYPE_ID = 2
+
 export default function ReferenceList({ entries, onChange, fields, itemLabel }) {
   function updateEntry(id, key, value) {
-    onChange({ ...entries, [id]: { ...entries[id], [key]: value } })
+    const patch = { [key]: value }
+    if (key === 'personal_guarantee_kinship_id' && value === SELF_GUARANTEE_KINSHIP_ID) {
+      patch.personal_guarantee_type_id = PERSONAL_GUARANTEE_TYPE_ID
+    }
+    onChange({ ...entries, [id]: { ...entries[id], ...patch } })
   }
 
   function removeEntry(id) {
@@ -57,6 +67,7 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel }) 
                     value={entry[field.key] ?? ''}
                     onChange={(event) => updateEntry(id, field.key, Number(event.target.value))}
                     options={field.options}
+                    disabled={field.key === 'personal_guarantee_type_id' && entry.personal_guarantee_kinship_id === SELF_GUARANTEE_KINSHIP_ID}
                   />
                 ) : field.type === 'date' ? (
                   <DateField
