@@ -122,6 +122,10 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   const [derived, setDerived] = useState({})
 
   const [loan, setLoan] = useState({})
+  // Datos básicos' own current payload -- instance.client is only Primer Contacto's stub (name,
+  // document) and never picks up a later edit made directly in Datos básicos, so a self-guarantee
+  // card needs this one instead to match what the backend's own recommendation already reads.
+  const [client, setClient] = useState({})
   const [personalGuarantees, setPersonalGuarantees] = useState({})
   const [propertyGuarantee, setPropertyGuarantee] = useState({})
   const [vehicularGuarantee, setVehicularGuarantee] = useState({})
@@ -155,6 +159,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
         // 2.8 is just the starting point for a brand-new loan, not a fixed value -- a loan_rate
         // already on the payload (including one explicitly cleared to null) always wins.
         setLoan({ loan_rate: DEFAULT_LOAN_RATE, ...(payload.loan ?? {}) })
+        setClient(payload.client ?? {})
         setPersonalGuarantees(payload.personal_guarantees ?? {})
         setPropertyGuarantee(payload.property_guarantee ?? {})
         setVehicularGuarantee(payload.vehicular_guarantee ?? {})
@@ -612,9 +617,9 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
                   fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes)}
                   itemLabel="Codeudor"
                   selfGuaranteeIdentity={{
-                    name: instance.client.client_name,
-                    user_document_type: instance.client.user_document_type,
-                    guarantee_document_number: instance.client.client_document_number,
+                    name: client.client_name,
+                    user_document_type: client.user_document_type,
+                    guarantee_document_number: client.client_document_number,
                   }}
                 />
               )}
