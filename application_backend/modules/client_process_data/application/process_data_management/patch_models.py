@@ -91,7 +91,9 @@ class PersonalGuaranteePatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     personal_guarantee_kinship_id: int | None = None
     name: str | None = None
-    personal_guarantee_type_id: Literal[0, 1] | None = None
+    # 2 (Personal) is only valid paired with kinship 14 (El mismo cliente) -- checked post-merge
+    # in check_document_numbers, the same way the type/kinship pairing can't be enforced here.
+    personal_guarantee_type_id: Literal[0, 1, 2] | None = None
     user_document_type: Literal[0, 1, 2] | None = None
     # Same as BasicDataPatch.client_document_number: validated post-merge, not here.
     guarantee_document_number: str | None = None

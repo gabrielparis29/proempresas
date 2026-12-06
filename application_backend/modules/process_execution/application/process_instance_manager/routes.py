@@ -350,7 +350,10 @@ def post_advance_process_instance(process_instance_id: str, user=Depends(current
     if subprocess["tier_code"] != user["tier_code"]:
         raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot perform this action.")
 
-    missing = missing_required_sections(instance["process_instance_id"], instance["process_data_id"], subprocess["subprocess_id"])
+    missing = missing_required_sections(
+        instance["process_instance_id"], instance["process_data_id"], subprocess["subprocess_id"],
+        instance["client_id"], instance["loan_id"],
+    )
     if missing:
         raise APIError(422, "Unprocessable Content", "incomplete_data", "The current step is not complete.",
                        missing=missing)

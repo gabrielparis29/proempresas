@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
+import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
 import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
@@ -11,6 +12,7 @@ import DateField from '../../components/DateField.jsx'
 import BooleanField from '../../components/BooleanField.jsx'
 import CiiuField from '../../components/CiiuField.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
+import DropOverlay from '../../components/DropOverlay.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import ReferenceList from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
@@ -88,7 +90,7 @@ const COMMERCIAL_FIELDS = (paymentMethods) => [
 // instance is the PendingItem Reanudar already has (process, client, process_instance_id);
 // subprocessId comes from the resume() call HomeScreen made to get here (Levantamiento's own
 // subprocess_id), since the PATCH route needs it.
-export default function InformacionClienteScreen({ instance, subprocessId, token, onBack, onSelectStep, redirectError }) {
+export default function InformacionClienteScreen({ instance, subprocessId, token, onBack, onSelectStep, redirectError, pendingHighlight }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(redirectError || '')
   const [saving, setSaving] = useState(false)
@@ -106,6 +108,8 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
   const [existingPhotos, setExistingPhotos] = useState([])
   const [newUploadIds, setNewUploadIds] = useState([])
+  // Lets a screen-wide drop (DropOverlay) feed photos straight into this gallery.
+  const activityPhotosRef = useRef(null)
   const [catalogs, setCatalogs] = useState({ kinships: [], paymentMethods: [] })
 
   useEffect(() => {
@@ -163,8 +167,41 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instance.process_instance_id, subprocessId, token])
 
+  // Only one of these 6 accordions is ever open at a time -- opening one closes whichever else
+  // was open, the same as every other Levantamiento screen.
   function toggleSection(key) {
-    setOpen((current) => ({ ...current, [key]: !current[key] }))
+    setOpen((current) => ({ [key]: !current[key] }))
+  }
+
+  // Generar Acta clicked before everything required is done: opens and briefly flashes the given
+  // section (rawKey is a required_sections.js key, resolved to its actual accordion), and leaves a
+  // momentary note when that's not the only thing still missing elsewhere.
+  const [highlightedSection, setHighlightedSection] = useState(null)
+  function highlightSection(rawKey, moreLeft) {
+    const key = accordionKeyFor(rawKey)
+    setOpen({ [key]: true })
+    setHighlightedSection(key)
+    if (moreLeft) setError('Hay más secciones pendientes por completar.')
+    setTimeout(() => setHighlightedSection(null), 1600)
+    if (moreLeft) setTimeout(() => setError((current) => (current === 'Hay más secciones pendientes por completar.' ? '' : current)), 4000)
+  }
+
+  // pendingHighlight: another screen sent the user here, with which section to open already
+  // decided -- run it once, right after mount.
+  useEffect(() => {
+    if (pendingHighlight) highlightSection(pendingHighlight.section, pendingHighlight.moreLeft)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function handleGenerarActaClick() {
+    const target = findGenerarActaTarget(completionSections, false)
+    if (!target) {
+      onSelectStep('acta', undefined, true)
+    } else if (target.step === 'cliente') {
+      highlightSection(target.section, target.moreLeft)
+    } else {
+      onSelectStep(target.step, undefined, false, { section: target.section, moreLeft: target.moreLeft })
+    }
   }
 
   // Remembers this instance's last-visited step and, on it, which accordion sections were open --
@@ -297,9 +334,22 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
     )
   }
 
+  // What a file dropped anywhere on the screen should land on, if anything -- Fotos de la
+  // actividad is the only one of these 6 accordions with a field to catch it.
+  const dropTargets = open.activity_photos
+    ? [{
+        key: 'activity_photos',
+        label: 'Fotos de la actividad',
+        background: 'var(--color-green-200)',
+        color: 'var(--color-green-800)',
+        onDrop: (files) => activityPhotosRef.current?.acceptFiles(files),
+      }]
+    : []
+
   return (
     <>
       <NavBar onBack={onBack} />
+      <DropOverlay targets={dropTargets} />
       <div className="screen-wide">
         <div className="data-header">
           <div className="data-header-title">
@@ -308,7 +358,11 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
           </div>
           <div className="data-header-actions">
             <span className="text-body-small text-muted">{completionPercent}% completo</span>
-            <button type="button" className="btn-primary" disabled={completionPercent < 100} onClick={() => onSelectStep('acta', undefined, true)}>
+            <button
+              type="button"
+              className={`btn-primary${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
+              onClick={handleGenerarActaClick}
+            >
               Generar Acta
             </button>
           </div>
@@ -322,6 +376,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
           progress={[countFilled(client, BASIC_DATA_KEYS), BASIC_DATA_KEYS.length]}
           open={!!open.basic_data}
           onToggle={() => toggleSection('basic_data')}
+          highlighted={highlightedSection === 'basic_data'}
         >
           <div className="field-grid">
             <SelectField
@@ -410,6 +465,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
           progress={[countFilled(qualitativeReport, QUALITATIVE_FIELDS.map((field) => field.key)), QUALITATIVE_FIELDS.length]}
           open={!!open.qualitative_report}
           onToggle={() => toggleSection('qualitative_report')}
+          highlighted={highlightedSection === 'qualitative_report'}
         >
           {QUALITATIVE_FIELDS.map((field, index) => (
             <div className="field" key={field.key}>
@@ -431,8 +487,10 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
           count={existingPhotos.length + newUploadIds.length}
           open={!!open.activity_photos}
           onToggle={() => toggleSection('activity_photos')}
+          highlighted={highlightedSection === 'activity_photos'}
         >
           <FotoRapida
+            ref={activityPhotosRef}
             key={existingPhotos.length}
             token={token}
             onChange={setNewUploadIds}

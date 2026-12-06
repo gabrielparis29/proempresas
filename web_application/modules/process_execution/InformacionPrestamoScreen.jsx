@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES } from '../../document_number.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
+import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
 import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
@@ -12,6 +13,7 @@ import CiiuField from '../../components/CiiuField.jsx'
 import LicensePlateField from '../../components/LicensePlateField.jsx'
 import MatriculaInmobiliariaField from '../../components/MatriculaInmobiliariaField.jsx'
 import SingleFileField from '../../components/SingleFileField.jsx'
+import DropOverlay, { isPdf, isImage } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import ReferenceList from '../../components/ReferenceList.jsx'
@@ -44,6 +46,12 @@ function countFilled(values, keys) {
 function countCompleteEntries(entries, keys) {
   return Object.values(entries).filter((entry) => keys.every((key) => entry[key] !== undefined && entry[key] !== null && entry[key] !== '')).length
 }
+
+// Codeudores' own two sub-tabs, in display order: the Excel first, then the per-codeudor cards.
+const CODEUDOR_SUBTABS = [
+  { key: 'financiera', label: 'Información financiera de codeudores' },
+  { key: 'basica', label: 'Información básica' },
+]
 
 const GUARANTOR_FIELDS = (kinships, types) => [
   { key: 'personal_guarantee_kinship_id', label: 'Vínculo', type: 'select', options: kinships },
@@ -82,7 +90,7 @@ async function withDownloadUrl(file, token) {
 // Información Préstamo -- the second of the 3 step-counter tabs. Condiciones comerciales and
 // Codeudores count toward completion.percent (compute_completion); the 3 Garantía sections don't
 // (a loan only needs some of them, not all), so they render with no completion badge at all.
-export default function InformacionPrestamoScreen({ instance, subprocessId, token, onBack, onSelectStep }) {
+export default function InformacionPrestamoScreen({ instance, subprocessId, token, onBack, onSelectStep, pendingHighlight }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -104,6 +112,13 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   })
   const [files, setFiles] = useState({ 2: [], 3: [], 4: [], 7: null, 10: null })
   const [newImageUploadIds, setNewImageUploadIds] = useState({ 2: [], 3: [], 4: [] })
+  // Let a screen-wide drop (DropOverlay) feed a file straight into whichever of these is the
+  // one relevant right now, without it having to land exactly on that field's own small box.
+  const codeudoresFileRef = useRef(null)
+  const propertyFileRef = useRef(null)
+  const propertyPhotosRef = useRef(null)
+  const vehicularPhotosRef = useRef(null)
+  const extraPhotosRef = useRef(null)
   const [newSingleUploadIds, setNewSingleUploadIds] = useState({ 7: null, 10: null })
 
   useEffect(() => {
@@ -147,8 +162,43 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instance.process_instance_id, subprocessId, token])
 
+  // Only one of these 5 accordions is ever open at a time -- codeudor_subtab lives in the same
+  // `open` state but isn't one of them, so it survives every toggle instead of being wiped along
+  // with whichever accordion was open before. This exclusivity is what lets a dropped file
+  // (DropOverlay below) land unambiguously: at most one open accordion ever has a file field.
   function toggleSection(key) {
-    setOpen((current) => ({ ...current, [key]: !current[key] }))
+    setOpen((current) => ({ codeudor_subtab: current.codeudor_subtab, [key]: !current[key] }))
+  }
+
+  // Generar Acta clicked before everything required is done: opens and briefly flashes the given
+  // section (rawKey is a required_sections.js key, resolved to its actual accordion), and leaves a
+  // momentary note when that's not the only thing still missing elsewhere. co_debtors has no
+  // accordion of its own -- it's Codeudores' own "Información financiera de codeudores" sub-tab,
+  // so that's switched to as well, or the opened accordion would show the wrong sub-tab's fields.
+  const [highlightedSection, setHighlightedSection] = useState(null)
+  function highlightSection(rawKey, moreLeft) {
+    const key = accordionKeyFor(rawKey)
+    setOpen((current) => ({
+      codeudor_subtab: rawKey === 'co_debtors' ? 'financiera' : current.codeudor_subtab,
+      [key]: true,
+    }))
+    setHighlightedSection(key)
+    if (moreLeft) setError('Hay más secciones pendientes por completar.')
+    setTimeout(() => setHighlightedSection(null), 1600)
+    if (moreLeft) setTimeout(() => setError((current) => (current === 'Hay más secciones pendientes por completar.' ? '' : current)), 4000)
+  }
+
+  // pendingHighlight: another screen sent the user here, with which section to open already
+  // decided -- run it once, right after mount.
+  useEffect(() => {
+    if (pendingHighlight) highlightSection(pendingHighlight.section, pendingHighlight.moreLeft)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Codeudores' own two sub-tabs -- stored alongside the accordion open/closed state above, so
+  // it's remembered per instance the same way and needs no separate persistence of its own.
+  function selectCodeudorSubTab(tab) {
+    setOpen((current) => ({ ...current, codeudor_subtab: tab }))
   }
 
   // Remembers this instance's last-visited step and, on it, which accordion sections were open --
@@ -229,6 +279,15 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
           extra_guarantee: extraGuarantee,
         },
       })
+      // The save can itself change these server-side -- loan.intended_ciiu_code cross-filled from
+      // Datos básicos, and personal_guarantees regenerated to match Codeudores recomendados as
+      // Condiciones comerciales changes -- so the response's own payload replaces what was just
+      // sent rather than leaving the screen showing what it looked like a moment ago.
+      setLoan(response.payload.loan ?? {})
+      setPersonalGuarantees(response.payload.personal_guarantees ?? {})
+      setPropertyGuarantee(response.payload.property_guarantee ?? {})
+      setVehicularGuarantee(response.payload.vehicular_guarantee ?? {})
+      setExtraGuarantee(response.payload.extra_guarantee ?? {})
 
       const toAttach = [
         ...newImageUploadIds[2].map((uploadId) => ({ uploadId, fileTypeId: 2 })),
@@ -311,9 +370,78 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
     )
   }
 
+  // Codeudores recomendados' own Hipoteca case: co-debtors aren't needed, but Garantía - Bien
+  // Inmueble becomes the required section in its place (process_data_entries.compute_completion's
+  // mortgage_required, which already gates completionPercent and Generar Acta on the backend).
+  const mortgageRequired = !!derived.recommended_co_debtors?.requires_mortgage
+  const codeudorSubTab = open.codeudor_subtab ?? 'financiera'
+
+  // What a file dropped anywhere on the screen should land on, if anything -- exactly the one
+  // open accordion's own field(s), since toggleSection above never leaves more than one open.
+  // Codeudores only has a file field once its own banner has given way to the sub-tabs
+  // (completionSections.loan_conditions) and "Información financiera de codeudores" is showing.
+  // Garantía - Bien Inmueble pairs a PDF field with a photo gallery -- told apart by the dragged
+  // file's own type (isImage/isPdf), not by making the person choose between them.
+  const dropTargets = (open.personal_guarantees && completionSections.loan_conditions && codeudorSubTab === 'financiera')
+    ? [{
+        key: 'co_debtors',
+        label: 'Información Codeudores',
+        background: 'var(--background-info-selected)',
+        color: 'var(--content-info-selected)',
+        onDrop: (files) => codeudoresFileRef.current?.acceptFile(files[0]),
+      }]
+    : open.property_guarantee
+    ? [
+        {
+          key: 'property_guarantee',
+          label: 'Certificado de Tradición y Libertad',
+          background: 'var(--background-info-selected)',
+          color: 'var(--content-info-selected)',
+          accept: isPdf,
+          onDrop: (files) => propertyFileRef.current?.acceptFile(files[0]),
+        },
+        {
+          key: 'property_photos',
+          label: 'Fotos del inmueble',
+          background: 'var(--color-green-200)',
+          color: 'var(--color-green-800)',
+          accept: isImage,
+          onDrop: (files) => propertyPhotosRef.current?.acceptFiles(files),
+        },
+      ]
+    : open.vehicular_guarantee
+    ? [{
+        key: 'vehicular_photos',
+        label: 'Fotos del vehículo',
+        background: 'var(--color-green-200)',
+        color: 'var(--color-green-800)',
+        onDrop: (files) => vehicularPhotosRef.current?.acceptFiles(files),
+      }]
+    : open.extra_guarantee
+    ? [{
+        key: 'extra_photos',
+        label: 'Fotos de la prenda',
+        background: 'var(--color-green-200)',
+        color: 'var(--color-green-800)',
+        onDrop: (files) => extraPhotosRef.current?.acceptFiles(files),
+      }]
+    : []
+
+  function handleGenerarActaClick() {
+    const target = findGenerarActaTarget(completionSections, mortgageRequired)
+    if (!target) {
+      onSelectStep('acta', undefined, true)
+    } else if (target.step === 'prestamo') {
+      highlightSection(target.section, target.moreLeft)
+    } else {
+      onSelectStep(target.step, undefined, false, { section: target.section, moreLeft: target.moreLeft })
+    }
+  }
+
   return (
     <>
       <NavBar onBack={onBack} />
+      <DropOverlay targets={dropTargets} />
       <div className="screen-wide">
         <div className="data-header">
           <div className="data-header-title">
@@ -322,13 +450,17 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
           </div>
           <div className="data-header-actions">
             <span className="text-body-small text-muted">{completionPercent}% completo</span>
-            <button type="button" className="btn-primary" disabled={completionPercent < 100} onClick={() => onSelectStep('acta', undefined, true)}>
+            <button
+              type="button"
+              className={`btn-primary${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
+              onClick={handleGenerarActaClick}
+            >
               Generar Acta
             </button>
           </div>
         </div>
 
-        <StepCounter active="prestamo" onSelect={onSelectStep} completionSections={completionSections} />
+        <StepCounter active="prestamo" onSelect={onSelectStep} completionSections={completionSections} mortgageRequired={mortgageRequired} />
 
         <AccordionSection
           title="Condiciones comerciales"
@@ -336,6 +468,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
           progress={[countFilled(loan, LOAN_CONDITIONS_KEYS), LOAN_CONDITIONS_KEYS.length]}
           open={!!open.loan_conditions}
           onToggle={() => toggleSection('loan_conditions')}
+          highlighted={highlightedSection === 'loan_conditions'}
         >
           <div className="field-grid">
             <TextField
@@ -399,42 +532,72 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
         <AccordionSection
           title="Codeudores"
-          complete={!!completionSections.personal_guarantees}
+          complete={mortgageRequired ? undefined : !!completionSections.personal_guarantees}
           count={countCompleteEntries(personalGuarantees, GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes).map((field) => field.key))}
           open={!!open.personal_guarantees}
           onToggle={() => toggleSection('personal_guarantees')}
+          highlighted={highlightedSection === 'personal_guarantees'}
         >
-          {derived.recommended_co_debtors && (
+          {!completionSections.loan_conditions ? (
             <div className="codeudor-banner">
               <i className="fi fi-rr-info" aria-hidden="true" />
               <div>
-                <p className="text-body-small"><strong>Codeuda mínima</strong></p>
-                <p className="text-body-small">{derived.recommended_co_debtors.message}</p>
+                <p className="text-body-small">Completa &quot;Condiciones comerciales&quot; para incluir a los codeudores.</p>
               </div>
             </div>
+          ) : (
+            <>
+              {derived.recommended_co_debtors && (
+                <div className="codeudor-banner">
+                  <i className="fi fi-rr-info" aria-hidden="true" />
+                  <div>
+                    <p className="text-body-small"><strong>Codeuda mínima</strong></p>
+                    <p className="text-body-small">{derived.recommended_co_debtors.message}</p>
+                  </div>
+                </div>
+              )}
+              <div className="step-counter">
+                {CODEUDOR_SUBTABS.map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    className={`step-item${codeudorSubTab === tab.key ? ' step-item-active' : ''}`}
+                    onClick={() => selectCodeudorSubTab(tab.key)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              {codeudorSubTab === 'financiera' ? (
+                <SingleFileField
+                  ref={codeudoresFileRef}
+                  token={token}
+                  fileTypeId={10}
+                  accept=".xlsx"
+                  contentType={XLSX_CONTENT_TYPE}
+                  existingFile={files[10]}
+                  onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 10: uploadId }))}
+                  onDelete={() => handleDeleteSingleFile(10)}
+                />
+              ) : (
+                <ReferenceList
+                  entries={personalGuarantees}
+                  onChange={withDirty(setPersonalGuarantees)}
+                  fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes)}
+                  itemLabel="Codeudor"
+                />
+              )}
+            </>
           )}
-          <SingleFileField
-            label="Información Codeudores"
-            token={token}
-            fileTypeId={10}
-            accept=".xlsx"
-            contentType={XLSX_CONTENT_TYPE}
-            existingFile={files[10]}
-            onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 10: uploadId }))}
-            onDelete={() => handleDeleteSingleFile(10)}
-          />
-          <ReferenceList
-            entries={personalGuarantees}
-            onChange={withDirty(setPersonalGuarantees)}
-            fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes)}
-          />
         </AccordionSection>
 
         <AccordionSection
           title="Garantía - Bien Inmueble"
-          count={completionSections.property_guarantee ? 1 : 0}
+          complete={mortgageRequired ? !!completionSections.property_guarantee : undefined}
+          count={mortgageRequired ? undefined : (completionSections.property_guarantee ? 1 : 0)}
           open={!!open.property_guarantee}
           onToggle={() => toggleSection('property_guarantee')}
+          highlighted={highlightedSection === 'property_guarantee'}
         >
           <div className="field-grid">
             <SelectField
@@ -459,6 +622,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
               onChange={(value) => updateProperty('property_cadastral_value', value)}
             />
             <SingleFileField
+              ref={propertyFileRef}
               label="Cert. Tradición y Libertad"
               token={token}
               fileTypeId={7}
@@ -477,6 +641,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             </div>
           </div>
           <FotoRapida
+            ref={propertyPhotosRef}
             key={files[2].length}
             token={token}
             fileTypeId={2}
@@ -524,6 +689,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             </div>
           </div>
           <FotoRapida
+            ref={vehicularPhotosRef}
             key={files[3].length}
             token={token}
             fileTypeId={3}
@@ -564,6 +730,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             </div>
           </div>
           <FotoRapida
+            ref={extraPhotosRef}
             key={files[4].length}
             token={token}
             fileTypeId={4}

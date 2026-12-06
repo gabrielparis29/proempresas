@@ -1,5 +1,6 @@
 import json
 import math
+from uuid import uuid4
 
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
@@ -7,6 +8,12 @@ from sqlalchemy import text
 from database import engine
 from document_numbers import document_number_is_valid
 from merge_patch import merge_patch
+
+# The two catalog values (relational_database migration 0021) reserved for a codeudor placeholder
+# that stands for the client themselves, not a third party -- "Firma el cliente"'s own recommended
+# template. personal_guarantee_type_id Personal is only ever valid paired with kinship self.
+SELF_GUARANTEE_KINSHIP_ID = 14
+PERSONAL_GUARANTEE_TYPE_ID = 2
 
 FIND_INSTANCE_HEADER = text("""
     SELECT pi.current_responsible_user_id, pi.process_instance_status_id, pi.process_id, pi.current_step,
@@ -142,8 +149,12 @@ def map_section_complete(section_map, fields):
     return bool(entries) and all(fields_filled(entry, fields) for entry in entries.values())
 
 
-def compute_completion(payload, file_counts):
-    """The Completion tree (percent, tabs, sections) for one payload, per Architecture's 'Completion'."""
+def compute_completion(payload, file_counts, mortgage_required=False):
+    """The Completion tree (percent, tabs, sections) for one payload, per Architecture's
+    'Completion'. mortgage_required (Codeudores recomendados' own Hipoteca case) swaps which
+    section Información del préstamo requires: Garantía - Bien Inmueble instead of Codeudores,
+    which a mortgage makes unnecessary to fill at all -- sections.property_guarantee is always
+    reported either way, same as the other two Garantía sections, which never count toward percent."""
     payload = payload or {}
     sections = {
         "basic_data": fields_filled(payload.get("client"), BASIC_DATA_FIELDS),
@@ -161,14 +172,27 @@ def compute_completion(payload, file_counts):
         "vehicular_guarantee": fields_filled(payload.get("vehicular_guarantee"), VEHICULAR_GUARANTEE_FIELDS),
         "extra_guarantee": fields_filled(payload.get("extra_guarantee"), EXTRA_GUARANTEE_FIELDS),
     }
-    total_weight = sum(REQUIRED_SECTION_WEIGHTS.values())
-    filled_weight = sum(weight for key, weight in REQUIRED_SECTION_WEIGHTS.items() if sections[key])
+    weights = REQUIRED_SECTION_WEIGHTS
+    if mortgage_required:
+        weights = {k: v for k, v in weights.items() if k != "personal_guarantees"}
+        weights = {**weights, "property_guarantee": len(PROPERTY_GUARANTEE_FIELDS)}
+    total_weight = sum(weights.values())
+    filled_weight = sum(weight for key, weight in weights.items() if sections[key])
     tabs = {
         "client": sections["basic_data"] and sections["qualitative_report"] and sections["activity_photos"],
-        "loan": sections["loan_conditions"] and sections["personal_guarantees"],
+        "loan": sections["loan_conditions"] and (sections["property_guarantee"] if mortgage_required else sections["personal_guarantees"]),
         "financial": sections["risk_bureau_queries"] and sections["financial_information"] and sections["co_debtors"],
     }
     return {"percent": round(100 * filled_weight / total_weight), "tabs": tabs, "sections": sections}
+
+
+def requires_mortgage_for(payload, operation_number):
+    """Whether this payload's own loan currently recommends Hipoteca instead of co-debtors -- the
+    one thing that makes Garantía - Bien Inmueble itself a required section (compute_completion's
+    mortgage_required) and blocks Generar Acta/advance until it's filled."""
+    payload = payload or {}
+    recommendation = compute_recommended_co_debtors(payload.get("client"), payload.get("loan"), operation_number)
+    return bool(recommendation and recommendation["requires_mortgage"])
 
 
 # Sample pagaré/crédito numbering scheme (Estructura Numeración Pagarés y Créditos). Only one
@@ -316,9 +340,10 @@ def find_duplicate_document_number(user_document_type, client_document_number, e
 
 
 def check_document_numbers(payload, client_id):
-    """Validates every document number against its own type, from the merged payload rather
-    than the patch alone: a patch can send either half of the pair while the other half came
-    from an earlier save, so only the merged result ever has both together."""
+    """Validates every document number against its own type, and each guarantor's type against
+    its kinship, from the merged payload rather than the patch alone: a patch can send one half
+    of a pair while the other half came from an earlier save, so only the merged result ever has
+    both together."""
     errors = []
     client = payload.get("client") or {}
     if client.get("user_document_type") is not None and client.get("client_document_number") is not None:
@@ -334,6 +359,10 @@ def check_document_numbers(payload, client_id):
             if not document_number_is_valid(guarantee["user_document_type"], guarantee["guarantee_document_number"]):
                 errors.append({"loc": ["body", "personal_guarantees", guarantee_id, "guarantee_document_number"],
                                 "msg": "Does not match its document type's format", "type": "value_error"})
+        if (guarantee.get("personal_guarantee_type_id") == PERSONAL_GUARANTEE_TYPE_ID
+                and guarantee.get("personal_guarantee_kinship_id") != SELF_GUARANTEE_KINSHIP_ID):
+            errors.append({"loc": ["body", "personal_guarantees", guarantee_id, "personal_guarantee_type_id"],
+                            "msg": "Solo puede usarse cuando el Vínculo es el del propio cliente.", "type": "value_error"})
     if errors:
         raise RequestValidationError(errors)
 
@@ -354,7 +383,93 @@ def fill_ciiu_cross_reference(merged):
     return merged
 
 
-def save_entry(process_data_id, subprocess_id, patch, client_id):
+def _is_pristine_guarantor_card(card, client):
+    """True if this card is still exactly what _co_debtor_templates could have produced -- nothing
+    a loan officer has typed into it (beyond a template's own preset fields) would be lost by
+    regenerating it to match a since-changed recommendation."""
+    non_empty = {key: value for key, value in (card or {}).items() if value not in (None, "")}
+    if not non_empty:
+        return True  # a blank placeholder (Socios como codeudores)
+    if set(non_empty) == {"personal_guarantee_type_id"}:
+        return True  # a numeric-recommendation placeholder, type only
+    if set(non_empty) == {
+        "personal_guarantee_kinship_id", "name", "personal_guarantee_type_id",
+        "user_document_type", "guarantee_document_number",
+    }:
+        return (
+            non_empty["personal_guarantee_kinship_id"] == SELF_GUARANTEE_KINSHIP_ID
+            and non_empty["personal_guarantee_type_id"] == PERSONAL_GUARANTEE_TYPE_ID
+            and non_empty["name"] == client.get("client_name")
+            and non_empty["user_document_type"] == client.get("user_document_type")
+            and non_empty["guarantee_document_number"] == client.get("client_document_number")
+        )
+    return False
+
+
+def _co_debtor_templates(recommendation, client):
+    """The personal_guarantees cards Codeudores recomendados currently calls for, as plain field
+    dicts (not yet keyed) -- [] once there's no recommendation to follow (Condiciones comerciales
+    isn't complete enough yet, or it's Hipoteca, which needs none; Garantía - Bien Inmueble becomes
+    the required section instead, compute_completion's mortgage_required). None for "Firma el
+    cliente" specifically, until Datos básicos has what it needs -- holding back is different from
+    "nothing needed", so an existing card isn't cleared out just because the wait continues.
+
+    - "Socios como codeudores" (include_partners): one blank card -- a partner/board co-debtor
+      isn't a specific person the system can predict, so nothing is preset.
+    - No guarantors at all ("Firma el cliente"): one card for the client's own signature, using
+      Datos básicos' own name and document.
+    - A guarantors count by type (e.g. 1 suficiente + 1 insuficiente): that many cards per type,
+      with only the type preset.
+    """
+    if not recommendation or recommendation["requires_mortgage"]:
+        return []
+    if recommendation["include_partners"]:
+        return [{}]
+    if not recommendation["guarantors"]:
+        name = client.get("client_name")
+        document_type, document_number = client.get("user_document_type"), client.get("client_document_number")
+        if not name or document_type is None or not document_number:
+            return None
+        return [{
+            "personal_guarantee_kinship_id": SELF_GUARANTEE_KINSHIP_ID,
+            "name": name,
+            "personal_guarantee_type_id": PERSONAL_GUARANTEE_TYPE_ID,
+            "user_document_type": document_type,
+            "guarantee_document_number": document_number,
+        }]
+    return [
+        {"personal_guarantee_type_id": int(type_id)}
+        for type_id, count in recommendation["guarantors"].items()
+        for _ in range(count)
+    ]
+
+
+def fill_recommended_co_debtor_templates(merged, operation_number):
+    """Keeps personal_guarantees in sync with Codeudores recomendados' own current recommendation
+    -- filled the moment one exists, and regenerated to match it again as Condiciones comerciales
+    keeps changing, for as long as every card is still exactly what some template produced. The
+    moment a loan officer types anything of their own into a card (a name, a document, an extra
+    card), none of them are touched again, however the recommendation goes on to change."""
+    client = merged.get("client") or {}
+    existing = merged.get("personal_guarantees") or {}
+    if existing and not all(_is_pristine_guarantor_card(card, client) for card in existing.values()):
+        return merged
+
+    recommendation = compute_recommended_co_debtors(client, merged.get("loan"), operation_number)
+    templates = _co_debtor_templates(recommendation, client)
+    if templates is None:
+        return merged
+
+    current_signature = sorted(json.dumps(card, sort_keys=True) for card in existing.values())
+    new_signature = sorted(json.dumps(template, sort_keys=True) for template in templates)
+    if current_signature == new_signature:
+        return merged
+
+    merged["personal_guarantees"] = {str(uuid4()): template for template in templates}
+    return merged
+
+
+def save_entry(process_data_id, subprocess_id, patch, client_id, operation_number):
     """Merges patch (RFC 7396) onto the stored payload and bumps process_data.version.
 
     Returns the merged payload and the new version. Raises RequestValidationError, leaving
@@ -364,6 +479,7 @@ def save_entry(process_data_id, subprocess_id, patch, client_id):
     with engine.begin() as connection:
         current = connection.execute(FIND_ENTRY, {"process_data_id": process_data_id, "subprocess_id": subprocess_id}).mappings().first()
         merged = fill_ciiu_cross_reference(merge_patch(current.payload if current else {}, patch))
+        merged = fill_recommended_co_debtor_templates(merged, operation_number)
         check_document_numbers(merged, client_id)
         connection.execute(UPSERT_ENTRY, {
             "process_data_id": process_data_id, "subprocess_id": subprocess_id, "payload": json.dumps(merged),

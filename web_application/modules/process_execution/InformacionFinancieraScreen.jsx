@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
+import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
 import NavBar from '../../components/NavBar.jsx'
 import SingleFileField from '../../components/SingleFileField.jsx'
+import DropOverlay, { isXlsx, isImage } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
@@ -35,7 +37,7 @@ async function withDownloadUrl(file, token) {
 // risk_bureau_queries and financial_information are both computed purely from file_counts
 // (process_data_entries.compute_completion), so autosaving here only ever attaches staged
 // uploads, never calls the data-entries PATCH route.
-export default function InformacionFinancieraScreen({ instance, subprocessId, token, onBack, onSelectStep }) {
+export default function InformacionFinancieraScreen({ instance, subprocessId, token, onBack, onSelectStep, pendingHighlight }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -47,6 +49,12 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
   const [files, setFiles] = useState({ 5: null, 6: null, 8: null, 9: [] })
   const [newSingleUploadIds, setNewSingleUploadIds] = useState({ 5: null, 6: null, 8: null })
   const [newImageUploadIds, setNewImageUploadIds] = useState([])
+  // Let a screen-wide drop (DropOverlay) feed a file straight into whichever of these is the one
+  // (or, for Consulta Centrales De Riesgo, one of the two) relevant right now.
+  const cedulaFileRef = useRef(null)
+  const consultaFileRef = useRef(null)
+  const financieraFileRef = useRef(null)
+  const financieraPhotosRef = useRef(null)
 
   const dirty = newSingleUploadIds[5] || newSingleUploadIds[6] || newSingleUploadIds[8] || newImageUploadIds.length > 0
 
@@ -75,8 +83,41 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instance.process_instance_id, subprocessId, token])
 
+  // Only one of these 2 accordions is ever open at a time -- the precondition that lets a dropped
+  // file (DropOverlay below) land unambiguously, since at most one open accordion ever has a file
+  // field (Consulta Centrales De Riesgo has two of its own, handled with its own split drop zone).
   function toggleSection(key) {
-    setOpen((current) => ({ ...current, [key]: !current[key] }))
+    setOpen((current) => ({ [key]: !current[key] }))
+  }
+
+  // Generar Acta clicked before everything required is done: opens and briefly flashes the given
+  // section, and leaves a momentary note when that's not the only thing still missing elsewhere.
+  const [highlightedSection, setHighlightedSection] = useState(null)
+  function highlightSection(rawKey, moreLeft) {
+    const key = accordionKeyFor(rawKey)
+    setOpen({ [key]: true })
+    setHighlightedSection(key)
+    if (moreLeft) setError('Hay más secciones pendientes por completar.')
+    setTimeout(() => setHighlightedSection(null), 1600)
+    if (moreLeft) setTimeout(() => setError((current) => (current === 'Hay más secciones pendientes por completar.' ? '' : current)), 4000)
+  }
+
+  // pendingHighlight: another screen sent the user here, with which section to open already
+  // decided -- run it once, right after mount.
+  useEffect(() => {
+    if (pendingHighlight) highlightSection(pendingHighlight.section, pendingHighlight.moreLeft)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function handleGenerarActaClick() {
+    const target = findGenerarActaTarget(completionSections, false)
+    if (!target) {
+      onSelectStep('acta', undefined, true)
+    } else if (target.step === 'financiera') {
+      highlightSection(target.section, target.moreLeft)
+    } else {
+      onSelectStep(target.step, undefined, false, { section: target.section, moreLeft: target.moreLeft })
+    }
   }
 
   // Remembers this instance's last-visited step and, on it, which accordion sections were open --
@@ -162,9 +203,54 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
     )
   }
 
+  // What a file dropped anywhere on the screen should land on, if anything -- exactly the one
+  // open accordion's own file field(s), since toggleSection above never leaves more than one open.
+  // Consulta Centrales De Riesgo has two of its own (Cédula + Autorización, Consulta), split left
+  // and right with their own colors so a drop never lands on the wrong one.
+  // Información Financiera pairs an XLSX field with a photo gallery -- told apart by the dragged
+  // file's own type, not by making the person choose between them.
+  const dropTargets = open.risk_bureau_queries
+    ? [
+        {
+          key: 'cedula',
+          label: 'Cédula + Autorización',
+          background: 'var(--background-info-selected)',
+          color: 'var(--content-info-selected)',
+          onDrop: (files) => cedulaFileRef.current?.acceptFile(files[0]),
+        },
+        {
+          key: 'consulta',
+          label: 'Consulta',
+          background: 'var(--color-violet-200)',
+          color: 'var(--color-violet-800)',
+          onDrop: (files) => consultaFileRef.current?.acceptFile(files[0]),
+        },
+      ]
+    : open.financial_information
+    ? [
+        {
+          key: 'financial_information',
+          label: 'Información Financiera',
+          background: 'var(--background-info-selected)',
+          color: 'var(--content-info-selected)',
+          accept: isXlsx,
+          onDrop: (files) => financieraFileRef.current?.acceptFile(files[0]),
+        },
+        {
+          key: 'financial_photos',
+          label: 'Fotos Información Financiera',
+          background: 'var(--color-green-200)',
+          color: 'var(--color-green-800)',
+          accept: isImage,
+          onDrop: (files) => financieraPhotosRef.current?.acceptFiles(files),
+        },
+      ]
+    : []
+
   return (
     <>
       <NavBar onBack={onBack} />
+      <DropOverlay targets={dropTargets} />
       <div className="screen-wide">
         <div className="data-header">
           <div className="data-header-title">
@@ -173,7 +259,11 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
           </div>
           <div className="data-header-actions">
             <span className="text-body-small text-muted">{completionPercent}% completo</span>
-            <button type="button" className="btn-primary" disabled={completionPercent < 100} onClick={() => onSelectStep('acta', undefined, true)}>
+            <button
+              type="button"
+              className={`btn-primary${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
+              onClick={handleGenerarActaClick}
+            >
               Generar Acta
             </button>
           </div>
@@ -187,9 +277,11 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
           progress={[(files[5] ? 1 : 0) + (files[6] ? 1 : 0), 2]}
           open={!!open.risk_bureau_queries}
           onToggle={() => toggleSection('risk_bureau_queries')}
+          highlighted={highlightedSection === 'risk_bureau_queries'}
         >
           <div className="field-grid">
             <SingleFileField
+              ref={cedulaFileRef}
               label="Cédula + Autorización"
               token={token}
               fileTypeId={5}
@@ -200,6 +292,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
               onDelete={() => handleDeleteSingleFile(5)}
             />
             <SingleFileField
+              ref={consultaFileRef}
               label="Consulta"
               token={token}
               fileTypeId={6}
@@ -218,6 +311,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
           progress={[files[8] ? 1 : 0, 1]}
           open={!!open.financial_information}
           onToggle={() => toggleSection('financial_information')}
+          highlighted={highlightedSection === 'financial_information'}
         >
           <div className="warning-banner">
             <i className="fi fi-rr-info" aria-hidden="true" />
@@ -229,6 +323,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
           </div>
           <div className="field-grid">
             <SingleFileField
+              ref={financieraFileRef}
               label="Información Financiera"
               token={token}
               fileTypeId={8}
@@ -241,6 +336,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
           </div>
           <p className="text-body-small text-muted">(Opcional) Fotos Información Financiera</p>
           <FotoRapida
+            ref={financieraPhotosRef}
             key={files[9].length}
             token={token}
             fileTypeId={9}

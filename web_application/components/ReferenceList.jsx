@@ -23,7 +23,7 @@ function emptyEntryFor(fields) {
   return entry
 }
 
-export default function ReferenceList({ entries, onChange, fields }) {
+export default function ReferenceList({ entries, onChange, fields, itemLabel }) {
   function updateEntry(id, key, value) {
     onChange({ ...entries, [id]: { ...entries[id], [key]: value } })
   }
@@ -40,9 +40,10 @@ export default function ReferenceList({ entries, onChange, fields }) {
 
   return (
     <>
-      {Object.entries(entries).map(([id, entry]) => (
+      {Object.entries(entries).map(([id, entry], index) => (
         <div key={id} className="reference-card">
           <div className="reference-card-top">
+            <span className="reference-card-label text-body-small">{itemLabel ? `${itemLabel} ${index + 1}` : ''}</span>
             <button type="button" className="reference-remove" onClick={() => removeEntry(id)} aria-label="Quitar referencia">
               <i className="fi fi-rr-cross-small" aria-hidden="true" />
             </button>

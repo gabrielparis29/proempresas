@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { apiFetch } from '../api.js'
 import Label from './Label.jsx'
 import PdfThumbnail from './PdfThumbnail.jsx'
@@ -17,7 +17,10 @@ const PDF_CONTENT_TYPE = 'application/pdf'
 // PDFs (not XLSX -- a spreadsheet has no "first page" to show) get a small preview underneath:
 // a local object URL for a just-picked file (instant, no need to wait on the upload), or the
 // existing file's presigned URL once a saved one comes back from the caller.
-export default function SingleFileField({ label, mandatory = false, token, fileTypeId, accept, contentType, existingFile, onChange, onDelete }) {
+const SingleFileField = forwardRef(function SingleFileField(
+  { label, mandatory = false, token, fileTypeId, accept, contentType, existingFile, onChange, onDelete },
+  ref,
+) {
   const [staged, setStaged] = useState(null)
   const previewUrlRef = useRef(null)
 
@@ -28,12 +31,18 @@ export default function SingleFileField({ label, mandatory = false, token, fileT
     }
   }
 
-  useEffect(() => revokeStagedPreview, [])
-
-  async function handleFile(event) {
+  function handleFile(event) {
     const file = event.target.files[0]
     event.target.value = ''
+
+    processFile(file)
+  }
+
+  useEffect(() => revokeStagedPreview, [])
+
+  async function processFile(file) {
     if (!file) return
+    if (staged?.status === 'uploading') return
     revokeStagedPreview()
     const previewUrl = contentType === PDF_CONTENT_TYPE ? URL.createObjectURL(file) : null
     previewUrlRef.current = previewUrl
@@ -56,7 +65,7 @@ export default function SingleFileField({ label, mandatory = false, token, fileT
 
   async function handleRemove() {
     if (staged) {
-      if (staged.uploadId) apiFetch(`/uploads/${staged.uploadId}`, { method: 'DELETE', token }).catch(() => {})
+      if (staged.uploadId) apiFetch(`/uploads/${staged.uploadId}`, { method: 'DELETE', token }).catch(() => { })
       revokeStagedPreview()
       setStaged(null)
       onChange(null)
@@ -66,12 +75,16 @@ export default function SingleFileField({ label, mandatory = false, token, fileT
     await onDelete()
   }
 
+  // Lets the screen itself feed in a file dropped anywhere on the page (DropOverlay) exactly as
+  // if it had been picked with "Seleccionar archivo" -- the field doesn't need its own drop zone.
+  useImperativeHandle(ref, () => ({ acceptFile: processFile }))
+
   const current = staged ?? (existingFile ? { name: existingFile.original_name, status: 'existing', previewUrl: existingFile.url } : null)
   const showPreview = contentType === PDF_CONTENT_TYPE && Boolean(current?.previewUrl)
 
   return (
     <div className="field">
-      <Label mandatory={mandatory}>{label}</Label>
+      {label && <Label mandatory={mandatory}>{label}</Label>}
       <div className="single-file-field">
         <span className="text-body-small text-muted">
           {current ? `${current.name}${current.status === 'uploading' ? '…' : ''}` : 'Sin archivo.'}
@@ -90,4 +103,6 @@ export default function SingleFileField({ label, mandatory = false, token, fileT
       {staged?.status === 'error' && <p className="field-error">{staged.reason}</p>}
     </div>
   )
-}
+})
+
+export default SingleFileField

@@ -54,7 +54,7 @@ def post_generate_document(
         raise APIError(412, "Precondition Failed", "stale_data", "The data changed since you last read it.")
 
     subprocess_id = find_process_steps(header["process_id"])[header["current_step"]]["subprocess_id"]
-    missing = missing_required_sections(instance_id, header["process_data_id"], subprocess_id)
+    missing = missing_required_sections(instance_id, header["process_data_id"], subprocess_id, header["client_id"], header["loan_id"])
     if missing:
         raise APIError(422, "Unprocessable Content", "incomplete_data", "The data is not complete yet.", missing=missing)
 

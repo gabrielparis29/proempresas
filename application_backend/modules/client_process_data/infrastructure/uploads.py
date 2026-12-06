@@ -46,7 +46,7 @@ DELETE_STAGED_UPLOAD = text("""
 
 FIND_INSTANCE_FOR_FILES = text("""
     SELECT pi.process_instance_id, pi.process_id, pi.current_step, pi.current_responsible_user_id,
-           pi.process_instance_status_id, pi.loan_id, pda.process_data_id, pda.consolidation_status_id
+           pi.process_instance_status_id, pi.client_id, pi.loan_id, pda.process_data_id, pda.consolidation_status_id
     FROM process_instance pi
     LEFT JOIN process_data pda ON pda.process_instance_id = pi.process_instance_id
     WHERE pi.process_instance_id = :process_instance_id

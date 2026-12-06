@@ -10,7 +10,9 @@ from modules.client_process_data.infrastructure.clients import create_client, fi
 from modules.client_process_data.infrastructure.process_data_entries import (
     REQUIRED_SECTIONS,
     compute_completion,
+    count_client_operations,
     file_counts_of,
+    requires_mortgage_for,
     update_completion_percent,
 )
 from modules.client_process_data.infrastructure import object_storage
@@ -95,7 +97,7 @@ FIND_ASSIGNMENT = text("""
 """)
 
 FIND_INSTANCE_FOR_ACTION = text("""
-    SELECT pi.process_instance_id, pi.process_id, pi.client_id, pi.current_step, pi.process_instance_status_id,
+    SELECT pi.process_instance_id, pi.process_id, pi.client_id, pi.loan_id, pi.current_step, pi.process_instance_status_id,
            pi.current_responsible_user_id, pda.process_data_id, pda.version, pda.consolidation_status_id
     FROM process_instance pi
     LEFT JOIN process_data pda ON pda.process_instance_id = pi.process_instance_id
@@ -306,16 +308,25 @@ def lock_first_contact(process_data_id, subprocess_id):
         connection.execute(LOCK_FIRST_CONTACT, {"process_data_id": process_data_id, "subprocess_id": subprocess_id})
 
 
-def missing_required_sections(process_instance_id, process_data_id, subprocess_id):
+def missing_required_sections(process_instance_id, process_data_id, subprocess_id, client_id, loan_id):
     """Required section keys not yet satisfied, in order. Shares its completeness rule with
-    completion.percent (compute_completion), so a section means the same thing in both places."""
+    completion.percent (compute_completion), so a section means the same thing in both places --
+    when Codeudores recomendados' own Hipoteca case applies, Garantía - Bien Inmueble
+    (property_guarantee) replaces Codeudores (personal_guarantees) in the required set, since a
+    mortgage makes co-debtors unnecessary to fill at all."""
     with engine.connect() as connection:
         row = connection.execute(FIND_ENTRY_PAYLOAD, {
             "process_data_id": process_data_id, "subprocess_id": subprocess_id,
         }).first()
     payload = (row.payload if row else {}) or {}
-    sections = compute_completion(payload, file_counts_of(process_instance_id))["sections"]
-    return [section for section in REQUIRED_SECTIONS if not sections[section]]
+    operation_number = count_client_operations(client_id, loan_id)
+    mortgage_required = requires_mortgage_for(payload, operation_number)
+    sections = compute_completion(payload, file_counts_of(process_instance_id), mortgage_required)["sections"]
+    if mortgage_required:
+        required = [section for section in REQUIRED_SECTIONS if section != "personal_guarantees"] + ["property_guarantee"]
+    else:
+        required = REQUIRED_SECTIONS
+    return [section for section in required if not sections[section]]
 
 
 def advance_process_instance(process_instance_id, completed_step):

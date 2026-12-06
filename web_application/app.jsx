@@ -269,7 +269,7 @@ export default function App() {
   }
 
   if (levantamiento) {
-    const { instance, subprocessId, step, redirectError, autoGenerate } = levantamiento
+    const { instance, subprocessId, step, redirectError, autoGenerate, pendingHighlight } = levantamiento
     const shared = {
       instance,
       subprocessId,
@@ -280,13 +280,20 @@ export default function App() {
       // can fix, caught while generating or approving the Acta on a later step. autoGenerate:
       // the header's own Generar Acta button sends it true, so arriving at the Acta step goes
       // straight into generating instead of landing on a second Generar Acta to press.
-      onSelectStep: (nextStep, nextRedirectError, nextAutoGenerate) =>
-        setLevantamiento({ instance, subprocessId, step: nextStep, redirectError: nextRedirectError, autoGenerate: nextAutoGenerate }),
+      // pendingHighlight: Generar Acta clicked early sends the user to the most leftward step
+      // still missing something, with which section to open and flash waiting there already --
+      // left undefined (clearing it) by every ordinary StepCounter tab switch, which only ever
+      // passes the step itself.
+      onSelectStep: (nextStep, nextRedirectError, nextAutoGenerate, nextPendingHighlight) =>
+        setLevantamiento({
+          instance, subprocessId, step: nextStep, redirectError: nextRedirectError,
+          autoGenerate: nextAutoGenerate, pendingHighlight: nextPendingHighlight,
+        }),
     }
-    if (step === 'prestamo') return <InformacionPrestamoScreen {...shared} />
-    if (step === 'financiera') return <InformacionFinancieraScreen {...shared} />
+    if (step === 'prestamo') return <InformacionPrestamoScreen {...shared} pendingHighlight={pendingHighlight} />
+    if (step === 'financiera') return <InformacionFinancieraScreen {...shared} pendingHighlight={pendingHighlight} />
     if (step === 'acta') return <ActaScreen {...shared} autoGenerate={autoGenerate} />
-    return <InformacionClienteScreen {...shared} redirectError={redirectError} />
+    return <InformacionClienteScreen {...shared} redirectError={redirectError} pendingHighlight={pendingHighlight} />
   }
 
   return (

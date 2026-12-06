@@ -476,7 +476,10 @@
   cursor: pointer;
 }
 
-.btn-primary:disabled {
+.btn-primary:disabled,
+/* Generar Acta looks exactly as disabled while something required is still missing, but stays a
+   real, clickable button -- an early click is what triggers its own highlight-the-gap behavior. */
+.btn-primary-muted {
   background: var(--color-neutral-100);
   color: var(--content-medium);
   cursor: not-allowed;
@@ -724,6 +727,15 @@
   background: var(--background-base-full);
 }
 
+.accordion-highlight {
+  animation: accordion-flash 1.6s ease-out;
+}
+
+@keyframes accordion-flash {
+  0%, 55% { border-color: var(--content-negative); }
+  100% { border-color: var(--color-neutral-200); }
+}
+
 .accordion-open {
   border: 3px solid var(--color-brand-500);
 }
@@ -890,7 +902,13 @@
 
 .reference-card-top {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reference-card-label {
+  font-weight: var(--weight-bold);
+  color: var(--content-medium);
 }
 
 .reference-remove {
@@ -1429,4 +1447,23 @@
   background: var(--background-base-full);
   color: var(--content-full);
   cursor: pointer;
+}
+
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+}
+
+.drop-overlay-zone {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-xl);
+  margin: var(--space-l);
+  border: 4px dashed currentColor;
+  border-radius: var(--space-l);
 }

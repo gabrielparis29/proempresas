@@ -1,4 +1,4 @@
-from modules.client_process_data.infrastructure.process_data_entries import compute_completion, compute_monthly_fee
+from modules.client_process_data.infrastructure.process_data_entries import compute_completion, compute_monthly_fee, requires_mortgage_for
 
 COMPLETE_CLIENT = {
     "client_type_id": 0, "client_name": "x", "user_document_type": 1, "client_document_number": "1",
@@ -17,6 +17,10 @@ COMPLETE_LOAN = {
 COMPLETE_GUARANTEE = {
     "personal_guarantee_kinship_id": 0, "name": "x", "personal_guarantee_type_id": 0,
     "user_document_type": 1, "guarantee_document_number": "1",
+}
+COMPLETE_PROPERTY_GUARANTEE = {
+    "property_type_id": 0, "property_registration_number": "050-1234567",
+    "property_commercial_value": 100000000, "property_cadastral_value": 90000000, "description": "x",
 }
 ALL_REQUIRED_FILES = {1: 1, 5: 1, 6: 1, 8: 1, 10: 1}
 
@@ -95,3 +99,47 @@ def test_monthly_fee_adds_insurance_value_flat_on_top():
         "insurance_value": 50000,
     })
     assert with_insurance == base + 50000
+
+
+def test_mortgage_required_adds_property_guarantee_to_the_weighting():
+    payload = {
+        "client": COMPLETE_CLIENT, "qualitative_report": COMPLETE_QUALITATIVE_REPORT,
+        "loan": COMPLETE_LOAN, "personal_guarantees": {"g1": COMPLETE_GUARANTEE},
+    }
+    without_mortgage = compute_completion(payload, ALL_REQUIRED_FILES)
+    with_mortgage = compute_completion(payload, ALL_REQUIRED_FILES, mortgage_required=True)
+    assert without_mortgage["percent"] == 100
+    assert with_mortgage["percent"] < 100
+    assert with_mortgage["tabs"]["loan"] is False
+
+
+def test_mortgage_required_is_satisfied_once_property_guarantee_is_filled():
+    payload = {
+        "client": COMPLETE_CLIENT, "qualitative_report": COMPLETE_QUALITATIVE_REPORT,
+        "loan": COMPLETE_LOAN, "personal_guarantees": {"g1": COMPLETE_GUARANTEE},
+        "property_guarantee": COMPLETE_PROPERTY_GUARANTEE,
+    }
+    result = compute_completion(payload, ALL_REQUIRED_FILES, mortgage_required=True)
+    assert result["percent"] == 100
+    assert result["tabs"]["loan"] is True
+
+
+def test_mortgage_required_does_not_need_personal_guarantees_at_all():
+    """Hipoteca replaces Codeudores in the required set -- co-debtors aren't needed to generate
+    the document once a mortgage is the recommendation, even with no personal_guarantees card."""
+    payload = {
+        "client": COMPLETE_CLIENT, "qualitative_report": COMPLETE_QUALITATIVE_REPORT,
+        "loan": COMPLETE_LOAN, "property_guarantee": COMPLETE_PROPERTY_GUARANTEE,
+    }
+    result = compute_completion(payload, ALL_REQUIRED_FILES, mortgage_required=True)
+    assert result["percent"] == 100
+    assert result["tabs"]["loan"] is True
+
+
+def test_requires_mortgage_for_above_the_top_band():
+    payload = {"client": COMPLETE_CLIENT, "loan": {**COMPLETE_LOAN, "loan_amount": 60_000_000}}
+    assert requires_mortgage_for(payload, operation_number=1) is True
+
+
+def test_requires_mortgage_for_false_within_bands():
+    assert requires_mortgage_for({"client": COMPLETE_CLIENT, "loan": COMPLETE_LOAN}, operation_number=1) is False

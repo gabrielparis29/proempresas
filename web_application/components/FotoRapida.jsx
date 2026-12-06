@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { apiFetch } from '../api.js'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png']
@@ -35,7 +35,10 @@ async function convertToJpeg(file) {
 // the caller knows which instance it's attached to and what completion it affects; a freshly
 // staged, not-yet-attached one is just discarded locally with no confirmation, the same as always
 // -- nothing has actually been saved yet for there to be anything to lose.
-export default function FotoRapida({ token, onChange, fileTypeId = 1, existingPhotos = [], onDeleteExisting }) {
+const FotoRapida = forwardRef(function FotoRapida(
+  { token, onChange, fileTypeId = 1, existingPhotos = [], onDeleteExisting },
+  ref,
+) {
   const [photos, setPhotos] = useState([])
   const inputRef = useRef(null)
 
@@ -87,6 +90,10 @@ export default function FotoRapida({ token, onChange, fileTypeId = 1, existingPh
     Array.from(event.target.files).forEach(stage)
     event.target.value = ''
   }
+
+  // Lets the screen itself feed in files dropped anywhere on the page (DropOverlay), exactly as
+  // if they'd been picked with "Agregar foto".
+  useImperativeHandle(ref, () => ({ acceptFiles: (files) => Array.from(files).forEach(stage) }))
 
   function remove(photo) {
     setPhotos((current) => current.filter((item) => item.localId !== photo.localId))
@@ -143,4 +150,6 @@ export default function FotoRapida({ token, onChange, fileTypeId = 1, existingPh
       {firstError && <p className="field-error">{firstError.reason}</p>}
     </div>
   )
-}
+})
+
+export default FotoRapida

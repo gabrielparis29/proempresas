@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 // Matches Figma's per-section component (DesktopDatosBasicosCliente, DesktopInformeCualitativo,
 // etc.): a check-badge that fills in brand-500 once the section's own data is complete (per
 // completion.sections, the same flags compute_completion already reports), a title, and a caret
@@ -8,9 +10,17 @@
 // whose total is 1 (Información Financiera's single required file shows "0/1"/"1/1"). count is a
 // plain number instead, for a repeating list with no fixed total -- Fotos de la actividad,
 // Referencias and Codeudores show how many items are there, not a fraction of some target.
-export default function AccordionSection({ title, complete, progress, count, open, onToggle, children }) {
+// highlighted is Generar Acta's own "here's what's still missing" cue, clicked before everything
+// required is done: scrolls itself into view and flashes its border red for a moment, the native
+// way (scrollIntoView, a plain CSS animation) rather than a bespoke overlay or toast.
+export default function AccordionSection({ title, complete, progress, count, open, onToggle, highlighted, children }) {
+  const rootRef = useRef(null)
+  useEffect(() => {
+    if (highlighted) rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [highlighted])
+
   return (
-    <div className={`accordion${open ? ' accordion-open' : ''}`}>
+    <div ref={rootRef} className={`accordion${open ? ' accordion-open' : ''}${highlighted ? ' accordion-highlight' : ''}`}>
       <button type="button" className="accordion-header" onClick={onToggle}>
         <span className="accordion-title">
           {complete !== undefined && (

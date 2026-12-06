@@ -1,4 +1,8 @@
+import useArrowKeyTabs from './useArrowKeyTabs.js'
+
 export default function TabBar({ tabs, active, onChange }) {
+  useArrowKeyTabs(tabs.map((tab) => tab.key), active, onChange)
+
   return (
     <div className="tab-bar">
       {tabs.map((tab) => {

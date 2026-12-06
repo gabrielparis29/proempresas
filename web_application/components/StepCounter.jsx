@@ -1,30 +1,33 @@
-// Each tab's own mandatory sections (process_data_entries.REQUIRED_SECTION_WEIGHTS, minus the
-// other tabs' keys) -- how many of them completion.sections already reports true decides this
-// tab's own "2/3". A tab with only one is shown with no number: the same rule AccordionSection
-// applies to a single-field section (its own checkmark already says it all).
-const STEPS = [
-  { key: 'cliente', label: 'Información del cliente', sections: ['basic_data', 'qualitative_report', 'activity_photos'] },
-  { key: 'prestamo', label: 'Información del préstamo', sections: ['loan_conditions', 'personal_guarantees'] },
-  { key: 'financiera', label: 'Información financiera', sections: ['risk_bureau_queries', 'financial_information'] },
-]
+import useArrowKeyTabs from './useArrowKeyTabs.js'
+import { requiredSectionsByStep } from '../required_sections.js'
+
+const LABELS = {
+  cliente: 'Información del cliente',
+  prestamo: 'Información del préstamo',
+  financiera: 'Información financiera',
+}
 
 // Shared by every Levantamiento data-entry screen -- every step is clickable. Acta de visita
-// isn't one of these tabs: it's reached through the Generar Acta button in the header instead,
-// gated on completion the same way the tabs never were.
-export default function StepCounter({ active, onSelect, completionSections = {} }) {
+// isn't one of these tabs: it's reached through the Generar Acta button in the header instead.
+// mortgageRequired (only Información del préstamo ever passes it) swaps which section this own
+// tab's own "X/Y" counts, the same way required_sections.js's shared grouping does everywhere else.
+export default function StepCounter({ active, onSelect, completionSections = {}, mortgageRequired = false }) {
+  const steps = requiredSectionsByStep(mortgageRequired)
+  useArrowKeyTabs(steps.map((step) => step.step), active, onSelect)
+
   return (
     <div className="step-counter">
-      {STEPS.map((step) => {
-        const filled = step.sections.filter((key) => completionSections[key]).length
+      {steps.map(({ step, sections }) => {
+        const filled = sections.filter((key) => completionSections[key]).length
         return (
           <button
-            key={step.key}
+            key={step}
             type="button"
-            className={`step-item${step.key === active ? ' step-item-active' : ''}`}
-            onClick={() => onSelect(step.key)}
+            className={`step-item${step === active ? ' step-item-active' : ''}`}
+            onClick={() => onSelect(step)}
           >
-            {step.label}
-            {step.sections.length > 1 && <span className="step-item-progress">{filled}/{step.sections.length}</span>}
+            {LABELS[step]}
+            {sections.length > 1 && <span className="step-item-progress">{filled}/{sections.length}</span>}
           </button>
         )
       })}

@@ -37,6 +37,7 @@ from modules.client_process_data.infrastructure.process_data_entries import (
     find_files,
     find_instance_header,
     find_subprocess,
+    requires_mortgage_for,
     save_entry,
     update_completion_percent
 )
@@ -114,6 +115,7 @@ class SaveEntryResponse(BaseModel):
     version: str
     completion: Completion
     derived: Derived
+    payload: dict
 
 
 CONTENT_TYPES = Literal[
@@ -221,6 +223,8 @@ def get_process_data(process_instance_id: str, user=Depends(current_user)):
     entries = find_entries(header["process_data_id"])
     payload = entries[0]["payload"] if entries else {}
     file_counts = file_counts_of(parse_id(process_instance_id))
+    operation_number = count_client_operations(header["client_id"], header["loan_id"])
+    mortgage_required = requires_mortgage_for(payload, operation_number)
     return {
         "process_instance_id": process_instance_id,
         "consolidation_status_id": header["consolidation_status_id"],
@@ -229,8 +233,8 @@ def get_process_data(process_instance_id: str, user=Depends(current_user)):
         "consolidated_at": header["consolidated_at"],
         "entries": [entry_of(row) for row in entries],
         "files": find_files(parse_id(process_instance_id)),
-        "completion": compute_completion(payload, file_counts),
-        "derived": derived_of(payload, count_client_operations(header["client_id"], header["loan_id"]), header["consecutive_number"]),
+        "completion": compute_completion(payload, file_counts, mortgage_required),
+        "derived": derived_of(payload, operation_number, header["consecutive_number"]),
     }
 
 
@@ -275,15 +279,18 @@ def save_process_data_entry(
         raise APIError(403, "Forbidden", "viewport_rule", "Info inputs is only available on desktop.",
                        allowed_viewports=["desktop"])
 
+    operation_number = count_client_operations(header["client_id"], header["loan_id"])
     merged, version = save_entry(header["process_data_id"], subprocess["subprocess_id"],
-                                  patch.model_dump(exclude_unset=True, mode="json"), header["client_id"])
+                                  patch.model_dump(exclude_unset=True, mode="json"), header["client_id"], operation_number)
     file_counts = file_counts_of(instance_id)
-    completion = compute_completion(merged, file_counts)
+    mortgage_required = requires_mortgage_for(merged, operation_number)
+    completion = compute_completion(merged, file_counts, mortgage_required)
     update_completion_percent(header["process_data_id"], completion["percent"])
     response = JSONResponse({
         "version": str(version),
         "completion": completion,
-        "derived": derived_of(merged, count_client_operations(header["client_id"], header["loan_id"]), header["consecutive_number"]),
+        "payload": merged,
+        "derived": derived_of(merged, operation_number, header["consecutive_number"]),
     })
     response.headers["ETag"] = f'"{version}"'
     return response
@@ -364,7 +371,9 @@ def post_attach_file(
     response.status_code = 200 if outcome["outcome"] == "already_attached" else 201
     entry = find_entry(instance["process_data_id"], subprocess["subprocess_id"])
     payload = entry["payload"] if entry else {}
-    completion = compute_completion(payload, file_counts_of(instance_id))
+    operation_number = count_client_operations(instance["client_id"], instance["loan_id"])
+    mortgage_required = requires_mortgage_for(payload, operation_number)
+    completion = compute_completion(payload, file_counts_of(instance_id), mortgage_required)
     update_completion_percent(instance["process_data_id"], completion["percent"])
     return {"file": outcome["file"], "completion": completion}
 
@@ -406,7 +415,9 @@ def delete_file_route(
 
     entry = find_entry(instance["process_data_id"], subprocess["subprocess_id"])
     payload = entry["payload"] if entry else {}
-    completion = compute_completion(payload, file_counts_of(instance_id))
+    operation_number = count_client_operations(instance["client_id"], instance["loan_id"])
+    mortgage_required = requires_mortgage_for(payload, operation_number)
+    completion = compute_completion(payload, file_counts_of(instance_id), mortgage_required)
     update_completion_percent(instance["process_data_id"], completion["percent"])
     return {"completion": completion}
 
