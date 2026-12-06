@@ -355,6 +355,20 @@
   color: var(--content-disabled);
 }
 
+.field-select-locked {
+  padding-left: var(--space-9xl);
+}
+
+.field-select-lock {
+  position: absolute;
+  left: var(--space-l);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--content-disabled);
+  font-size: var(--fs-caption);
+}
+
 .account-selector {
   background: var(--background-base-full);
   border-radius: var(--space-l);

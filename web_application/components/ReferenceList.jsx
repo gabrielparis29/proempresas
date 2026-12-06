@@ -26,14 +26,28 @@ function emptyEntryFor(fields) {
 // Mirrors process_data_entries.SELF_GUARANTEE_KINSHIP_ID / PERSONAL_GUARANTEE_TYPE_ID -- a
 // codeudor card for the client's own signature always pairs with exactly this type, the same
 // pairing the backend itself enforces on save.
-const SELF_GUARANTEE_KINSHIP_ID = 14
-const PERSONAL_GUARANTEE_TYPE_ID = 2
+export const SELF_GUARANTEE_KINSHIP_ID = 14
+export const PERSONAL_GUARANTEE_TYPE_ID = 2
+
+// A field's options/disabled/locked can each be the plain value every card shares, or a function
+// of that card's own entry -- e.g. Tipo de codeudor only offers Personal, and only disables
+// itself locked to it, on a card whose Vínculo is the client's own signature.
+function resolve(prop, entry) {
+  return typeof prop === 'function' ? prop(entry) : prop
+}
 
 export default function ReferenceList({ entries, onChange, fields, itemLabel }) {
   function updateEntry(id, key, value) {
     const patch = { [key]: value }
-    if (key === 'personal_guarantee_kinship_id' && value === SELF_GUARANTEE_KINSHIP_ID) {
-      patch.personal_guarantee_type_id = PERSONAL_GUARANTEE_TYPE_ID
+    if (key === 'personal_guarantee_kinship_id') {
+      if (value === SELF_GUARANTEE_KINSHIP_ID) {
+        patch.personal_guarantee_type_id = PERSONAL_GUARANTEE_TYPE_ID
+      } else if (entries[id].personal_guarantee_type_id === PERSONAL_GUARANTEE_TYPE_ID) {
+        // Personal only ever pairs with Firma personal -- moving Vínculo away from it must clear
+        // the now-invalid Personal value, or the backend rejects the save (and the <select>, with
+        // no matching option left, would silently show its first option instead of the real state).
+        patch.personal_guarantee_type_id = null
+      }
     }
     onChange({ ...entries, [id]: { ...entries[id], ...patch } })
   }
@@ -66,8 +80,9 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel }) 
                     label={field.label}
                     value={entry[field.key] ?? ''}
                     onChange={(event) => updateEntry(id, field.key, Number(event.target.value))}
-                    options={field.options}
-                    disabled={field.key === 'personal_guarantee_type_id' && entry.personal_guarantee_kinship_id === SELF_GUARANTEE_KINSHIP_ID}
+                    options={resolve(field.options, entry)}
+                    disabled={resolve(field.disabled, entry)}
+                    locked={resolve(field.locked, entry)}
                   />
                 ) : field.type === 'date' ? (
                   <DateField

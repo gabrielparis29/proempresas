@@ -16,7 +16,7 @@ import SingleFileField from '../../components/SingleFileField.jsx'
 import DropOverlay, { isPdf, isImage } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
-import ReferenceList from '../../components/ReferenceList.jsx'
+import ReferenceList, { SELF_GUARANTEE_KINSHIP_ID, PERSONAL_GUARANTEE_TYPE_ID } from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 
@@ -56,10 +56,24 @@ const CODEUDOR_SUBTABS = [
   { key: 'basica', label: 'Información básica' },
 ]
 
+function isSelfGuarantee(entry) {
+  return entry.personal_guarantee_kinship_id === SELF_GUARANTEE_KINSHIP_ID
+}
+
 const GUARANTOR_FIELDS = (kinships, types) => [
   { key: 'personal_guarantee_kinship_id', label: 'Vínculo', type: 'select', options: kinships },
   { key: 'name', label: 'Nombre completo', type: 'text' },
-  { key: 'personal_guarantee_type_id', label: 'Tipo de codeudor', type: 'select', options: types },
+  {
+    key: 'personal_guarantee_type_id',
+    label: 'Tipo de codeudor',
+    type: 'select',
+    // Personal only ever means "this is the client's own signature" -- never a free choice for
+    // anyone else's card, and always locked to it (with a lock icon, like Firma personal's own)
+    // once Vínculo actually is that.
+    options: (entry) => (isSelfGuarantee(entry) ? types : types.filter((type) => type.value !== PERSONAL_GUARANTEE_TYPE_ID)),
+    disabled: isSelfGuarantee,
+    locked: isSelfGuarantee,
+  },
   // A codeudor is always a person, never a company -- NIT never applies.
   { key: 'user_document_type', label: 'Tipo de documento', type: 'select', options: NATURAL_DOCUMENT_TYPES },
   { key: 'guarantee_document_number', label: 'No. Identificación', type: 'document-number' },
@@ -149,7 +163,11 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
         setCatalogs({
           loanDestinations: allCatalogs['loan-destinations'].map((item) => ({ value: item.id, label: item.description })),
           portfolios: allCatalogs.portfolios.map((item) => ({ value: item.id, label: item.description })),
-          personalGuaranteeKinships: allCatalogs['personal-guarantee-kinships'].map((item) => ({ value: item.id, label: item.description })),
+          // Firma personal (the client's own signature) goes first -- the one codeudores
+          // recomendados itself can pick automatically, so it's the one most worth seeing first.
+          personalGuaranteeKinships: allCatalogs['personal-guarantee-kinships']
+            .map((item) => ({ value: item.id, label: item.description }))
+            .sort((a, b) => (a.value === SELF_GUARANTEE_KINSHIP_ID ? -1 : b.value === SELF_GUARANTEE_KINSHIP_ID ? 1 : 0)),
           personalGuaranteeTypes: allCatalogs['personal-guarantee-types'].map((item) => ({ value: item.id, label: item.description })),
           propertyTypes: allCatalogs['property-types'].map((item) => ({ value: item.id, label: item.description })),
           vehicleTypes: allCatalogs['vehicle-types'].map((item) => ({ value: item.id, label: item.description })),
