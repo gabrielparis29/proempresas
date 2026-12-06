@@ -312,6 +312,12 @@
   border-color: var(--color-brand-500);
 }
 
+.field-input:disabled {
+  background: var(--color-neutral-100);
+  color: var(--content-disabled);
+  cursor: not-allowed;
+}
+
 .field-input-error {
   border-color: var(--color-red-500);
 }
@@ -343,6 +349,10 @@
   transform: translateY(-50%);
   pointer-events: none;
   color: var(--content-full);
+}
+
+.field-select:disabled ~ .field-select-caret {
+  color: var(--content-disabled);
 }
 
 .account-selector {
