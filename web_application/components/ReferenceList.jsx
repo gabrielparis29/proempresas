@@ -56,9 +56,10 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
   }
 
   function removeEntry(id) {
-    const next = { ...entries }
-    delete next[id]
-    onChange(next)
+    // null, not just omitted -- the backend applies this as an RFC 7396 merge-patch, where only an
+    // explicit null for the key deletes it; dropping it from the object here would instead leave
+    // the card untouched in storage; it comes right back on the next save or reload.
+    onChange({ ...entries, [id]: null })
   }
 
   function addEntry() {
@@ -67,7 +68,7 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
 
   return (
     <>
-      {Object.entries(entries).map(([id, entry], index) => (
+      {Object.entries(entries).filter(([, entry]) => entry).map(([id, entry], index) => (
         <div key={id} className="reference-card">
           <div className="reference-card-top">
             <span className="reference-card-label text-body-small">{itemLabel ? `${itemLabel} ${index + 1}` : ''}</span>

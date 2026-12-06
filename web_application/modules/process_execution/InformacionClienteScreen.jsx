@@ -46,7 +46,9 @@ function countFilled(values, keys) {
 // counts once every one of its fields is filled -- an empty or half-filled card some fields some
 // blank stays out of the count instead of showing as "1" just for existing.
 function countCompleteEntries(entries, keys) {
-  return Object.values(entries).filter((entry) => keys.every((key) => entry[key] !== undefined && entry[key] !== null && entry[key] !== '')).length
+  // A just-deleted card is marked null (ReferenceList.removeEntry), not dropped from the object,
+  // until the save round-trip clears it out -- still worth filtering out here in the meantime.
+  return Object.values(entries).filter((entry) => entry && keys.every((key) => entry[key] !== undefined && entry[key] !== null && entry[key] !== '')).length
 }
 
 // Mirrors patch_models.EMAIL_PATTERN -- shown inline the moment it doesn't match, instead of only
