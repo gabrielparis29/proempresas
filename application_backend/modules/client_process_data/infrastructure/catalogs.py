@@ -10,6 +10,7 @@ CATALOGS = {
     "user-document-types": ("user_document_type", "user_document_type"),
     "client-types": ("client_type", "client_type_id"),
     "ciiu-codes": ("ciiu_code", "ciiu_code"),
+    "cities": ("city", "city_id"),
     "kinships": ("kinship", "kinship_id"),
     "payment-methods": ("payment_method", "payment_method_id"),
     "loan-statuses": ("loan_status", "loan_status_id"),
@@ -40,6 +41,15 @@ SEARCH_CIIU_CODES = text("""
 """)
 
 
+# Same accent-insensitive substring match as SEARCH_CIIU_CODES.
+SEARCH_CITIES = text("""
+    SELECT city_id AS id, description
+    FROM city
+    WHERE strpos(translate(lower(description), 'áéíóúüñ', 'aeiouun'), translate(lower(:q), 'áéíóúüñ', 'aeiouun')) > 0
+    ORDER BY description
+""")
+
+
 def catalog_items(connection, name):
     table, id_column = CATALOGS[name]
     rows = connection.execute(text(f"SELECT {id_column} AS id, description FROM {table} ORDER BY {id_column}"))
@@ -59,3 +69,8 @@ def find_catalog(name):
 def search_ciiu_codes(q):
     with engine.connect() as connection:
         return [dict(row) for row in connection.execute(SEARCH_CIIU_CODES, {"q": q}).mappings()]
+
+
+def search_cities(q):
+    with engine.connect() as connection:
+        return [dict(row) for row in connection.execute(SEARCH_CITIES, {"q": q}).mappings()]

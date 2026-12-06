@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
-import { DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
+import { DOCUMENT_TYPES, NATURAL_DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
 import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
 import NavBar from '../../components/NavBar.jsx'
@@ -11,6 +11,7 @@ import PhoneField from '../../components/PhoneField.jsx'
 import DateField from '../../components/DateField.jsx'
 import BooleanField from '../../components/BooleanField.jsx'
 import CiiuField from '../../components/CiiuField.jsx'
+import CityField from '../../components/CityField.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import DropOverlay from '../../components/DropOverlay.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
@@ -26,14 +27,13 @@ const ACTIVITY_PHOTO_FILE_TYPE = 1
 // before this screen's own entry (if any) has its own client_type_id saved.
 const CLIENT_TYPE_OF_DOCUMENT = { 0: 1, 1: 0, 2: 0 }
 const CLIENT_TYPES = [{ value: 0, label: 'Natural' }, { value: 1, label: 'Jurídico' }]
-const NATURAL_DOCUMENT_TYPES = DOCUMENT_TYPES.filter((type) => type.value !== 0)
 
-// Mirrors process_data_entries.BASIC_DATA_FIELDS -- Datos básicos' own "7/12" counts exactly
+// Mirrors process_data_entries.BASIC_DATA_FIELDS -- Datos básicos' own "7/14" counts exactly
 // these keys on `client`, the same ones basic_data's own completion flag already checks.
 const BASIC_DATA_KEYS = [
   'client_type_id', 'client_name', 'user_document_type', 'client_document_number', 'birth_date',
-  'client_ciiu_code', 'client_email', 'client_contact_number', 'client_main_address',
-  'client_height', 'client_weight', 'owns_real_estate',
+  'birth_city_id', 'client_ciiu_code', 'client_email', 'client_contact_number', 'client_main_address',
+  'main_address_city_id', 'client_height', 'client_weight', 'owns_real_estate',
 ]
 
 // Mirrors process_data_entries.fields_filled: present and non-blank, not just truthy (so a
@@ -47,6 +47,15 @@ function countFilled(values, keys) {
 // blank stays out of the count instead of showing as "1" just for existing.
 function countCompleteEntries(entries, keys) {
   return Object.values(entries).filter((entry) => keys.every((key) => entry[key] !== undefined && entry[key] !== null && entry[key] !== '')).length
+}
+
+// Mirrors patch_models.EMAIL_PATTERN -- shown inline the moment it doesn't match, instead of only
+// surfacing as a failed autosave with a generic "datos inválidos" once the backend rejects it.
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+function emailError(value) {
+  if (!value) return null
+  return EMAIL_PATTERN.test(value) ? null : 'Formato de correo inválido.'
 }
 
 const QUALITATIVE_FIELDS = [
@@ -417,6 +426,12 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
               value={client.birth_date ?? ''}
               onChange={(event) => updateClient('birth_date', event.target.value)}
             />
+            <CityField
+              label={isJuridico ? 'Ciudad de fundación' : 'Ciudad de nacimiento'}
+              value={client.birth_city_id ?? null}
+              onChange={(id) => updateClient('birth_city_id', id)}
+              token={token}
+            />
             <CiiuField
               label="Código CIIU"
               value={client.client_ciiu_code ?? ''}
@@ -427,7 +442,8 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
               label="Correo electrónico"
               type="email"
               value={client.client_email ?? ''}
-              onChange={(event) => updateClient('client_email', event.target.value)}
+              onChange={(event) => updateClient('client_email', event.target.value.replace(/\s+/g, '').toLowerCase())}
+              error={emailError(client.client_email)}
             />
             <PhoneField
               label="Número de Celular"
@@ -439,14 +455,20 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
               value={client.client_main_address ?? ''}
               onChange={(event) => updateClient('client_main_address', event.target.value)}
             />
+            <CityField
+              label="Ciudad de residencia"
+              value={client.main_address_city_id ?? null}
+              onChange={(id) => updateClient('main_address_city_id', id)}
+              token={token}
+            />
             <TextField
-              label="Estatura R. Legal (cm)"
+              label={isJuridico ? 'Estatura R. Legal (cm)' : 'Estatura (cm)'}
               type="number"
               value={client.client_height ?? ''}
               onChange={(event) => updateClient('client_height', Number(event.target.value))}
             />
             <TextField
-              label="Peso R. Legal (kg)"
+              label={isJuridico ? 'Peso R. Legal (kg)' : 'Peso (kg)'}
               type="number"
               value={client.client_weight ?? ''}
               onChange={(event) => updateClient('client_weight', Number(event.target.value))}
@@ -501,6 +523,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias familiares"
+          complete={!!completionSections.family_references}
           count={countCompleteEntries(familyReferences, FAMILY_FIELDS(catalogs.kinships).map((field) => field.key))}
           open={!!open.family_references}
           onToggle={() => toggleSection('family_references')}
@@ -510,6 +533,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias del sector"
+          complete={!!completionSections.sector_references}
           count={countCompleteEntries(sectorReferences, SECTOR_FIELDS.map((field) => field.key))}
           open={!!open.sector_references}
           onToggle={() => toggleSection('sector_references')}
@@ -519,6 +543,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias comerciales"
+          complete={!!completionSections.commercial_references}
           count={countCompleteEntries(commercialReferences, COMMERCIAL_FIELDS(catalogs.paymentMethods).map((field) => field.key))}
           open={!!open.commercial_references}
           onToggle={() => toggleSection('commercial_references')}

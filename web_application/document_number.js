@@ -7,6 +7,10 @@ export const DOCUMENT_TYPES = [
   { value: 2, label: 'C.E' },
 ]
 
+// NIT identifies a company, never a person -- for a natural-person document (a client who's
+// Natural, or a codeudor, who's always a person and never a company) it's never a valid choice.
+export const NATURAL_DOCUMENT_TYPES = DOCUMENT_TYPES.filter((type) => type.value !== 0)
+
 const NIT_PATTERN = /^\d{9}-\d$/
 const PERSON_PATTERN = /^\d{1,10}$/
 

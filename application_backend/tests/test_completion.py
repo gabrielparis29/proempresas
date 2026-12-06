@@ -2,8 +2,9 @@ from modules.client_process_data.infrastructure.process_data_entries import comp
 
 COMPLETE_CLIENT = {
     "client_type_id": 0, "client_name": "x", "user_document_type": 1, "client_document_number": "1",
-    "birth_date": "2000-01-01", "client_ciiu_code": "4711", "client_email": "a@b.com",
-    "client_contact_number": "1", "client_main_address": "x", "client_height": 170, "client_weight": 70, "owns_real_estate": True
+    "birth_date": "2000-01-01", "birth_city_id": 0, "client_ciiu_code": "4711", "client_email": "a@b.com",
+    "client_contact_number": "1", "client_main_address": "x", "main_address_city_id": 0,
+    "client_height": 170, "client_weight": 70, "owns_real_estate": True
 }
 COMPLETE_QUALITATIVE_REPORT = {
     "main_activity": "x", "products_services": "x", "business_organization": "x", "willingness_to_pay": "x",

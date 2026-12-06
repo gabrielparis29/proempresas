@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
-import { DOCUMENT_TYPES } from '../../document_number.js'
+import { NATURAL_DOCUMENT_TYPES } from '../../document_number.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
 import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
 import NavBar from '../../components/NavBar.jsx'
@@ -30,6 +30,9 @@ const LOAN_PAYMENT_FREQUENCIES = [
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
+// Tasa's own starting point -- not a fixed value, just what a brand-new loan opens with.
+const DEFAULT_LOAN_RATE = 2.8
+
 // Mirrors process_data_entries.LOAN_CONDITIONS_FIELDS -- Condiciones comerciales' own "X/9".
 const LOAN_CONDITIONS_KEYS = [
   'loan_destination_id', 'intended_ciiu_code', 'loan_payment_frequency_id', 'portfolio_id',
@@ -57,7 +60,8 @@ const GUARANTOR_FIELDS = (kinships, types) => [
   { key: 'personal_guarantee_kinship_id', label: 'Vínculo', type: 'select', options: kinships },
   { key: 'name', label: 'Nombre completo', type: 'text' },
   { key: 'personal_guarantee_type_id', label: 'Tipo de codeudor', type: 'select', options: types },
-  { key: 'user_document_type', label: 'Tipo de documento', type: 'select', options: DOCUMENT_TYPES },
+  // A codeudor is always a person, never a company -- NIT never applies.
+  { key: 'user_document_type', label: 'Tipo de documento', type: 'select', options: NATURAL_DOCUMENT_TYPES },
   { key: 'guarantee_document_number', label: 'No. Identificación', type: 'document-number' },
 ]
 
@@ -132,7 +136,9 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
         if (cancelled) return
         const entry = data.entries.find((item) => item.subprocess_id === subprocessId)
         const payload = entry?.payload ?? {}
-        setLoan(payload.loan ?? {})
+        // 2.8 is just the starting point for a brand-new loan, not a fixed value -- a loan_rate
+        // already on the payload (including one explicitly cleared to null) always wins.
+        setLoan({ loan_rate: DEFAULT_LOAN_RATE, ...(payload.loan ?? {}) })
         setPersonalGuarantees(payload.personal_guarantees ?? {})
         setPropertyGuarantee(payload.property_guarantee ?? {})
         setVehicularGuarantee(payload.vehicular_guarantee ?? {})
@@ -513,7 +519,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             <PercentageField
               label="Tasa"
               value={loan.loan_rate ?? ''}
-              onChange={(event) => updateLoan('loan_rate', Number(event.target.value))}
+              onChange={(value) => updateLoan('loan_rate', value)}
             />
             <DateField
               label="Día de pago"
@@ -593,7 +599,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
         <AccordionSection
           title="Garantía - Bien Inmueble"
-          complete={mortgageRequired ? !!completionSections.property_guarantee : undefined}
+          complete={!!completionSections.property_guarantee}
           count={mortgageRequired ? undefined : (completionSections.property_guarantee ? 1 : 0)}
           open={!!open.property_guarantee}
           onToggle={() => toggleSection('property_guarantee')}
@@ -653,6 +659,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
         <AccordionSection
           title="Garantía - Vehículo Prendado"
+          complete={!!completionSections.vehicular_guarantee}
           count={completionSections.vehicular_guarantee ? 1 : 0}
           open={!!open.vehicular_guarantee}
           onToggle={() => toggleSection('vehicular_guarantee')}
@@ -701,6 +708,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
         <AccordionSection
           title="Garantía - Otras prendas"
+          complete={!!completionSections.extra_guarantee}
           count={completionSections.extra_guarantee ? 1 : 0}
           open={!!open.extra_guarantee}
           onToggle={() => toggleSection('extra_guarantee')}

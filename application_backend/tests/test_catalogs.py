@@ -2,8 +2,8 @@ from modules.client_process_data.application.process_data_management.routes impo
 from modules.client_process_data.infrastructure.catalogs import CATALOGS
 
 
-def test_serves_the_21_catalogs_and_never_the_job_ones():
-    assert len(CATALOGS) == 21
+def test_serves_the_22_catalogs_and_never_the_job_ones():
+    assert len(CATALOGS) == 22
     assert "job-types" not in CATALOGS and "job-statuses" not in CATALOGS
 
 

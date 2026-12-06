@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from errors import APIError
 from ids import parse_id
 from modules.client_process_data.infrastructure import object_storage
-from modules.client_process_data.infrastructure.catalogs import CATALOGS, find_all_catalogs, find_catalog, search_ciiu_codes
+from modules.client_process_data.infrastructure.catalogs import CATALOGS, find_all_catalogs, find_catalog, search_ciiu_codes, search_cities
 from modules.client_process_data.infrastructure.consolidated_records import (
     client_exists,
     find_client_loans,
@@ -189,7 +189,12 @@ def get_catalog(catalog_name: str, q: str | None = None, user=Depends(current_us
     if catalog_name not in CATALOGS:
         raise APIError(404, "Not Found", "not_found", "The resource was not found.")
     q = (q or "").strip()
-    items = search_ciiu_codes(q) if catalog_name == "ciiu-codes" and q else find_catalog(catalog_name)
+    if catalog_name == "ciiu-codes" and q:
+        items = search_ciiu_codes(q)
+    elif catalog_name == "cities" and q:
+        items = search_cities(q)
+    else:
+        items = find_catalog(catalog_name)
     return cached_json({"items": items}, if_none_match)
 
 

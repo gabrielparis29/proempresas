@@ -23,10 +23,12 @@ class BasicDataPatch(BaseModel):
     # not here: a patch can send either field alone, with the other coming from storage.
     client_document_number: str | None = None
     birth_date: date | None = None
+    birth_city_id: int | None = None
     client_ciiu_code: str | None = None
     client_email: str | None = Field(default=None, pattern=EMAIL_PATTERN)
     client_contact_number: str | None = None
     client_main_address: str | None = None
+    main_address_city_id: int | None = None
     client_height: float | None = Field(default=None, gt=0)
     client_weight: float | None = Field(default=None, gt=0)
     owns_real_estate: bool | None = None

@@ -81,8 +81,8 @@ COUNT_FILES_BY_TYPE = text("""
 
 BASIC_DATA_FIELDS = [
     "client_type_id", "client_name", "user_document_type", "client_document_number", "birth_date",
-    "client_ciiu_code", "client_email", "client_contact_number", "client_main_address",
-    "client_height", "client_weight", "owns_real_estate"
+    "birth_city_id", "client_ciiu_code", "client_email", "client_contact_number", "client_main_address",
+    "main_address_city_id", "client_height", "client_weight", "owns_real_estate"
 ]
 QUALITATIVE_REPORT_FIELDS = [
     "main_activity", "products_services", "business_organization", "willingness_to_pay",
@@ -355,6 +355,11 @@ def check_document_numbers(payload, client_id):
                             "msg": "Ya existe un cliente con este número de documento.", "type": "value_error"})
     for guarantee_id, guarantee in (payload.get("personal_guarantees") or {}).items():
         guarantee = guarantee or {}
+        # A codeudor is always a person, never a company -- NIT (0) never applies, regardless of
+        # whether the number itself happens to be NIT-shaped.
+        if guarantee.get("user_document_type") == 0:
+            errors.append({"loc": ["body", "personal_guarantees", guarantee_id, "user_document_type"],
+                            "msg": "Un codeudor no puede tener NIT.", "type": "value_error"})
         if guarantee.get("user_document_type") is not None and guarantee.get("guarantee_document_number") is not None:
             if not document_number_is_valid(guarantee["user_document_type"], guarantee["guarantee_document_number"]):
                 errors.append({"loc": ["body", "personal_guarantees", guarantee_id, "guarantee_document_number"],
