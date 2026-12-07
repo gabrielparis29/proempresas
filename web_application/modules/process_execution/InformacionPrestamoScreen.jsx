@@ -62,8 +62,18 @@ function isSelfGuarantee(entry) {
   return entry.personal_guarantee_kinship_id === SELF_GUARANTEE_KINSHIP_ID
 }
 
-const GUARANTOR_FIELDS = (kinships, types) => [
-  { key: 'personal_guarantee_kinship_id', label: 'Vínculo', type: 'select', options: kinships },
+// machineRequiresSelfGuarantee: Codeudores recomendados' own current call is "Firma el cliente" --
+// nobody else needs to sign, which isn't an officer's own judgment call to override the way picking
+// Firma personal by hand against a different recommendation is, so Vínculo locks too in that case.
+const GUARANTOR_FIELDS = (kinships, types, machineRequiresSelfGuarantee) => [
+  {
+    key: 'personal_guarantee_kinship_id',
+    label: 'Vínculo',
+    type: 'select',
+    options: kinships,
+    disabled: (entry) => isSelfGuarantee(entry) && machineRequiresSelfGuarantee,
+    locked: (entry) => isSelfGuarantee(entry) && machineRequiresSelfGuarantee,
+  },
   // Firma personal means the codeudor IS the client -- name and document aren't a separate
   // choice, so they're filled from Datos básicos and locked the same way Tipo de codeudor is.
   { key: 'name', label: 'Nombre completo', type: 'text', disabled: isSelfGuarantee },
@@ -616,7 +626,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
                 <ReferenceList
                   entries={personalGuarantees}
                   onChange={withDirty(setPersonalGuarantees)}
-                  fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes)}
+                  fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes, derived.recommended_co_debtors?.message === 'Firma el cliente')}
                   itemLabel="Codeudor"
                   selfGuaranteeIdentity={{
                     name: client.client_name,
