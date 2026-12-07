@@ -4,7 +4,7 @@ import Label from './Label.jsx'
 // year until the month/day have actually come up) -- e.g. 1998-12-01 is 28 on 2026-12-02, but
 // 1998-12-03 is still 27 that same day. Reads the birth date as plain numbers rather than through
 // `new Date(isoDate)`, which parses as UTC midnight and can land on the wrong local day.
-function ageInYears(isoDate) {
+export function ageInYears(isoDate) {
   if (!isoDate) return null
   const [year, month, day] = isoDate.split('-').map(Number)
   if (!year || !month || !day) return null

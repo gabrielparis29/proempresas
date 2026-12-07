@@ -8,7 +8,7 @@ import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
 import DocumentNumberField from '../../components/DocumentNumberField.jsx'
 import PhoneField from '../../components/PhoneField.jsx'
-import DateField from '../../components/DateField.jsx'
+import DateField, { ageInYears } from '../../components/DateField.jsx'
 import BooleanField from '../../components/BooleanField.jsx'
 import CiiuField from '../../components/CiiuField.jsx'
 import CityField from '../../components/CityField.jsx'
@@ -58,6 +58,17 @@ const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 function emailError(value) {
   if (!value) return null
   return EMAIL_PATTERN.test(value) ? null : 'Formato de correo inválido.'
+}
+
+// Mirrors process_data_entries.check_birth_date -- Persona Natural needs a legal adult; Jurídico
+// only needs a founding date that's actually in the past, not a person's own coming-of-age.
+const MINIMUM_NATURAL_CLIENT_AGE = 18
+
+function birthDateError(value, isJuridico) {
+  if (!value) return null
+  const age = ageInYears(value)
+  if (isJuridico) return age > 0 ? null : 'La fecha de fundación debe ser anterior a hace un año.'
+  return age >= MINIMUM_NATURAL_CLIENT_AGE ? null : `El cliente debe ser mayor de edad (${MINIMUM_NATURAL_CLIENT_AGE} años).`
 }
 
 const QUALITATIVE_FIELDS = [
@@ -427,6 +438,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
               showAge
               value={client.birth_date ?? ''}
               onChange={(event) => updateClient('birth_date', event.target.value)}
+              error={birthDateError(client.birth_date, isJuridico)}
             />
             <CityField
               label={isJuridico ? 'Ciudad de fundación' : 'Ciudad de nacimiento'}

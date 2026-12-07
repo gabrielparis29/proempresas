@@ -1,5 +1,6 @@
 import json
 import math
+from datetime import date
 from uuid import uuid4
 
 from fastapi.exceptions import RequestValidationError
@@ -14,6 +15,10 @@ from merge_patch import merge_patch
 # template. personal_guarantee_type_id Personal is only ever valid paired with kinship self.
 SELF_GUARANTEE_KINSHIP_ID = 14
 PERSONAL_GUARANTEE_TYPE_ID = 2
+
+# Persona Natural needs a legal adult; Jurídico (client_type_id 1) only needs a founding date
+# that's actually in the past, not a person's own coming-of-age.
+MINIMUM_NATURAL_CLIENT_AGE = 18
 
 FIND_INSTANCE_HEADER = text("""
     SELECT pi.current_responsible_user_id, pi.process_instance_status_id, pi.process_id, pi.current_step,
@@ -384,6 +389,34 @@ def check_document_numbers(payload, client_id):
         raise RequestValidationError(errors)
 
 
+def _age_in_years(iso_date):
+    """Years elapsed from an ISO "YYYY-MM-DD" to today, the plain calendar-age way -- mirrors
+    DateField.jsx's own ageInYears so both sides agree on what "18" or "0" means."""
+    year, month, day = (int(part) for part in iso_date.split("-"))
+    today = date.today()
+    had_birthday_this_year = (today.month, today.day) >= (month, day)
+    return today.year - year - (0 if had_birthday_this_year else 1)
+
+
+def check_birth_date(payload):
+    """Fecha de nacimiento/fundación, from the merged payload rather than the patch alone: a
+    patch can set birth_date before client_type_id is known, or the other way around, so only the
+    merged result ever has both together. Persona Natural needs a legal adult (>= 18); Jurídico
+    only needs a founding date that's genuinely in the past (> 0), not a person's own age."""
+    client = payload.get("client") or {}
+    birth_date, client_type_id = client.get("birth_date"), client.get("client_type_id")
+    if birth_date is None or client_type_id is None:
+        return
+    age = _age_in_years(birth_date)
+    if client_type_id == 1:
+        if age <= 0:
+            raise RequestValidationError([{"loc": ["body", "client", "birth_date"],
+                                            "msg": "La fecha de fundación debe ser anterior a hace un año.", "type": "value_error"}])
+    elif age < MINIMUM_NATURAL_CLIENT_AGE:
+        raise RequestValidationError([{"loc": ["body", "client", "birth_date"],
+                                        "msg": f"El cliente debe ser mayor de edad ({MINIMUM_NATURAL_CLIENT_AGE} años).", "type": "value_error"}])
+
+
 def fill_ciiu_cross_reference(merged):
     """Client and loan CIIU codes default to each other's value the first time either is set, but
     never overwrite one that's already there: whichever gets typed first (on either Información
@@ -481,14 +514,15 @@ def save_entry(process_data_id, subprocess_id, patch, client_id, operation_numbe
     """Merges patch (RFC 7396) onto the stored payload and bumps process_data.version.
 
     Returns the merged payload and the new version. Raises RequestValidationError, leaving
-    stored data untouched, if the merged result has a document number for the wrong type or
-    one already claimed by a different client.
+    stored data untouched, if the merged result has a document number for the wrong type, one
+    already claimed by a different client, or a birth/founding date outside what its client type allows.
     """
     with engine.begin() as connection:
         current = connection.execute(FIND_ENTRY, {"process_data_id": process_data_id, "subprocess_id": subprocess_id}).mappings().first()
         merged = fill_ciiu_cross_reference(merge_patch(current.payload if current else {}, patch))
         merged = fill_recommended_co_debtor_templates(merged, operation_number)
         check_document_numbers(merged, client_id)
+        check_birth_date(merged)
         connection.execute(UPSERT_ENTRY, {
             "process_data_id": process_data_id, "subprocess_id": subprocess_id, "payload": json.dumps(merged),
         })
