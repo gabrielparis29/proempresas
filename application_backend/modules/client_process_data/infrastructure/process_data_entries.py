@@ -388,38 +388,6 @@ def fill_ciiu_cross_reference(merged):
     return merged
 
 
-def _is_pristine_guarantor_card(card, client, recommendation):
-    """True if this card is still exactly what _co_debtor_templates could have produced -- nothing
-    a loan officer has typed into it (beyond a template's own preset fields) would be lost by
-    regenerating it to match a since-changed recommendation.
-
-    A full self-guarantee card only counts as that template's own output -- and so only as safe to
-    regenerate away -- when the CURRENT recommendation still is "Firma el cliente". An officer can
-    pick Firma personal by hand on any card regardless of what's recommended (Vínculo always lists
-    it), and once picked it fills out to this exact shape too; treating it as pristine there would
-    silently revert the officer's own choice back to the recommended template on the next save."""
-    non_empty = {key: value for key, value in (card or {}).items() if value not in (None, "")}
-    if not non_empty:
-        return True  # a blank placeholder (Socios como codeudores)
-    if set(non_empty) == {"personal_guarantee_type_id"}:
-        return True  # a numeric-recommendation placeholder, type only
-    if set(non_empty) == {
-        "personal_guarantee_kinship_id", "name", "personal_guarantee_type_id",
-        "user_document_type", "guarantee_document_number",
-    }:
-        return (
-            recommendation is not None
-            and not recommendation["requires_mortgage"]
-            and not recommendation["guarantors"]
-            and non_empty["personal_guarantee_kinship_id"] == SELF_GUARANTEE_KINSHIP_ID
-            and non_empty["personal_guarantee_type_id"] == PERSONAL_GUARANTEE_TYPE_ID
-            and non_empty["name"] == client.get("client_name")
-            and non_empty["user_document_type"] == client.get("user_document_type")
-            and non_empty["guarantee_document_number"] == client.get("client_document_number")
-        )
-    return False
-
-
 def _co_debtor_templates(recommendation, client):
     """The personal_guarantees cards Codeudores recomendados currently calls for, as plain field
     dicts (not yet keyed) -- [] once there's no recommendation to follow (Condiciones comerciales
@@ -458,28 +426,42 @@ def _co_debtor_templates(recommendation, client):
     ]
 
 
+def _signature_of(cards):
+    return sorted(json.dumps(card, sort_keys=True) for card in cards)
+
+
 def fill_recommended_co_debtor_templates(merged, operation_number):
-    """Keeps personal_guarantees in sync with Codeudores recomendados' own current recommendation
-    -- filled the moment one exists, and regenerated to match it again as Condiciones comerciales
-    keeps changing, for as long as every card is still exactly what some template produced. The
-    moment a loan officer types anything of their own into a card (a name, a document, an extra
-    card), none of them are touched again, however the recommendation goes on to change."""
+    """Keeps personal_guarantees in sync with Codeudores recomendados' own current recommendation,
+    for as long as it's untouched -- an empty set is always safe to (re)seed from scratch, since
+    there's nothing in it to lose; a non-empty one keeps following the recommendation only while it
+    still matches, card for card, what personal_guarantees_recommendation (the recommendation it was
+    last generated from) would itself produce. The moment it doesn't -- a loan officer edited a
+    card, deleted one, or added an extra one -- that's permanent proof of a human hand already in
+    there, so neither key is touched again no matter how the recommendation goes on to change.
+    Deleting every card is the one way back into auto-sync: nothing stored left to diverge from."""
     client = merged.get("client") or {}
+    current_recommendation = compute_recommended_co_debtors(client, merged.get("loan"), operation_number)
     existing = merged.get("personal_guarantees") or {}
-    recommendation = compute_recommended_co_debtors(client, merged.get("loan"), operation_number)
-    if existing and not all(_is_pristine_guarantor_card(card, client, recommendation) for card in existing.values()):
+
+    if not existing:
+        templates = _co_debtor_templates(current_recommendation, client)
+        if templates:
+            merged["personal_guarantees"] = {str(uuid4()): template for template in templates}
+            merged["personal_guarantees_recommendation"] = current_recommendation
         return merged
 
-    templates = _co_debtor_templates(recommendation, client)
-    if templates is None:
-        return merged
+    last_recommendation = merged.get("personal_guarantees_recommendation")
+    expected = _co_debtor_templates(last_recommendation, client) or []
+    if _signature_of(existing.values()) != _signature_of(expected):
+        return merged  # a human hand is already in this set -- leave it alone for good.
 
-    current_signature = sorted(json.dumps(card, sort_keys=True) for card in existing.values())
-    new_signature = sorted(json.dumps(template, sort_keys=True) for template in templates)
-    if current_signature == new_signature:
-        return merged
+    new_templates = _co_debtor_templates(current_recommendation, client)
+    if new_templates is None:
+        return merged  # "Firma el cliente", but Datos básicos isn't ready yet -- keep waiting.
 
-    merged["personal_guarantees"] = {str(uuid4()): template for template in templates}
+    if _signature_of(new_templates) != _signature_of(existing.values()):
+        merged["personal_guarantees"] = {str(uuid4()): template for template in new_templates}
+    merged["personal_guarantees_recommendation"] = current_recommendation
     return merged
 
 

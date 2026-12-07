@@ -113,6 +113,45 @@ def test_never_regenerates_once_a_card_has_been_hand_edited():
     assert len(result["personal_guarantees"]) == 2  # left exactly as it was, not re-generated
 
 
+def test_never_regenerates_once_an_extra_card_is_added():
+    client = {"client_type_id": NATURAL, "owns_real_estate": False}
+    merged = {"client": client, "loan": loan_of(45_000_000)}
+    merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
+    merged["personal_guarantees"]["extra"] = {}  # a loan officer adds one more, beyond the template
+
+    result = fill_recommended_co_debtor_templates(merged, operation_number=1)
+    assert len(result["personal_guarantees"]) == 3  # the extra card survives the next save
+
+
+def test_firma_el_cliente_card_is_replaced_once_the_recommendation_changes():
+    client = {
+        "client_type_id": NATURAL, "owns_real_estate": True,
+        "client_name": "Ana Pérez", "user_document_type": 1, "client_document_number": "123",
+    }
+    merged = {"client": client, "loan": loan_of(15_000_000)}  # Firma el cliente
+    merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
+    [card] = merged["personal_guarantees"].values()
+    assert card["personal_guarantee_kinship_id"] == SELF_GUARANTEE_KINSHIP_ID
+
+    merged["client"] = {**client, "owns_real_estate": False}  # now: 1 codeudor insuficiente
+    result = fill_recommended_co_debtor_templates(merged, operation_number=1)
+    [card] = result["personal_guarantees"].values()
+    assert card == {"personal_guarantee_type_id": 1}  # the stale self-guarantee card is gone
+
+
+def test_deleting_every_card_reseeds_from_the_current_recommendation():
+    client = {"client_type_id": NATURAL, "owns_real_estate": False}
+    merged = {"client": client, "loan": loan_of(45_000_000)}
+    merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
+    merged["personal_guarantees"]["extra"] = {}  # take the set out of auto-sync
+    merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
+    assert len(merged["personal_guarantees"]) == 3
+
+    merged["personal_guarantees"] = {}  # delete everything
+    result = fill_recommended_co_debtor_templates(merged, operation_number=1)
+    assert len(result["personal_guarantees"]) == 2  # back to a fresh, current-recommendation set
+
+
 def test_personal_type_rejected_without_self_kinship():
     payload = {"personal_guarantees": {"g1": {"personal_guarantee_type_id": PERSONAL_GUARANTEE_TYPE_ID}}}
     with pytest.raises(RequestValidationError):
