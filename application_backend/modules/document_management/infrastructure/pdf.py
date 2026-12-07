@@ -95,6 +95,9 @@ table.fields td.label { font-weight: bold; width: 38%; }
 .photo-item img { width: 100%; max-height: 7cm; object-fit: contain; border: 1px solid #ddd; }
 .attachment-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 0.1cm 0 0.6cm; }
 .attachment-item img { max-width: 5cm; max-height: 7cm; object-fit: contain; border: 1px solid #ddd; }
+.cover-grid { display: flex; flex-wrap: wrap; gap: 0.5cm; margin-top: 0.5cm; }
+.cover-grid-item { flex: 1 1 45%; }
+.cover-grid-item img { width: 100%; max-height: 20cm; object-fit: contain; border: 1px solid #ddd; }
 """
 
 
@@ -335,6 +338,19 @@ def render_guarantees_pdf(payload, catalogs, by_type):
     return HTML(string=wrap_page(body)).write_pdf()
 
 
+def render_pdf_cover_grid(title, pdf_bytes):
+    """A title page for the Cédula + Autorización attachment: its pages (one photo each) are
+    rasterized and laid out side by side under a normal heading, instead of stamping the heading
+    onto the original page -- which, since that page is a photo filling the page edge to edge,
+    overlapped the photo's own content instead of sitting above it."""
+    items = "".join(
+        f"<div class='cover-grid-item'><img src='data:image/png;base64,{base64.b64encode(page).decode()}'></div>"
+        for page in pdf_pages_to_png(pdf_bytes, scale=3)
+    )
+    body = f"<h2>{escape(title)}</h2><div class='cover-grid'>{items}</div>"
+    return HTML(string=wrap_page(body)).write_pdf()
+
+
 def overlay_title_on_first_page(title, pdf_bytes):
     """Stamps a heading onto the first page of an attached, externally-produced PDF (a scanned
     Centrales de Riesgo query) instead of inserting a separate title-only page in front of it --
@@ -565,11 +581,17 @@ def render_acta_pdf(context, payload, files):
         ("guarantees", "Garantías", [render_guarantees_pdf(payload, catalogs, by_type)]),
     ]
 
-    risk_files = by_type.get(5, []) + by_type.get(6, [])
-    if risk_files:
-        first, *rest = risk_files
-        specs.append(("risk_bureau_queries", "Centrales de Riesgo",
-                      [overlay_title_on_first_page("Centrales de Riesgo", fetch(first))] + [fetch(f) for f in rest]))
+    cedula_files = by_type.get(5, [])
+    risk_report_files = by_type.get(6, [])
+    if cedula_files or risk_report_files:
+        if cedula_files:
+            blobs = [render_pdf_cover_grid("Centrales de Riesgo", fetch(cedula_files[0]))]
+            blobs.extend(fetch(f) for f in risk_report_files)
+        else:
+            first, *rest = risk_report_files
+            blobs = [overlay_title_on_first_page("Centrales de Riesgo", fetch(first))]
+            blobs.extend(fetch(f) for f in rest)
+        specs.append(("risk_bureau_queries", "Centrales de Riesgo", blobs))
 
     if by_type.get(8):
         blobs = []
