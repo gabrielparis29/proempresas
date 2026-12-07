@@ -103,9 +103,9 @@ const COMMERCIAL_FIELDS = (paymentMethods) => [
   { key: 'reference_address', label: 'Dirección de referencia', type: 'text' },
   { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone' },
   { key: 'reference_business_relation', label: 'Relación comercial', type: 'text' },
-  { key: 'reference_birth_date', label: 'Fecha de nacimiento', type: 'date' },
+  { key: 'reference_birth_date', label: 'Fecha de fundación', type: 'date' },
   { key: 'payment_method_id', label: 'Forma de pago', type: 'select', options: paymentMethods },
-  { key: 'reference_amount', label: 'Monto de referencia', type: 'number' },
+  { key: 'reference_amount', label: 'Monto de referencia', type: 'currency' },
   { key: 'observations', label: 'Observaciones', type: 'text', fullWidth: true },
 ]
 
