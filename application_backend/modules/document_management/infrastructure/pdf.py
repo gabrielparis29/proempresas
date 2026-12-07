@@ -517,8 +517,14 @@ def render_acta_pdf(context, payload, files):
 
     if by_type.get(8):
         blobs = []
-        if by_type.get(9):
-            blobs.append(render_photos_pdf(by_type[9], title="Fotos Información Financiera"))
+        # Fotos Información Financiera (9) accepts PDF alongside JPG/PNG (FotoRapida's acceptPdf) --
+        # a PDF embedded as <img src="data:application/pdf..."> never renders, so its own pages are
+        # merged in directly here instead, the same way an attached Centrales de Riesgo/CTL PDF is.
+        financial_images = [f for f in by_type.get(9, []) if f["file_format_id"] != 0]
+        financial_pdfs = [f for f in by_type.get(9, []) if f["file_format_id"] == 0]
+        if financial_images:
+            blobs.append(render_photos_pdf(financial_images, title="Fotos Información Financiera"))
+        blobs.extend(fetch(f) for f in financial_pdfs)
         blobs.append(render_table_page("Información Financiera", fetch(by_type[8][0])))
         specs.append(("financial_information", "Información Financiera", blobs))
 

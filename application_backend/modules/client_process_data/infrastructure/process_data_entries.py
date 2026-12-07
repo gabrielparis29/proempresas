@@ -224,14 +224,31 @@ EXECUTIVE_CODE_BY_PORTFOLIO = {0: "10", 1: "A", 2: "A", 3: "54"}  # Promociones,
 PORTFOLIOS_WITH_PREFIX = {0, 3}  # Promociones, Oscorp
 
 
-def external_loan_number(portfolio_id, consecutive_number):
+# shortcut: loan_data.consecutive_number (what this function receives) is only the order a loan
+# row was *created* in -- every Levantamiento reserves one immediately, approved or not -- not the
+# real, final consecutivo. That can only be settled once a loan is actually approved, which needs a
+# future subprocess of this same process (a different tier/role that can approve a loan). The real
+# rule for that subprocess: every not-yet-approved loan shows the SAME next number -- one more than
+# the highest consecutivo already approved (seeded by the eventual massive historical import, then
+# advanced each time a loan is approved) -- so no two in-flight Levantamientos stake a claim on a
+# specific number ahead of time; approval itself, whenever it happens and in whatever order, is
+# what actually assigns a loan its number. Until that subprocess exists there's no "approved" to
+# count, so the consecutive digits are left undetermined below; portfolio/city/executive are real
+# today and don't need that subprocess to be correct.
+UNDETERMINED_CONSECUTIVE = "-----"
+
+
+def external_loan_number(portfolio_id, _consecutive_number):
     """Portafolio-Ciudad-Ejecutivo-Consecutivo for Promociones/Oscorp, Ejecutivo-Ciudad-Consecutivo
-    for Finnet/Finance -- None until a portfolio is chosen, since the format itself depends on it."""
+    for Finnet/Finance -- None until a portfolio is chosen, since the format itself depends on it.
+    _consecutive_number is unused for now (see UNDETERMINED_CONSECUTIVE above); kept as a parameter
+    since every caller already has loan_data.consecutive_number at hand for whichever loan it's
+    computing this for, the same thing the future, approval-aware version of this will still need."""
     if portfolio_id is None:
         return None
     city = CITY_CODES[1]
     executive = EXECUTIVE_CODE_BY_PORTFOLIO[portfolio_id]
-    consecutive = f"{consecutive_number:05d}"
+    consecutive = UNDETERMINED_CONSECUTIVE
     if portfolio_id in PORTFOLIOS_WITH_PREFIX:
         return f"{PORTFOLIO_CODES[portfolio_id]}{city}{executive}{consecutive}"
     return f"{executive}{city}{consecutive}"
