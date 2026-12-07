@@ -7,7 +7,7 @@ const PREVIEW_WIDTH = 120
 // the same on every device -- native <embed>/<iframe> PDF viewers don't render inline on most
 // mobile browsers, and these forms get filled out from a phone as often as a desktop. pdfjs-dist
 // is only pulled in (dynamic import) when a PDF actually needs previewing, not on every page load.
-export default function PdfThumbnail({ url }) {
+export default function PdfThumbnail({ url, className = 'pdf-thumbnail' }) {
   const canvasRef = useRef(null)
   const [failed, setFailed] = useState(false)
 
@@ -41,5 +41,5 @@ export default function PdfThumbnail({ url }) {
   }, [url])
 
   if (!url || failed) return null
-  return <canvas ref={canvasRef} className="pdf-thumbnail" aria-label="Vista previa de la primera página del PDF" />
+  return <canvas ref={canvasRef} className={className} aria-label="Vista previa de la primera página del PDF" />
 }

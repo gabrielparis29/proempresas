@@ -14,10 +14,10 @@ CONTENT_TYPE_TO_FORMAT = {
 }
 
 # Formats each slot accepts, per Architecture's "File types" table: 1 (Image, many), 2-4
-# (Image, many, one per guarantee), 5-7 (PDF, one), 8 (XLSX, one), 9 (Image, many, optional),
-# 10 (XLSX, one). 0 is server-generated only, never accepted here.
+# (Image, many, one per guarantee), 5-7 (PDF, one), 8 (XLSX, one), 9 (Image or PDF, many,
+# optional), 10 (XLSX, one).
 ALLOWED_FORMATS_BY_TYPE = {
-    1: {2, 3}, 2: {2, 3}, 3: {2, 3}, 4: {2, 3}, 9: {2, 3},
+    1: {2, 3}, 2: {2, 3}, 3: {2, 3}, 4: {2, 3}, 9: {0, 2, 3},
     5: {0}, 6: {0}, 7: {0},
     8: {1}, 10: {1},
 }

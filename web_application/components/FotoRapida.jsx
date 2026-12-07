@@ -1,7 +1,9 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { apiFetch } from '../api.js'
+import PdfThumbnail from './PdfThumbnail.jsx'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png']
+const PDF_TYPE = 'application/pdf'
 
 // iPhones commonly capture/save photos as HEIC, which the backend's upload catalog has no slot
 // for (uploads.py's ALLOWED_FORMATS_BY_TYPE only knows jpeg/png) -- converted to JPEG here
@@ -22,8 +24,9 @@ async function convertToJpeg(file) {
 }
 
 // Fotos de la actividad, Primer Contacto's optional Foto rápida -- also reused for the Garantía
-// sections' own image slots (fileTypeId 2/3/4) and Información Financiera's optional photos
-// (fileTypeId 9), which accept the same JPG/PNG formats. Each photo stages and uploads itself the
+// sections' own image slots (fileTypeId 2/3/4, JPG/PNG only) and Información Financiera's optional
+// photos (fileTypeId 9, acceptPdf): a PDF there is staged as-is, skipping convertToJpeg, and
+// previewed with PdfThumbnail instead of a plain <img>. Each photo stages and uploads itself the
 // moment it's picked (POST /uploads, then PUT straight to storage) -- autosave just attaches
 // whichever upload_ids finished staging by the time it fires. Entirely optional: onChange only
 // ever reports photos that finished, so autosaving works the same with zero of them.
@@ -36,7 +39,7 @@ async function convertToJpeg(file) {
 // staged, not-yet-attached one is just discarded locally with no confirmation, the same as always
 // -- nothing has actually been saved yet for there to be anything to lose.
 const FotoRapida = forwardRef(function FotoRapida(
-  { token, onChange, fileTypeId = 1, existingPhotos = [], onDeleteExisting },
+  { token, onChange, fileTypeId = 1, acceptPdf = false, existingPhotos = [], onDeleteExisting },
   ref,
 ) {
   const [photos, setPhotos] = useState([])
@@ -53,16 +56,18 @@ const FotoRapida = forwardRef(function FotoRapida(
 
   async function stage(file) {
     const localId = `${Date.now()}-${Math.random()}`
+    const isPdfFile = acceptPdf && file.type === PDF_TYPE
     const previewUrl = URL.createObjectURL(file)
-    setPhotos((current) => [...current, { localId, previewUrl, status: 'uploading', uploadId: null, reason: '' }])
+    setPhotos((current) => [...current, { localId, previewUrl, status: 'uploading', uploadId: null, reason: '', isPdf: isPdfFile }])
 
     let uploadFile = file
-    if (!ALLOWED_TYPES.includes(file.type)) {
+    if (!isPdfFile && !ALLOWED_TYPES.includes(file.type)) {
       try {
         uploadFile = await convertToJpeg(file)
       } catch (error) {
         console.error('Foto rápida: formato no admitido ni convertible', file.type, error)
-        updatePhoto(localId, { status: 'error', reason: `Formato no admitido (${file.type || 'desconocido'}). Usa JPG o PNG.` })
+        const allowedHint = acceptPdf ? 'JPG, PNG o PDF' : 'JPG o PNG'
+        updatePhoto(localId, { status: 'error', reason: `Formato no admitido (${file.type || 'desconocido'}). Usa ${allowedHint}.` })
         return
       }
     }
@@ -108,7 +113,11 @@ const FotoRapida = forwardRef(function FotoRapida(
       <div className="foto-rapida">
         {existingPhotos.map((photo) => (
           <div key={photo.file_id} className="foto-rapida-item">
-            <img src={photo.url} alt="" className="foto-rapida-thumb" />
+            {photo.isPdf ? (
+              <PdfThumbnail url={photo.url} className="foto-rapida-thumb" />
+            ) : (
+              <img src={photo.url} alt="" className="foto-rapida-thumb" />
+            )}
             <button
               type="button"
               className="foto-rapida-remove"
@@ -121,7 +130,11 @@ const FotoRapida = forwardRef(function FotoRapida(
         ))}
         {photos.map((photo) => (
           <div key={photo.localId} className="foto-rapida-item">
-            <img src={photo.previewUrl} alt="" className="foto-rapida-thumb" />
+            {photo.isPdf ? (
+              <PdfThumbnail url={photo.previewUrl} className="foto-rapida-thumb" />
+            ) : (
+              <img src={photo.previewUrl} alt="" className="foto-rapida-thumb" />
+            )}
             {photo.status === 'uploading' && <div className="foto-rapida-overlay">…</div>}
             {photo.status === 'error' && <div className="foto-rapida-overlay foto-rapida-overlay-error">!</div>}
             <button type="button" className="foto-rapida-remove" onClick={() => remove(photo)} aria-label="Quitar foto">
@@ -141,7 +154,7 @@ const FotoRapida = forwardRef(function FotoRapida(
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept={acceptPdf ? 'image/*,application/pdf' : 'image/*'}
           multiple
           className="foto-rapida-input"
           onChange={handleFiles}

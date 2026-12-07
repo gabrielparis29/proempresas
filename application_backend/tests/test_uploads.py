@@ -6,11 +6,19 @@ from modules.client_process_data.infrastructure.uploads import (
 
 
 def test_image_slots_accept_jpg_and_png_only():
-    for file_type_id in [1, 2, 3, 4, 9]:
+    for file_type_id in [1, 2, 3, 4]:
         assert format_fits_type(file_type_id, 2) is True   # JPG
         assert format_fits_type(file_type_id, 3) is True   # PNG
         assert format_fits_type(file_type_id, 0) is False  # PDF
         assert format_fits_type(file_type_id, 1) is False  # XLSX
+
+
+def test_financial_photos_slot_also_accepts_pdf():
+    """Fotos Información Financiera (9) is the one image slot that also takes a PDF."""
+    assert format_fits_type(9, 2) is True   # JPG
+    assert format_fits_type(9, 3) is True   # PNG
+    assert format_fits_type(9, 0) is True   # PDF
+    assert format_fits_type(9, 1) is False  # XLSX
 
 
 def test_pdf_only_slots():

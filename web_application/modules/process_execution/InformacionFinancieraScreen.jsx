@@ -4,7 +4,7 @@ import { getOpenSections, setLastStep, setOpenSections } from '../../instance_na
 import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
 import NavBar from '../../components/NavBar.jsx'
 import SingleFileField from '../../components/SingleFileField.jsx'
-import DropOverlay, { isXlsx, isImage } from '../../components/DropOverlay.jsx'
+import DropOverlay, { isXlsx, isImage, isPdf } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
@@ -67,7 +67,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
     setCompletionPercent(data.completion.percent)
     const byType = groupFiles(filesPage.items)
     byType[9] = await Promise.all(byType[9].map((file) =>
-      apiFetch(`/files/${file.file_id}/download-url`, { token }).then(({ url }) => ({ file_id: file.file_id, url })),
+      apiFetch(`/files/${file.file_id}/download-url`, { token }).then(({ url }) => ({ file_id: file.file_id, url, isPdf: file.file_format_id === 0 })),
     ))
     byType[5] = await withDownloadUrl(byType[5], token)
     byType[6] = await withDownloadUrl(byType[6], token)
@@ -241,7 +241,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
           label: 'Fotos Información Financiera',
           background: 'var(--color-green-200)',
           color: 'var(--color-green-800)',
-          accept: isImage,
+          accept: (type) => isImage(type) || isPdf(type),
           onDrop: (files) => financieraPhotosRef.current?.acceptFiles(files),
         },
       ]
@@ -334,12 +334,13 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
               onDelete={() => handleDeleteSingleFile(8)}
             />
           </div>
-          <p className="text-body-small text-muted">(Opcional) Fotos Información Financiera</p>
+          <p className="text-body-small text-muted">(Opcional) Fotos o PDF de Información Financiera</p>
           <FotoRapida
             ref={financieraPhotosRef}
             key={files[9].length}
             token={token}
             fileTypeId={9}
+            acceptPdf
             onChange={setNewImageUploadIds}
             existingPhotos={files[9]}
             onDeleteExisting={handleDeletePhoto}
