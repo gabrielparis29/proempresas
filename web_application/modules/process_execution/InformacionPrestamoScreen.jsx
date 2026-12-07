@@ -657,7 +657,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
         <AccordionSection
           title="Garantía - Bien Inmueble"
-          complete={!!completionSections.property_guarantee}
+          complete={mortgageRequired ? !!completionSections.property_guarantee : (completionSections.property_guarantee || undefined)}
           count={mortgageRequired ? undefined : (completionSections.property_guarantee ? 1 : 0)}
           open={!!open.property_guarantee}
           onToggle={() => toggleSection('property_guarantee')}
@@ -717,7 +717,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
         <AccordionSection
           title="Garantía - Vehículo Prendado"
-          complete={!!completionSections.vehicular_guarantee}
+          complete={completionSections.vehicular_guarantee || undefined}
           count={completionSections.vehicular_guarantee ? 1 : 0}
           open={!!open.vehicular_guarantee}
           onToggle={() => toggleSection('vehicular_guarantee')}
@@ -766,7 +766,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
         <AccordionSection
           title="Garantía - Otras prendas"
-          complete={!!completionSections.extra_guarantee}
+          complete={completionSections.extra_guarantee || undefined}
           count={completionSections.extra_guarantee ? 1 : 0}
           open={!!open.extra_guarantee}
           onToggle={() => toggleSection('extra_guarantee')}

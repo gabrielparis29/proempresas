@@ -4,8 +4,9 @@ import { useEffect, useRef } from 'react'
 // etc.): a check-badge that fills in brand-500 once the section's own data is complete (per
 // completion.sections, the same flags compute_completion already reports), a title, and a caret
 // that flips when open. Every such section on the Información Cliente/Préstamo screens uses this
-// shell. complete is left undefined (not false) for the 3 Garantía sections, which aren't part
-// of completion.percent and show no badge at all in the design -- only a title and caret.
+// shell. complete is left undefined (not false) for a section that isn't currently required
+// (required_sections.js) -- those show no badge at all until they're actually filled in, instead
+// of an empty badge implying something is owed.
 // progress is [filled, total] fields -- shown as "7/12" next to the title, including a section
 // whose total is 1 (Información Financiera's single required file shows "0/1"/"1/1"). count is a
 // plain number instead, for a repeating list with no fixed total -- Fotos de la actividad,

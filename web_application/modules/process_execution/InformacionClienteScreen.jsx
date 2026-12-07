@@ -537,7 +537,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias familiares"
-          complete={!!completionSections.family_references}
+          complete={completionSections.family_references || undefined}
           count={countCompleteEntries(familyReferences, FAMILY_FIELDS(catalogs.kinships).map((field) => field.key))}
           open={!!open.family_references}
           onToggle={() => toggleSection('family_references')}
@@ -547,7 +547,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias del sector"
-          complete={!!completionSections.sector_references}
+          complete={completionSections.sector_references || undefined}
           count={countCompleteEntries(sectorReferences, SECTOR_FIELDS.map((field) => field.key))}
           open={!!open.sector_references}
           onToggle={() => toggleSection('sector_references')}
@@ -557,7 +557,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <AccordionSection
           title="Referencias comerciales"
-          complete={!!completionSections.commercial_references}
+          complete={completionSections.commercial_references || undefined}
           count={countCompleteEntries(commercialReferences, COMMERCIAL_FIELDS(catalogs.paymentMethods).map((field) => field.key))}
           open={!!open.commercial_references}
           onToggle={() => toggleSection('commercial_references')}
