@@ -23,10 +23,11 @@ ALLOWED_FORMATS_BY_TYPE = {
 }
 SINGLE_FILE_TYPES = {5, 6, 7, 8, 10}
 
-# shortcut: no file size limit is documented anywhere in Architecture or the contract; this is
-# an arbitrary, generous default for photos/PDFs/XLSX. Confirm or adjust once you have a real
-# number, then upgrade this to vary by file_type_id if images and documents need different caps.
-MAX_SIZE_BYTES = 10 * 1024 * 1024
+# shortcut: no file size limit is documented anywhere in Architecture or the contract; 25MB
+# comfortably covers a scanned financial-statement PDF, confirmed against a real one that a 10MB
+# cap was rejecting. Upgrade this to vary by file_type_id if images and documents ever need
+# different caps.
+MAX_SIZE_BYTES = 25 * 1024 * 1024
 
 INSERT_UPLOAD = text("""
     INSERT INTO upload (upload_id, user_id, file_type_id, file_format_id, storage_key, original_name, size_bytes, expires_at)
