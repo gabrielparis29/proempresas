@@ -1,4 +1,9 @@
-from modules.client_process_data.infrastructure.process_data_entries import compute_completion, compute_monthly_fee, requires_mortgage_for
+from modules.client_process_data.infrastructure.process_data_entries import (
+    SELF_GUARANTEE_KINSHIP_ID,
+    compute_completion,
+    compute_monthly_fee,
+    requires_mortgage_for,
+)
 
 COMPLETE_CLIENT = {
     "client_type_id": 0, "client_name": "x", "user_document_type": 1, "client_document_number": "1",
@@ -123,6 +128,35 @@ def test_mortgage_required_is_satisfied_once_property_guarantee_is_filled():
     result = compute_completion(payload, ALL_REQUIRED_FILES, mortgage_required=True)
     assert result["percent"] == 100
     assert result["tabs"]["loan"] is True
+
+
+def test_co_debtors_file_is_waived_when_the_sole_codeudor_is_firma_personal():
+    """The sole codeudor being the client's own signature means Información financiera de
+    codeudores has nothing of its own to ask for -- co_debtors counts as complete, and 100% is
+    reachable, with no file 10 at all."""
+    self_guarantee = {"personal_guarantee_kinship_id": SELF_GUARANTEE_KINSHIP_ID, "name": "x",
+                       "personal_guarantee_type_id": 2, "user_document_type": 1, "guarantee_document_number": "1"}
+    payload = {
+        "client": COMPLETE_CLIENT, "qualitative_report": COMPLETE_QUALITATIVE_REPORT,
+        "loan": COMPLETE_LOAN, "personal_guarantees": {"g1": self_guarantee},
+    }
+    result = compute_completion(payload, {1: 1, 5: 1, 6: 1, 8: 1})  # no file 10
+    assert result["sections"]["co_debtors"] is True
+    assert result["percent"] == 100
+    assert result["tabs"]["financial"] is True
+
+
+def test_co_debtors_file_is_still_required_alongside_another_codeudor():
+    """The waiver is specifically for the sole-codeudor case -- a Firma personal card next to any
+    other codeudor still needs its own Información financiera de codeudores, same as before."""
+    self_guarantee = {"personal_guarantee_kinship_id": SELF_GUARANTEE_KINSHIP_ID, "name": "x",
+                       "personal_guarantee_type_id": 2, "user_document_type": 1, "guarantee_document_number": "1"}
+    payload = {
+        "client": COMPLETE_CLIENT, "qualitative_report": COMPLETE_QUALITATIVE_REPORT, "loan": COMPLETE_LOAN,
+        "personal_guarantees": {"g1": self_guarantee, "g2": COMPLETE_GUARANTEE},
+    }
+    result = compute_completion(payload, {1: 1, 5: 1, 6: 1, 8: 1})  # no file 10
+    assert result["sections"]["co_debtors"] is False
 
 
 def test_mortgage_required_does_not_need_personal_guarantees_at_all():

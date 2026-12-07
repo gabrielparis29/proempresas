@@ -149,6 +149,15 @@ def map_section_complete(section_map, fields):
     return bool(entries) and all(fields_filled(entry, fields) for entry in entries.values())
 
 
+def _only_self_guarantee(personal_guarantees):
+    """True iff Información básica has exactly one codeudor card and it's Firma personal -- the
+    client's own signature, whose financial info is already covered by Información financiera
+    (the client's own tab), so Información financiera de codeudores (the XLSX, file type 10)
+    isn't a separate requirement in that case."""
+    entries = [entry for entry in (personal_guarantees or {}).values() if entry]
+    return len(entries) == 1 and entries[0].get("personal_guarantee_kinship_id") == SELF_GUARANTEE_KINSHIP_ID
+
+
 def compute_completion(payload, file_counts, mortgage_required=False):
     """The Completion tree (percent, tabs, sections) for one payload, per Architecture's
     'Completion'. mortgage_required (Codeudores recomendados' own Hipoteca case) swaps which
@@ -156,6 +165,7 @@ def compute_completion(payload, file_counts, mortgage_required=False):
     which a mortgage makes unnecessary to fill at all -- sections.property_guarantee is always
     reported either way, same as the other two Garantía sections, which never count toward percent."""
     payload = payload or {}
+    co_debtor_financials_waived = _only_self_guarantee(payload.get("personal_guarantees"))
     sections = {
         "basic_data": fields_filled(payload.get("client"), BASIC_DATA_FIELDS),
         "qualitative_report": fields_filled(payload.get("qualitative_report"), QUALITATIVE_REPORT_FIELDS),
@@ -164,7 +174,7 @@ def compute_completion(payload, file_counts, mortgage_required=False):
         "personal_guarantees": map_section_complete(payload.get("personal_guarantees"), PERSONAL_GUARANTEE_FIELDS),
         "risk_bureau_queries": file_counts.get(5, 0) >= 1 and file_counts.get(6, 0) >= 1,
         "financial_information": file_counts.get(8, 0) >= 1,
-        "co_debtors": file_counts.get(10, 0) >= 1,
+        "co_debtors": co_debtor_financials_waived or file_counts.get(10, 0) >= 1,
         "family_references": map_section_complete(payload.get("family_references"), FAMILY_REFERENCE_FIELDS),
         "sector_references": map_section_complete(payload.get("sector_references"), SECTOR_REFERENCE_FIELDS),
         "commercial_references": map_section_complete(payload.get("commercial_references"), COMMERCIAL_REFERENCE_FIELDS),
@@ -176,6 +186,8 @@ def compute_completion(payload, file_counts, mortgage_required=False):
     if mortgage_required:
         weights = {k: v for k, v in weights.items() if k != "personal_guarantees"}
         weights = {**weights, "property_guarantee": len(PROPERTY_GUARANTEE_FIELDS)}
+    if co_debtor_financials_waived:
+        weights = {k: v for k, v in weights.items() if k != "co_debtors"}
     total_weight = sum(weights.values())
     filled_weight = sum(weight for key, weight in weights.items() if sections[key])
     tabs = {

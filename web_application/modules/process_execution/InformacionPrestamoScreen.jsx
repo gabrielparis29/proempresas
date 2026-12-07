@@ -62,6 +62,15 @@ function isSelfGuarantee(entry) {
   return entry.personal_guarantee_kinship_id === SELF_GUARANTEE_KINSHIP_ID
 }
 
+// Mirrors process_data_entries._only_self_guarantee -- the one case where Información financiera
+// de codeudores (the XLSX) isn't a separate requirement at all: the sole codeudor IS the client,
+// whose own financial info is already covered by Información financiera, so that sub-tab has
+// nothing of its own left to ask for and doesn't exist.
+function onlySelfGuarantee(entries) {
+  const cards = Object.values(entries).filter(Boolean)
+  return cards.length === 1 && isSelfGuarantee(cards[0])
+}
+
 // machineRequiresSelfGuarantee: Codeudores recomendados' own current call is "Firma el cliente" --
 // nobody else needs to sign, which isn't an officer's own judgment call to override the way picking
 // Firma personal by hand against a different recommendation is, so Vínculo locks too in that case.
@@ -417,7 +426,12 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   // Inmueble becomes the required section in its place (process_data_entries.compute_completion's
   // mortgage_required, which already gates completionPercent and Generar Acta on the backend).
   const mortgageRequired = !!derived.recommended_co_debtors?.requires_mortgage
-  const codeudorSubTab = open.codeudor_subtab ?? 'financiera'
+  // The sole codeudor is the client's own signature -- Información financiera de codeudores has
+  // nothing of its own to ask for, so it isn't offered as a sub-tab at all (and never the one
+  // landed on), regardless of which sub-tab was open the last time this had more than one card.
+  const skipCodeudorFinancials = onlySelfGuarantee(personalGuarantees)
+  const codeudorSubTabs = skipCodeudorFinancials ? CODEUDOR_SUBTABS.filter((tab) => tab.key !== 'financiera') : CODEUDOR_SUBTABS
+  const codeudorSubTab = skipCodeudorFinancials ? 'basica' : (open.codeudor_subtab ?? 'financiera')
 
   // What a file dropped anywhere on the screen should land on, if anything -- exactly the one
   // open accordion's own field(s), since toggleSection above never leaves more than one open.
@@ -599,18 +613,20 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
                   </div>
                 </div>
               )}
-              <div className="step-counter">
-                {CODEUDOR_SUBTABS.map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    className={`step-item${codeudorSubTab === tab.key ? ' step-item-active' : ''}`}
-                    onClick={() => selectCodeudorSubTab(tab.key)}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+              {codeudorSubTabs.length > 1 && (
+                <div className="step-counter">
+                  {codeudorSubTabs.map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      className={`step-item${codeudorSubTab === tab.key ? ' step-item-active' : ''}`}
+                      onClick={() => selectCodeudorSubTab(tab.key)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               {codeudorSubTab === 'financiera' ? (
                 <SingleFileField
                   ref={codeudoresFileRef}
