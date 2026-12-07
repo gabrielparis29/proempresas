@@ -67,12 +67,13 @@ FIND_GENERATION_CONTEXT = text("""
     SELECT d.document_id, pi.process_instance_id, pi.process_id, p.name AS process_name,
            pi.current_step, pi.started_at, pda.process_data_id,
            pd.client_name, pd.user_document_type, pd.client_document_number,
-           ru.name AS responsible_user_name
+           ru.name AS responsible_user_name, ld.consecutive_number
     FROM document d
     JOIN process_instance pi ON pi.process_instance_id = d.process_instance_id
     JOIN process p ON p.process_id = pi.process_id
     JOIN personal_data pd ON pd.client_id = pi.client_id
     JOIN users ru ON ru.user_id = pi.current_responsible_user_id
+    JOIN loan_data ld ON ld.loan_id = pi.loan_id
     LEFT JOIN process_data pda ON pda.process_instance_id = pi.process_instance_id
     WHERE d.document_id = :document_id
 """)

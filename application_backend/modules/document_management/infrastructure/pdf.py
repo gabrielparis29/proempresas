@@ -1,4 +1,5 @@
 import base64
+import re
 from collections import defaultdict
 from datetime import date
 from html import escape
@@ -10,6 +11,8 @@ from pypdf import PdfReader, PdfWriter
 from weasyprint import HTML
 
 from modules.client_process_data.infrastructure import object_storage
+from modules.client_process_data.infrastructure.catalogs import find_catalog
+from modules.client_process_data.infrastructure.process_data_entries import compute_monthly_fee
 from modules.client_process_data.infrastructure.uploads import CONTENT_TYPE_TO_FORMAT
 
 FORMAT_TO_CONTENT_TYPE = {value: key for key, value in CONTENT_TYPE_TO_FORMAT.items()}
@@ -24,36 +27,47 @@ FILE_TYPE_LABELS = {
     8: "Información Financiera", 9: "Imágenes Información Financiera", 10: "Información Codeudores",
 }
 
-# Catalog labels (relational_database/modules/.../0002-0005_*.py). Payload values are the raw
-# catalog ids, same as what the frontend's <SelectField> sends -- the Acta shows people the
-# label, never the id.
-CLIENT_TYPE_LABELS = {0: "Natural", 1: "Jurídico"}
-USER_DOCUMENT_TYPE_LABELS = {0: "NIT", 1: "C.C", 2: "C.E"}
-KINSHIP_LABELS = {
-    0: "Hijo / Hija", 1: "Padre / Madre", 2: "Nieto / Nieta", 3: "Abuelo / Abuela", 4: "Hermano / Hermana",
-    5: "Tío / Tía", 6: "Sobrino / Sobrina", 7: "Primo / Prima", 8: "Cónyuge", 9: "Suegro / Suegra",
-    10: "Cuñado / Cuñada", 11: "Otro",
-}
-PAYMENT_METHOD_LABELS = {0: "Contado", 1: "A crédito"}
-LOAN_DESTINATION_LABELS = {0: "Capital de Trabajo", 1: "Compra de Cartera", 2: "Activo Fijo"}
-LOAN_PAYMENT_FREQUENCY_LABELS = {0: "Semanal", 1: "Mensual", 2: "Anual"}
-PORTFOLIO_LABELS = {0: "Promociones", 1: "Finnet", 2: "Finance", 3: "Oscorp"}
-PROPERTY_TYPE_LABELS = {
-    0: "Apartamento", 1: "Casa", 2: "Local comercial", 3: "Oficina", 4: "Bodega", 5: "Finca",
-    6: "Terreno urbano", 7: "Lote rural", 8: "Depósito", 9: "Copropiedad sobre inmueble",
-}
-VEHICLE_TYPE_LABELS = {
-    0: "Otro", 1: "Automóvil particular", 2: "Camioneta SUV", 3: "Camioneta Pickup", 4: "Furgón / Van",
-    5: "Taxi", 6: "Motocicleta", 7: "Motocarro", 8: "Camión ligero", 9: "Camión pesado", 10: "Tractocamión",
-    11: "Bus", 12: "Microbús / Buseta", 13: "Maquinaria amarilla", 14: "Tractor agrícola",
-    15: "Remolque / Semirremolque",
-}
-PERSONAL_GUARANTEE_KINSHIP_LABELS = {
-    0: "Conocido", 1: "Socio / Coasociado", 2: "Hijo / Hija", 3: "Padre / Madre", 4: "Nieto / Nieta",
-    5: "Abuelo / Abuela", 6: "Hermano / Hermana", 7: "Tío / Tía", 8: "Sobrino / Sobrina", 9: "Primo / Prima",
-    10: "Cónyuge", 11: "Suegro / Suegra", 12: "Cuñado / Cuñada", 13: "Otro",
-}
-PERSONAL_GUARANTEE_TYPE_LABELS = {0: "Suficiente", 1: "Insuficiente"}
+# Catalog labels come straight from each catalog's own DB table (load_catalogs), the same source
+# of truth the frontend's <SelectField> reads from -- payload values are the raw catalog ids.
+# Hardcoded copies of these used to live here and silently drifted out of sync with the DB after
+# migration 0021_self_guarantee_values added two new rows (kinship 14, type 2): the Acta kept
+# printing the bare id for either value since neither dict knew about them.
+CATALOG_NAMES = [
+    "client-types", "user-document-types", "kinships", "payment-methods", "loan-destinations",
+    "loan-payment-frequencies", "portfolios", "property-types", "vehicle-types",
+    "personal-guarantee-kinships", "personal-guarantee-types", "ciiu-codes",
+]
+
+
+def load_catalogs():
+    return {name: {item["id"]: item["description"] for item in find_catalog(name)} for name in CATALOG_NAMES}
+
+
+def ciiu_label(code, ciiu_catalog):
+    description = ciiu_catalog.get(code)
+    return f"{code} - {description}" if description else code
+
+
+# Mirrors web_application/document_number.js's maskDocumentNumber: NIT's canonical value already
+# carries its own dash, CC/CE get thousands dots.
+def format_document_number(document_type, value):
+    if value in (None, "") or document_type == 0:
+        return value
+    return re.sub(r"\B(?=(\d{3})+(?!\d))", ".", str(value))
+
+
+# Mirrors web_application/components/MatriculaInmobiliariaField.jsx's formatMatricula.
+def format_matricula(value):
+    digits = re.sub(r"\D", "", str(value)) if value not in (None, "") else ""
+    if not digits:
+        return value
+    return "-".join(part for part in (digits[:3], digits[3:10]) if part)
+
+
+# Mirrors web_application/components/CurrencyField.jsx: whole pesos, dot-grouped, "$" prefixed.
+def money(value):
+    return "$ " + f"{round(float(value)):,}".replace(",", ".")
+
 
 # shortcut: fictional placeholder NITs, one per portfolio, until the real entity data is defined.
 PORTFOLIO_ENTITIES = {
@@ -78,7 +92,6 @@ table.fields td.label { font-weight: bold; width: 38%; }
 .photo-grid { display: flex; flex-wrap: wrap; gap: 10px; }
 .photo-item { width: 47%; }
 .photo-item img { width: 100%; max-height: 7cm; object-fit: contain; border: 1px solid #ddd; }
-.photo-caption { font-size: 8pt; color: #666; margin: 2px 0 0; }
 """
 
 
@@ -133,31 +146,37 @@ def render_cover_pdf(context, entity_name, entity_nit):
       {BASE_STYLE}
       @page {{ size: letter; margin: 2cm; }}
       .cover {{ text-align: center; margin-top: 3cm; }}
-      .cover h1 {{ font-size: 20pt; letter-spacing: 1px; margin-bottom: 1.5cm; }}
-      .cover-logo {{ width: 110px; height: 110px; object-fit: contain; margin-bottom: 1.2cm; }}
+      .cover h1 {{ font-size: 20pt; letter-spacing: 1px; margin-bottom: 0.3cm; }}
+      .cover-credit {{ font-size: 12pt; letter-spacing: 0.5px; margin-bottom: 1.2cm; }}
+      .cover-logo {{ width: 60px; height: 60px; object-fit: contain; margin-bottom: 1.2cm; }}
       .cover p {{ margin: 0.2cm 0; }}
       .cover-entity {{ color: #666; font-size: 9pt; margin-top: 0.6cm; }}
     </style></head><body>
       <div class="cover">
-        <h1>ACTA DE VISITA</h1>
+        <h1>LEVANTAMIENTO DE INFORMACIÓN</h1>
+        <p class="cover-credit">CRÉDITO N. {e(context.get('credit_number'))}</p>
         <img class="cover-logo" src="{LOGO_DATA_URI}">
-        <p><b>{e(context['process_name'])}</b></p>
         <p>{escape(today)}</p>
-        <p>{e(context['client_name'])}</p>
-        <p>{e(context['responsible_user_name'])}</p>
+        <p>Cliente: {e(context['client_name'])}</p>
+        <p>Ejecutivo: {e(context['responsible_user_name'])}</p>
         <p class="cover-entity">{escape(entity_name)} &middot; NIT {escape(entity_nit)}</p>
       </div>
     </body></html>"""
     return HTML(string=html).write_pdf()
 
 
-def render_basic_data_pdf(payload):
-    body = "<h2>Datos básicos</h2>" + fields_table(payload.get("client"), [
-        ("client_type_id", "Tipo de cliente", CLIENT_TYPE_LABELS),
+def render_basic_data_pdf(payload, catalogs):
+    client = dict(payload.get("client") or {})
+    client["client_document_number"] = format_document_number(
+        client.get("user_document_type"), client.get("client_document_number")
+    )
+    body = "<h2>Datos básicos</h2>" + fields_table(client, [
+        ("client_type_id", "Tipo de cliente", catalogs["client-types"]),
         ("client_name", "Nombre"),
-        ("user_document_type", "Tipo de documento", USER_DOCUMENT_TYPE_LABELS),
+        ("user_document_type", "Tipo de documento", catalogs["user-document-types"]),
         ("client_document_number", "Número de documento"), ("birth_date", "Fecha de nacimiento"),
-        ("client_ciiu_code", "Código CIIU"), ("client_email", "Correo"),
+        ("client_ciiu_code", "Código CIIU", lambda code: ciiu_label(code, catalogs["ciiu-codes"])),
+        ("client_email", "Correo"),
         ("client_contact_number", "Teléfono"), ("client_main_address", "Dirección"),
         ("client_height", "Estatura (cm)"), ("client_weight", "Peso (kg)"),
         ("owns_real_estate", "Propiedad raíz"),
@@ -188,18 +207,15 @@ def render_photos_pdf(files, title="Fotos de la actividad"):
         data = object_storage.get_object(file["storage_key"])
         mime = FORMAT_TO_CONTENT_TYPE.get(file["file_format_id"], "image/jpeg")
         b64 = base64.b64encode(data).decode()
-        items.append(
-            f"<div class='photo-item'><img src='data:{mime};base64,{b64}'>"
-            f"<p class='photo-caption'>{escape(file['original_name'])}</p></div>"
-        )
+        items.append(f"<div class='photo-item'><img src='data:{mime};base64,{b64}'></div>")
     body = f"<h2>{escape(title)}</h2><div class='photo-grid'>{''.join(items)}</div>"
     return HTML(string=wrap_page(body)).write_pdf()
 
 
-def render_references_pdf(payload):
+def render_references_pdf(payload, catalogs):
     body = "<h2>Referencias</h2>"
     body += "<h3>Referencias familiares</h3>" + cards(payload.get("family_references"), [
-        ("reference_name", "Nombre"), ("kinship_id", "Parentesco", KINSHIP_LABELS),
+        ("reference_name", "Nombre"), ("kinship_id", "Parentesco", catalogs["kinships"]),
         ("reference_contact_number", "Teléfono"), ("reference_occupation", "Ocupación"),
         ("observations", "Observaciones"),
     ], "Sin referencias familiares")
@@ -209,58 +225,82 @@ def render_references_pdf(payload):
     body += "<h3>Referencias comerciales</h3>" + cards(payload.get("commercial_references"), [
         ("name", "Nombre"), ("reference_address", "Dirección"), ("reference_contact_number", "Teléfono"),
         ("reference_business_relation", "Relación comercial"), ("reference_birth_date", "Fecha de nacimiento"),
-        ("payment_method_id", "Forma de pago", PAYMENT_METHOD_LABELS), ("reference_amount", "Monto"),
+        ("payment_method_id", "Forma de pago", catalogs["payment-methods"]), ("reference_amount", "Monto", money),
         ("observations", "Observaciones"),
     ], "Sin referencias comerciales")
     return HTML(string=wrap_page(body)).write_pdf()
 
 
-def render_loan_pdf(payload):
-    body = "<h2>Condiciones comerciales</h2>" + fields_table(payload.get("loan"), [
-        ("loan_destination_id", "Destino", LOAN_DESTINATION_LABELS), ("intended_ciiu_code", "Actividad comercial"),
-        ("loan_payment_frequency_id", "Frecuencia de pago", LOAN_PAYMENT_FREQUENCY_LABELS),
-        ("portfolio_id", "Portafolio", PORTFOLIO_LABELS),
-        ("loan_amount", "Monto"), ("loan_term", "Plazo (meses)"), ("loan_rate", "Tasa E.A. (%)"),
-        ("payday", "Día de pago"), ("insurance_value", "Valor del seguro"),
+def render_loan_pdf(payload, catalogs):
+    loan = dict(payload.get("loan") or {})
+    loan["monthly_fee"] = compute_monthly_fee(loan)
+    body = "<h2>Condiciones comerciales</h2>" + fields_table(loan, [
+        ("loan_destination_id", "Destino", catalogs["loan-destinations"]),
+        ("intended_ciiu_code", "Actividad comercial", lambda code: ciiu_label(code, catalogs["ciiu-codes"])),
+        ("loan_payment_frequency_id", "Frecuencia de pago", catalogs["loan-payment-frequencies"]),
+        ("portfolio_id", "Portafolio", catalogs["portfolios"]),
+        ("loan_amount", "Monto", money), ("loan_term", "Plazo (meses)"), ("loan_rate", "Tasa E.A. (%)"),
+        ("payday", "Día de pago"), ("insurance_value", "Valor del seguro", money),
+        ("monthly_fee", "Cuota mensual", money),
     ])
     return HTML(string=wrap_page(body)).write_pdf()
 
 
-def render_guarantees_pdf(payload):
+def render_guarantees_pdf(payload, catalogs):
     body = "<h2>Garantías</h2>"
-    body += "<h3>Garantías personales</h3>" + cards(payload.get("personal_guarantees"), [
-        ("name", "Nombre"), ("personal_guarantee_kinship_id", "Parentesco", PERSONAL_GUARANTEE_KINSHIP_LABELS),
-        ("personal_guarantee_type_id", "Tipo", PERSONAL_GUARANTEE_TYPE_LABELS),
-        ("user_document_type", "Tipo de documento", USER_DOCUMENT_TYPE_LABELS),
+    personal_guarantees = {}
+    for key, card in (payload.get("personal_guarantees") or {}).items():
+        card = dict(card)
+        card["guarantee_document_number"] = format_document_number(
+            card.get("user_document_type"), card.get("guarantee_document_number")
+        )
+        personal_guarantees[key] = card
+    body += "<h3>Garantías personales</h3>" + cards(personal_guarantees, [
+        ("name", "Nombre"), ("personal_guarantee_kinship_id", "Parentesco", catalogs["personal-guarantee-kinships"]),
+        ("personal_guarantee_type_id", "Tipo", catalogs["personal-guarantee-types"]),
+        ("user_document_type", "Tipo de documento", catalogs["user-document-types"]),
         ("guarantee_document_number", "Número de documento"),
     ], "Sin garantías personales")
 
     property_guarantee = payload.get("property_guarantee")
     body += "<h3>Garantía - Bien inmueble</h3>" + (fields_table(property_guarantee, [
-        ("property_type_id", "Tipo", PROPERTY_TYPE_LABELS), ("property_registration_number", "No. matrícula"),
-        ("property_commercial_value", "Valor comercial"), ("property_cadastral_value", "Valor catastral"),
+        ("property_type_id", "Tipo", catalogs["property-types"]),
+        ("property_registration_number", "No. matrícula", format_matricula),
+        ("property_commercial_value", "Valor comercial", money), ("property_cadastral_value", "Valor catastral", money),
         ("description", "Descripción"),
     ]) if property_guarantee else "<p class='muted'>Sin garantía inmueble</p>")
 
     vehicular_guarantee = payload.get("vehicular_guarantee")
     body += "<h3>Garantía - Vehículo</h3>" + (fields_table(vehicular_guarantee, [
-        ("vehicle_type_id", "Tipo", VEHICLE_TYPE_LABELS), ("license_plate", "Placa"),
-        ("market_value", "Valor comercial"), ("real_value", "Valor real"), ("description", "Descripción"),
+        ("vehicle_type_id", "Tipo", catalogs["vehicle-types"]), ("license_plate", "Placa"),
+        ("market_value", "Valor comercial", money), ("real_value", "Valor real", money), ("description", "Descripción"),
     ]) if vehicular_guarantee else "<p class='muted'>Sin garantía vehicular</p>")
 
     extra_guarantee = payload.get("extra_guarantee")
     body += "<h3>Garantía - Otras prendas</h3>" + (fields_table(extra_guarantee, [
-        ("identification_number", "Identificación"), ("market_value", "Valor comercial"),
-        ("real_value", "Valor real"), ("description", "Descripción"),
+        ("identification_number", "Identificación"), ("market_value", "Valor comercial", money),
+        ("real_value", "Valor real", money), ("description", "Descripción"),
     ]) if extra_guarantee else "<p class='muted'>Sin otras prendas</p>")
 
     return HTML(string=wrap_page(body)).write_pdf()
 
 
-def render_divider_pdf(title, files):
-    names = ", ".join(escape(file["original_name"]) for file in files)
-    body = f"<h2>{escape(title)}</h2><p>Se incluyen a continuación: {names}.</p>"
-    return HTML(string=wrap_page(body)).write_pdf()
+def overlay_title_on_first_page(title, pdf_bytes):
+    """Stamps a heading onto the first page of an attached, externally-produced PDF (a scanned
+    Centrales de Riesgo query or Certificado de Tradición y Libertad) instead of inserting a
+    separate title-only page in front of it -- so the section's heading and its first page of
+    content land together, and nothing here ever shows the attachment's original file name."""
+    title_page = PdfReader(BytesIO(HTML(string=wrap_page(f"<h2>{escape(title)}</h2>")).write_pdf())).pages[0]
+    reader = PdfReader(BytesIO(pdf_bytes))
+    writer = PdfWriter()
+    # pypdf 7+ requires a page to belong to a writer before merge_page can rewrite its contents.
+    first_page = writer.add_page(reader.pages[0])
+    first_page.merge_page(title_page)
+    for page in reader.pages[1:]:
+        writer.add_page(page)
+    buffer = BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
 
 
 def format_cell(value):
@@ -442,6 +482,7 @@ def render_acta_pdf(context, payload, files):
     """Renders the Acta de Visita to PDF bytes, plus the section page manifest the frontend's
     Índice sidebar needs. files: find_files_for_generation(process_instance_id) rows."""
     payload = payload or {}
+    catalogs = load_catalogs()
     by_type = defaultdict(list)
     for file in files:
         by_type[file["file_type_id"]].append(file)
@@ -454,28 +495,31 @@ def render_acta_pdf(context, payload, files):
 
     specs = [
         ("cover", None, [render_cover_pdf(context, entity_name, entity_nit)]),
-        ("basic_data", "Datos básicos", [render_basic_data_pdf(payload)]),
+        ("basic_data", "Datos básicos", [render_basic_data_pdf(payload, catalogs)]),
         ("qualitative_report", "Informe cualitativo", [render_qualitative_pdf(payload)]),
         ("activity_photos", "Fotos de la actividad", [render_photos_pdf(by_type.get(1, []))]),
-        ("references", "Referencias", [render_references_pdf(payload)]),
-        ("loan_conditions", "Condiciones comerciales", [render_loan_pdf(payload)]),
-        ("guarantees", "Garantías", [render_guarantees_pdf(payload)]),
+        ("references", "Referencias", [render_references_pdf(payload, catalogs)]),
+        ("loan_conditions", "Condiciones comerciales", [render_loan_pdf(payload, catalogs)]),
+        ("guarantees", "Garantías", [render_guarantees_pdf(payload, catalogs)]),
     ]
 
     risk_files = by_type.get(5, []) + by_type.get(6, [])
     if risk_files:
+        first, *rest = risk_files
         specs.append(("risk_bureau_queries", "Centrales de Riesgo",
-                      [render_divider_pdf("Centrales de Riesgo", risk_files)] + [fetch(f) for f in risk_files]))
+                      [overlay_title_on_first_page("Centrales de Riesgo", fetch(first))] + [fetch(f) for f in rest]))
 
     if by_type.get(7):
+        first, *rest = by_type[7]
         specs.append(("ctl", "Certificado de Tradición y Libertad",
-                      [render_divider_pdf("Certificado de Tradición y Libertad", by_type[7])]
-                      + [fetch(f) for f in by_type[7]]))
+                      [overlay_title_on_first_page("Certificado de Tradición y Libertad", fetch(first))]
+                      + [fetch(f) for f in rest]))
 
     if by_type.get(8):
-        blobs = [render_table_page("Información Financiera", fetch(by_type[8][0]))]
+        blobs = []
         if by_type.get(9):
             blobs.append(render_photos_pdf(by_type[9], title="Fotos Información Financiera"))
+        blobs.append(render_table_page("Información Financiera", fetch(by_type[8][0])))
         specs.append(("financial_information", "Información Financiera", blobs))
 
     if by_type.get(10):

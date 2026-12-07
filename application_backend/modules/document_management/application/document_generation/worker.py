@@ -1,5 +1,5 @@
 from modules.client_process_data.infrastructure import object_storage
-from modules.client_process_data.infrastructure.process_data_entries import find_entry
+from modules.client_process_data.infrastructure.process_data_entries import external_loan_number, find_entry
 from modules.client_process_data.infrastructure.uploads import find_files_for_generation
 from modules.document_management.infrastructure.documents import find_generation_context, mark_failed, mark_generated
 from modules.document_management.infrastructure.pdf import render_acta_pdf
@@ -23,6 +23,10 @@ def generate_document_pdf(job):
         entry = find_entry(context["process_data_id"], subprocess_id)
         payload = entry["payload"] if entry else {}
         files = find_files_for_generation(context["process_instance_id"])
+        context = dict(context)
+        context["credit_number"] = external_loan_number(
+            (payload.get("loan") or {}).get("portfolio_id"), context["consecutive_number"]
+        )
         pdf_bytes, section_pages, page_count = render_acta_pdf(context, payload, files)
 
         storage_key = f"documents/{document_id}.pdf"
