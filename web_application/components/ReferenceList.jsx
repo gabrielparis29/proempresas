@@ -72,9 +72,14 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
         <div key={id} className="reference-card">
           <div className="reference-card-top">
             <span className="reference-card-label text-body-small">{itemLabel ? `${itemLabel} ${index + 1}` : ''}</span>
-            <button type="button" className="reference-remove" onClick={() => removeEntry(id)} aria-label="Quitar referencia">
-              <i className="fi fi-rr-cross-small" aria-hidden="true" />
-            </button>
+            {entry.personal_guarantee_kinship_id !== SELF_GUARANTEE_KINSHIP_ID && (
+              // Firma personal stands for the client's own signature -- not a third party someone
+              // added and can just as easily remove again. Switching Vínculo away from it is the
+              // only way out, same as the fields it locks in alongside this one.
+              <button type="button" className="reference-remove" onClick={() => removeEntry(id)} aria-label="Quitar referencia">
+                <i className="fi fi-rr-cross-small" aria-hidden="true" />
+              </button>
+            )}
           </div>
           <div className="field-grid">
             {fields.map((field) => (
