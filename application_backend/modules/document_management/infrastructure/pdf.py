@@ -7,6 +7,7 @@ from io import BytesIO
 from pathlib import Path
 
 import openpyxl
+import pypdfium2 as pdfium
 from pypdf import PdfReader, PdfWriter
 from weasyprint import HTML
 
@@ -92,6 +93,8 @@ table.fields td.label { font-weight: bold; width: 38%; }
 .photo-grid { display: flex; flex-wrap: wrap; gap: 10px; }
 .photo-item { width: 47%; }
 .photo-item img { width: 100%; max-height: 7cm; object-fit: contain; border: 1px solid #ddd; }
+.attachment-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 0.1cm 0 0.6cm; }
+.attachment-item img { max-width: 5cm; max-height: 7cm; object-fit: contain; border: 1px solid #ddd; }
 """
 
 
@@ -212,6 +215,38 @@ def render_photos_pdf(files, title="Fotos de la actividad"):
     return HTML(string=wrap_page(body)).write_pdf()
 
 
+def pdf_pages_to_png(pdf_bytes, scale=2):
+    """Rasterizes every page of an attached PDF (e.g. a Certificado de Tradición y Libertad) to
+    PNG bytes, so it can sit inline as a small thumbnail next to a guarantee's own fields instead
+    of becoming its own full-size page far away in the document."""
+    document = pdfium.PdfDocument(pdf_bytes)
+    pages = []
+    for page in document:
+        buffer = BytesIO()
+        page.render(scale=scale).to_pil().save(buffer, format="PNG")
+        pages.append(buffer.getvalue())
+    return pages
+
+
+def attachment_grid_html(files):
+    """Small inline thumbnails for a guarantee's attached files -- photos embed as-is, a PDF (the
+    Certificado de Tradición y Libertad) is rasterized first since there's no other way to place
+    it inline next to the guarantee's own data."""
+    if not files:
+        return ""
+    items = []
+    for file in files:
+        data = object_storage.get_object(file["storage_key"])
+        if file["file_format_id"] == 0:
+            pages = [(png, "image/png") for png in pdf_pages_to_png(data)]
+        else:
+            pages = [(data, FORMAT_TO_CONTENT_TYPE.get(file["file_format_id"], "image/jpeg"))]
+        for page_bytes, mime in pages:
+            b64 = base64.b64encode(page_bytes).decode()
+            items.append(f"<div class='attachment-item'><img src='data:{mime};base64,{b64}'></div>")
+    return f"<div class='attachment-grid'>{''.join(items)}</div>"
+
+
 def render_references_pdf(payload, catalogs):
     body = "<h2>Referencias</h2>"
     body += "<h3>Referencias familiares</h3>" + cards(payload.get("family_references"), [
@@ -246,7 +281,7 @@ def render_loan_pdf(payload, catalogs):
     return HTML(string=wrap_page(body)).write_pdf()
 
 
-def render_guarantees_pdf(payload, catalogs):
+def render_guarantees_pdf(payload, catalogs, by_type):
     body = "<h2>Garantías</h2>"
     personal_guarantees = {}
     for key, card in (payload.get("personal_guarantees") or {}).items():
@@ -263,38 +298,65 @@ def render_guarantees_pdf(payload, catalogs):
     ], "Sin garantías personales")
 
     property_guarantee = payload.get("property_guarantee")
-    body += "<h3>Garantía - Bien inmueble</h3>" + (fields_table(property_guarantee, [
-        ("property_type_id", "Tipo", catalogs["property-types"]),
-        ("property_registration_number", "No. matrícula", format_matricula),
-        ("property_commercial_value", "Valor comercial", money), ("property_cadastral_value", "Valor catastral", money),
-        ("description", "Descripción"),
-    ]) if property_guarantee else "<p class='muted'>Sin garantía inmueble</p>")
+    body += "<h3>Garantía - Bien inmueble</h3>"
+    if property_guarantee:
+        body += fields_table(property_guarantee, [
+            ("property_type_id", "Tipo", catalogs["property-types"]),
+            ("property_registration_number", "No. matrícula", format_matricula),
+            ("property_commercial_value", "Valor comercial", money), ("property_cadastral_value", "Valor catastral", money),
+            ("description", "Descripción"),
+        ])
+        body += attachment_grid_html(by_type.get(2, []) + by_type.get(7, []))
+    else:
+        body += "<p class='muted'>Sin garantía inmueble</p>"
 
     vehicular_guarantee = payload.get("vehicular_guarantee")
-    body += "<h3>Garantía - Vehículo</h3>" + (fields_table(vehicular_guarantee, [
-        ("vehicle_type_id", "Tipo", catalogs["vehicle-types"]), ("license_plate", "Placa"),
-        ("market_value", "Valor comercial", money), ("real_value", "Valor real", money), ("description", "Descripción"),
-    ]) if vehicular_guarantee else "<p class='muted'>Sin garantía vehicular</p>")
+    body += "<h3>Garantía - Vehículo</h3>"
+    if vehicular_guarantee:
+        body += fields_table(vehicular_guarantee, [
+            ("vehicle_type_id", "Tipo", catalogs["vehicle-types"]), ("license_plate", "Placa"),
+            ("market_value", "Valor comercial", money), ("real_value", "Valor real", money), ("description", "Descripción"),
+        ])
+        body += attachment_grid_html(by_type.get(3, []))
+    else:
+        body += "<p class='muted'>Sin garantía vehicular</p>"
 
     extra_guarantee = payload.get("extra_guarantee")
-    body += "<h3>Garantía - Otras prendas</h3>" + (fields_table(extra_guarantee, [
-        ("identification_number", "Identificación"), ("market_value", "Valor comercial", money),
-        ("real_value", "Valor real", money), ("description", "Descripción"),
-    ]) if extra_guarantee else "<p class='muted'>Sin otras prendas</p>")
+    body += "<h3>Garantía - Otras prendas</h3>"
+    if extra_guarantee:
+        body += fields_table(extra_guarantee, [
+            ("identification_number", "Identificación"), ("market_value", "Valor comercial", money),
+            ("real_value", "Valor real", money), ("description", "Descripción"),
+        ])
+        body += attachment_grid_html(by_type.get(4, []))
+    else:
+        body += "<p class='muted'>Sin otras prendas</p>"
 
     return HTML(string=wrap_page(body)).write_pdf()
 
 
 def overlay_title_on_first_page(title, pdf_bytes):
     """Stamps a heading onto the first page of an attached, externally-produced PDF (a scanned
-    Centrales de Riesgo query or Certificado de Tradición y Libertad) instead of inserting a
-    separate title-only page in front of it -- so the section's heading and its first page of
-    content land together, and nothing here ever shows the attachment's original file name."""
-    title_page = PdfReader(BytesIO(HTML(string=wrap_page(f"<h2>{escape(title)}</h2>")).write_pdf())).pages[0]
+    Centrales de Riesgo query) instead of inserting a separate title-only page in front of it --
+    so the section's heading and its first page of content land together, and nothing here ever
+    shows the attachment's original file name.
+
+    The title page is built at the TARGET page's own size, not a fixed Letter page: a scanned or
+    phone-photographed attachment is rarely Letter-sized, and merge_page composites in absolute
+    coordinates, so a title positioned near the top of an assumed 792pt-tall Letter page landed
+    outside a shorter page's own visible MediaBox -- rendering nothing at all (confirmed by
+    rendering onto a synthetic 350x600pt page: the stamped heading never appeared)."""
     reader = PdfReader(BytesIO(pdf_bytes))
+    target = reader.pages[0]
+    width, height = float(target.mediabox.width), float(target.mediabox.height)
+    title_html = f"""<html><head><meta charset="utf-8"><style>
+      {BASE_STYLE}
+      @page {{ size: {width}pt {height}pt; margin: 1cm; }}
+    </style></head><body><h2>{escape(title)}</h2></body></html>"""
+    title_page = PdfReader(BytesIO(HTML(string=title_html).write_pdf())).pages[0]
     writer = PdfWriter()
     # pypdf 7+ requires a page to belong to a writer before merge_page can rewrite its contents.
-    first_page = writer.add_page(reader.pages[0])
+    first_page = writer.add_page(target)
     first_page.merge_page(title_page)
     for page in reader.pages[1:]:
         writer.add_page(page)
@@ -500,7 +562,7 @@ def render_acta_pdf(context, payload, files):
         ("activity_photos", "Fotos de la actividad", [render_photos_pdf(by_type.get(1, []))]),
         ("references", "Referencias", [render_references_pdf(payload, catalogs)]),
         ("loan_conditions", "Condiciones comerciales", [render_loan_pdf(payload, catalogs)]),
-        ("guarantees", "Garantías", [render_guarantees_pdf(payload, catalogs)]),
+        ("guarantees", "Garantías", [render_guarantees_pdf(payload, catalogs, by_type)]),
     ]
 
     risk_files = by_type.get(5, []) + by_type.get(6, [])
@@ -508,12 +570,6 @@ def render_acta_pdf(context, payload, files):
         first, *rest = risk_files
         specs.append(("risk_bureau_queries", "Centrales de Riesgo",
                       [overlay_title_on_first_page("Centrales de Riesgo", fetch(first))] + [fetch(f) for f in rest]))
-
-    if by_type.get(7):
-        first, *rest = by_type[7]
-        specs.append(("ctl", "Certificado de Tradición y Libertad",
-                      [overlay_title_on_first_page("Certificado de Tradición y Libertad", fetch(first))]
-                      + [fetch(f) for f in rest]))
 
     if by_type.get(8):
         blobs = []
