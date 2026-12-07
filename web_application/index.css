@@ -71,3 +71,14 @@ button:disabled {
   font-size: 14px;
   margin: 0;
 }
+
+/* Site-wide fallback for every plain-CSS transition/animation (Motion's own is covered by
+   MotionConfig reducedMotion="user" in main.jsx) -- shortens them to effectively instant instead
+   of trying to list each one here. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

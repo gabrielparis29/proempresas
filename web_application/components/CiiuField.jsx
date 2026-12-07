@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { apiFetch } from '../api.js'
 import Label from './Label.jsx'
+import { popoverVariants } from '../motion-presets.js'
 
 // Matches Figma's searchable Código CIIU select -- 506 catalog rows is too many for a plain
 // <select>, so this searches GET /catalogs/ciiu-codes?q= as the user types (debounced) instead.
@@ -68,15 +70,17 @@ export default function CiiuField({ label, mandatory = true, value, onChange, to
           onFocus={() => { setFocused(true); setOpen(true) }}
           onBlur={() => setTimeout(() => { setFocused(false); setOpen(false); setQuery('') }, 150)}
         />
-        {open && results.length > 0 && (
-          <div className="ciiu-field-results">
-            {results.map((item) => (
-              <button type="button" key={item.id} className="ciiu-field-option" onMouseDown={() => pick(item)}>
-                {item.id} - {item.description}
-              </button>
-            ))}
-          </div>
-        )}
+        <AnimatePresence>
+          {open && results.length > 0 && (
+            <motion.div className="ciiu-field-results" {...popoverVariants} transition={{ duration: 0.15 }}>
+              {results.map((item) => (
+                <button type="button" key={item.id} className="ciiu-field-option" onMouseDown={() => pick(item)}>
+                  {item.id} - {item.description}
+                </button>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </label>
   )

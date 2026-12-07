@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { apiFetch } from '../../api.js'
+import Skeleton from '../../components/Skeleton.jsx'
+import { collapseTransition, collapseVariants, revealProps } from '../../motion-presets.js'
 
 const MONTHS = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -169,7 +172,13 @@ export default function HistorialTab({ token, onViewActa }) {
       )}
 
       {error && <p className="field-error">{error}</p>}
-      {loading && <p className="text-body-small">Cargando…</p>}
+      {loading && (
+        <div className="skeleton-row">
+          <Skeleton style={{ height: 48 }} />
+          <Skeleton style={{ height: 48 }} />
+          <Skeleton style={{ height: 48 }} />
+        </div>
+      )}
 
       {!loading && !error && years.length === 0 && (
         <p className="text-body-small text-muted">Aún no tienes historial.</p>
@@ -182,7 +191,7 @@ export default function HistorialTab({ token, onViewActa }) {
       {!loading && items.map((item) => {
         const isOpen = expanded.has(item.process_instance_id)
         return (
-          <div key={item.process_instance_id} className="historial-entry">
+          <motion.div key={item.process_instance_id} className="historial-entry" {...revealProps}>
             <button
               type="button"
               className={`historial-day-bar${isOpen ? ' historial-day-bar-open' : ''}`}
@@ -191,30 +200,42 @@ export default function HistorialTab({ token, onViewActa }) {
               <span>{formatDayLabel(item.completed_at)}</span>
               <i className={`fi fi-rr-caret-right historial-day-caret${isOpen ? ' historial-day-caret-open' : ''}`} aria-hidden="true" />
             </button>
-            {isOpen && (
-              <div className="historial-detail">
-                <div className="historial-detail-header text-caption text-muted">
-                  <span>Hora</span>
-                  <span>Proceso</span>
-                </div>
-                <div className="historial-detail-row">
-                  <span className="historial-detail-time">{formatTime(item.completed_at)}</span>
-                  <span className="historial-detail-process">
-                    {titleCase(item.process.name)} ({shortClientName(item.client.client_name)})
-                  </span>
-                  <button type="button" className="historial-view-button" onClick={() => onViewActa(item)} aria-label="Ver acta">
-                    <i className="fi fi-rr-book" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  key="detail"
+                  initial="collapsed"
+                  animate="open"
+                  exit="collapsed"
+                  variants={collapseVariants}
+                  transition={collapseTransition}
+                  style={{ overflow: 'hidden' }}
+                >
+                  <div className="historial-detail">
+                    <div className="historial-detail-header text-caption text-muted">
+                      <span>Hora</span>
+                      <span>Proceso</span>
+                    </div>
+                    <div className="historial-detail-row">
+                      <span className="historial-detail-time">{formatTime(item.completed_at)}</span>
+                      <span className="historial-detail-process">
+                        {titleCase(item.process.name)} ({shortClientName(item.client.client_name)})
+                      </span>
+                      <button type="button" className="historial-view-button" onClick={() => onViewActa(item)} aria-label="Ver acta">
+                        <i className="fi fi-rr-book" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
         )
       })}
 
       {nextCursor && (
         <button type="button" className="btn-secondary" disabled={loadingMore} onClick={loadMore}>
-          {loadingMore ? 'Cargando…' : 'Cargar más'}
+          {loadingMore ? <><i className="fi fi-rr-refresh spin-icon" aria-hidden="true" /> Cargando…</> : 'Cargar más'}
         </button>
       )}
     </div>

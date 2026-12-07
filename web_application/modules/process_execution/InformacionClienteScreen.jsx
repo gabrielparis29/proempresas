@@ -19,6 +19,7 @@ import ReferenceList from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 import Label from '../../components/Label.jsx'
 import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
+import Skeleton from '../../components/Skeleton.jsx'
 
 const ACTIVITY_PHOTO_FILE_TYPE = 1
 
@@ -350,7 +351,13 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
       <>
         <NavBar onBack={onBack} />
         <div className="screen-wide">
-          <p className="text-body-small">Cargando…</p>
+          <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
+          <div className="skeleton-row">
+            <Skeleton style={{ height: 40, maxWidth: 420 }} />
+            <Skeleton className="skeleton-card" />
+            <Skeleton className="skeleton-card" />
+            <Skeleton className="skeleton-card" />
+          </div>
         </div>
       </>
     )

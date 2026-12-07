@@ -107,7 +107,11 @@ export default function LoginScreen({ onLogin, idleLoggedOut }) {
           )}
 
           {error && <p className="field-error">{error}</p>}
-          {loading && <p className="text-body-small">Entrando…</p>}
+          {loading && (
+            <p className="text-body-small">
+              <i className="fi fi-rr-refresh spin-icon" aria-hidden="true" /> Entrando…
+            </p>
+          )}
         </div>
       </div>
     </>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { apiFetch, getViewport } from '../../api.js'
 import { formatDocumentNumber, unknownDocumentLabel } from '../../document_number.js'
 import { clearInstanceNav } from '../../instance_nav.js'
@@ -7,6 +8,8 @@ import SideMenu from '../../components/SideMenu.jsx'
 import TabBar from '../../components/TabBar.jsx'
 import ProcessCard from '../../components/ProcessCard.jsx'
 import InstanceCard from '../../components/InstanceCard.jsx'
+import Skeleton from '../../components/Skeleton.jsx'
+import { revealProps } from '../../motion-presets.js'
 import HistorialTab from './HistorialTab.jsx'
 
 // The processes with an existing screen to jump to -- matched by name since nothing else
@@ -173,7 +176,13 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
 
         {activeTab !== 'historial' && error && <p className="field-error">{error}</p>}
         {actionError && <p className="field-error">{actionError}</p>}
-        {activeTab !== 'historial' && loading && <p className="text-body-small">Cargando…</p>}
+        {activeTab !== 'historial' && loading && (
+          <div className="skeleton-row">
+            <Skeleton className="skeleton-card" />
+            <Skeleton className="skeleton-card" />
+            <Skeleton className="skeleton-card" />
+          </div>
+        )}
 
         {tabReady && activeTab !== 'historial' && !error && data.items.length === 0 && (
           <p className="text-body-small text-muted">{EMPTY_MESSAGES[activeTab]}</p>
@@ -181,37 +190,47 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
 
         {tabReady && activeTab === 'crear' &&
           data.items.map((process) => (
-            <ProcessCard
-              key={process.process_id}
-              symbolIcon="fi-rr-plus-small"
-              title={process.name}
-              subtitle={process.description}
-              onClick={
-                process.name === CREAR_USUARIO ? onCreateUser :
-                process.name === LEVANTAMIENTO ? () => onPrimerContacto(process.process_id) :
-                undefined
-              }
-            />
+            <motion.div key={process.process_id} {...revealProps}>
+              <ProcessCard
+                symbolIcon="fi-rr-plus-small"
+                title={process.name}
+                subtitle={process.description}
+                onClick={
+                  process.name === CREAR_USUARIO ? onCreateUser :
+                  process.name === LEVANTAMIENTO ? () => onPrimerContacto(process.process_id) :
+                  undefined
+                }
+              />
+            </motion.div>
           ))}
 
-        {tabReady && activeTab === 'pendientes' &&
-          data.items.map((item, index) => (
-            <InstanceCard
-              key={item.process_instance_id}
-              symbolNumber={index + 1}
-              processName={item.process.name}
-              clientName={item.client.client_name || 'Desconocido'}
-              documentLabel={
-                item.client.client_document_number
-                  ? formatDocumentNumber(item.client.user_document_type, item.client.client_document_number)
-                  : unknownDocumentLabel(item.client.user_document_type)
-              }
-              completionPercent={item.completion_percent}
-              resumable={item.resumable}
-              onResume={() => handleResume(item)}
-              onDelete={() => handleDelete(item)}
-            />
-          ))}
+        {tabReady && activeTab === 'pendientes' && (
+          <AnimatePresence>
+            {data.items.map((item, index) => (
+              <motion.div
+                key={item.process_instance_id}
+                layout
+                {...revealProps}
+                exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
+              >
+                <InstanceCard
+                  symbolNumber={index + 1}
+                  processName={item.process.name}
+                  clientName={item.client.client_name || 'Desconocido'}
+                  documentLabel={
+                    item.client.client_document_number
+                      ? formatDocumentNumber(item.client.user_document_type, item.client.client_document_number)
+                      : unknownDocumentLabel(item.client.user_document_type)
+                  }
+                  completionPercent={item.completion_percent}
+                  resumable={item.resumable}
+                  onResume={() => handleResume(item)}
+                  onDelete={() => handleDelete(item)}
+                />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        )}
 
         {activeTab === 'historial' && <HistorialTab token={session.access_token} onViewActa={onViewActa} />}
       </div>

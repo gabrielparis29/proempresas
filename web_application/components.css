@@ -22,6 +22,13 @@
   color: var(--content-full);
   cursor: pointer;
   padding: 0;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.nav-bar-menu:hover,
+.nav-bar-back:hover {
+  color: var(--color-brand-500);
+  transform: scale(1.1);
 }
 
 .nav-bar-back {
@@ -32,6 +39,7 @@
   color: var(--content-full);
   cursor: pointer;
   padding: 0;
+  transition: transform 0.15s ease, color 0.15s ease;
 }
 
 /* Crear / Pendientes / Historial switcher. No mockup existed for exact sizing yet --
@@ -42,6 +50,7 @@
 }
 
 .tab-bar-item {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
@@ -57,11 +66,24 @@
   text-transform: uppercase;
   color: var(--content-medium);
   cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.tab-bar-item:hover {
+  color: var(--content-full);
 }
 
 .tab-bar-item-active {
-  border-bottom: 3px solid var(--content-full);
   color: var(--content-full);
+}
+
+.tab-bar-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--content-full);
 }
 
 .process-card {
@@ -77,10 +99,16 @@
   font: inherit;
   text-align: left;
   color: inherit;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .process-card-clickable {
   cursor: pointer;
+}
+
+.process-card-clickable:hover {
+  box-shadow: 0 4px 12px rgba(23, 23, 23, 0.16);
+  transform: translateY(-2px);
 }
 
 .process-symbol {
@@ -227,6 +255,7 @@
      Inactive/Focus would fight with aspect-ratio + flex-grow and throw the boxes off-square. */
   box-shadow: 0 2px 4px rgba(23, 23, 23, 0.08), inset 0 0 0 1px var(--color-neutral-100);
   border-radius: var(--space-xl);
+  transition: box-shadow 0.15s ease;
 }
 
 .pin-digit-focus {
@@ -305,6 +334,7 @@
   border: 1px solid var(--color-neutral-200);
   background: var(--background-base-full);
   color: var(--content-full);
+  transition: border-color 0.15s ease;
 }
 
 .field-input:focus {
@@ -389,6 +419,11 @@
   text-align: left;
   color: var(--content-full);
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.account-selector-row:hover {
+  background: var(--background-base-light);
 }
 
 .account-selector-info {
@@ -483,6 +518,41 @@
   to { transform: rotate(360deg); }
 }
 
+.skeleton {
+  background: linear-gradient(90deg, var(--color-neutral-100) 25%, var(--color-neutral-200) 37%, var(--color-neutral-100) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+  border-radius: var(--space-s);
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background: var(--color-neutral-100);
+  }
+}
+
+.skeleton-line {
+  height: 14px;
+  border-radius: var(--space-2xs);
+}
+
+.skeleton-card {
+  height: 96px;
+  border-radius: var(--space-l);
+}
+
+.skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -498,6 +568,15 @@
   background: var(--color-brand-500);
   color: var(--content-inverse);
   cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-brand-600);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn-primary:disabled,
@@ -562,6 +641,11 @@
   font-size: 12px;
   cursor: pointer;
   padding: 0;
+  transition: transform 0.15s ease;
+}
+
+.foto-rapida-remove:hover {
+  transform: scale(1.15);
 }
 
 .foto-rapida-add {
@@ -576,6 +660,12 @@
   color: var(--content-medium);
   font-size: 24px;
   cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.foto-rapida-add:hover {
+  border-color: var(--color-brand-500);
+  color: var(--color-brand-500);
 }
 
 .foto-rapida-input {
@@ -639,6 +729,11 @@
   background: var(--background-base-full);
   color: var(--content-medium);
   cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.instance-card-delete:hover {
+  transform: scale(1.06);
 }
 
 .instance-card-delete:hover {
@@ -723,6 +818,12 @@
   font: inherit;
   color: var(--content-medium);
   cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.step-item:hover:not(.step-item-disabled) {
+  border-color: var(--color-brand-500);
+  color: var(--content-full);
 }
 
 .step-item-progress {
@@ -749,6 +850,7 @@
   border: 1px solid var(--color-neutral-200);
   border-radius: var(--space-l);
   background: var(--background-base-full);
+  transition: border-color 0.15s ease;
 }
 
 .accordion-highlight {
@@ -773,10 +875,16 @@
   padding: var(--space-l) var(--space-xl);
   background: none;
   border: none;
+  border-radius: var(--space-l);
   cursor: pointer;
   font: inherit;
   color: inherit;
   text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.accordion-header:hover {
+  background: var(--background-base-light);
 }
 
 .accordion-title {
@@ -795,12 +903,14 @@
   border-radius: 50%;
   border: 1px solid var(--color-neutral-200);
   color: var(--color-neutral-200);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .accordion-badge-complete {
   border-color: var(--color-brand-500);
   background: var(--color-brand-500);
   color: var(--color-witish-100);
+  transform: scale(1.08);
 }
 
 .accordion-progress {
@@ -866,6 +976,7 @@
 }
 
 .boolean-item {
+  position: relative;
   padding: var(--space-xs) var(--space-l);
   border-radius: var(--space-m);
   border: none;
@@ -873,10 +984,27 @@
   font-weight: var(--weight-bold);
   color: var(--content-medium);
   cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.boolean-item:hover:not(.boolean-item-selected) {
+  color: var(--content-full);
+}
+
+.boolean-item-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--space-m);
+  background: var(--color-brand-100);
+  z-index: 0;
+}
+
+.boolean-item-label {
+  position: relative;
+  z-index: 1;
 }
 
 .boolean-item-selected {
-  background: var(--color-brand-100);
   color: var(--color-brand-600);
 }
 
@@ -908,6 +1036,7 @@
   font: inherit;
   color: var(--content-full);
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .ciiu-field-option:hover {
@@ -946,6 +1075,13 @@
   background: var(--background-base-full);
   color: var(--content-medium);
   cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.reference-remove:hover {
+  color: var(--content-negative);
+  border-color: var(--content-negative);
+  transform: scale(1.06);
 }
 
 .reference-add {
@@ -961,6 +1097,12 @@
   color: var(--content-full);
   box-shadow: 0 2px 6px rgba(23, 23, 23, 0.15);
   cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.reference-add:hover {
+  box-shadow: 0 4px 10px rgba(23, 23, 23, 0.22);
+  transform: scale(1.06);
 }
 
 .field-suffix-wrap {
@@ -1047,6 +1189,12 @@
   color: var(--content-full);
   font-size: var(--fs-small-base);
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.single-file-button:hover {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-100);
 }
 
 .single-file-remove {
@@ -1061,6 +1209,11 @@
   background: var(--color-neutral-100);
   color: var(--content-negative);
   cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.single-file-remove:hover {
+  transform: scale(1.1);
 }
 
 .pdf-thumbnail {
@@ -1103,6 +1256,16 @@
   background: var(--background-base-full);
   color: var(--content-full);
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-100);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 /* The Acta de visita tab needs more room than the 1000px data-entry forms: a PDF preview
@@ -1172,8 +1335,6 @@
 .acta-loading-frame {
   width: 100%;
   height: 80vh;
-  border-radius: var(--space-l);
-  background: var(--color-neutral-100);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1181,9 +1342,24 @@
   gap: var(--space-m);
 }
 
+.acta-loading-frame,
+.acta-loading-index {
+  background: linear-gradient(90deg, var(--color-neutral-100) 25%, var(--color-neutral-200) 37%, var(--color-neutral-100) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+  border-radius: var(--space-l);
+}
+
 .acta-loading-index {
   height: 80vh;
-  background: var(--color-neutral-100);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acta-loading-frame,
+  .acta-loading-index {
+    animation: none;
+    background: var(--color-neutral-100);
+  }
 }
 
 .acta-index-item {
@@ -1199,6 +1375,11 @@
   font-size: var(--fs-small-base);
   color: var(--content-info);
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.acta-index-item:hover {
+  background: var(--color-neutral-100);
 }
 
 .acta-index-subitem {
@@ -1214,6 +1395,11 @@
   font-size: var(--fs-caption);
   color: var(--content-medium);
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.acta-index-subitem:hover {
+  background: var(--color-neutral-100);
 }
 
 .acta-index-item-active {
@@ -1278,12 +1464,6 @@
   padding: var(--space-2xl) var(--space-l);
   background: var(--background-base-full);
   box-shadow: -4px 0 16px rgba(23, 23, 23, 0.12);
-  animation: side-menu-slide-in 0.2s ease-out;
-}
-
-@keyframes side-menu-slide-in {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
 }
 
 .side-menu-account {
@@ -1324,6 +1504,15 @@
   background: var(--content-negative);
   color: var(--content-inverse);
   cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--color-red-700);
+}
+
+.btn-danger:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .side-menu-disclaimer {
@@ -1352,9 +1541,16 @@
   font-weight: var(--weight-semi-bold);
   color: var(--content-medium);
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.historial-chip-active {
+.historial-chip:hover {
+  background: var(--background-base-light);
+  color: var(--content-full);
+}
+
+.historial-chip-active,
+.historial-chip-active:hover {
   background: var(--content-full);
   color: var(--content-inverse);
 }
@@ -1381,11 +1577,20 @@
   color: var(--content-full);
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.historial-month-chip:hover {
+  background: var(--background-base-light);
 }
 
 .historial-month-chip.historial-chip-active {
   background: var(--content-full);
   color: var(--content-inverse);
+}
+
+.historial-month-chip.historial-chip-active:hover {
+  background: var(--content-full);
 }
 
 .historial-entry {
@@ -1406,9 +1611,15 @@
   font-weight: var(--weight-semi-bold);
   color: var(--content-full);
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.historial-day-bar-open {
+.historial-day-bar:hover {
+  background: var(--color-neutral-200);
+}
+
+.historial-day-bar-open,
+.historial-day-bar-open:hover {
   background: var(--color-blue-1000);
   color: var(--color-blue-500);
 }
@@ -1471,6 +1682,12 @@
   background: var(--background-base-full);
   color: var(--content-full);
   cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.historial-view-button:hover {
+  background: var(--color-neutral-100);
+  transform: scale(1.06);
 }
 
 .drop-overlay {

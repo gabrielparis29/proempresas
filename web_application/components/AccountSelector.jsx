@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { collapseTransition, collapseVariants } from '../motion-presets.js'
 
 function normalize(text) {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -31,28 +33,38 @@ export default function AccountSelector({ options, value, onChange }) {
             onBlur={() => setTimeout(() => setOpen(false), 150)}
           />
         </div>
-        {open && (
-          <>
-            <div className="account-selector-divider" />
-            {matches.map((option) => (
-              <button
-                key={option.user_id}
-                type="button"
-                className="account-selector-row"
-                onClick={() => {
-                  onChange(option.user_id)
-                  setOpen(false)
-                }}
-              >
-                <span className="account-selector-info">
-                  <span className="text-heading account-selector-name">{option.name}</span>
-                  <span className="text-body-small account-selector-role">{option.tier.description}</span>
-                </span>
-              </button>
-            ))}
-            {matches.length === 0 && <p className="text-body-small account-selector-empty">Sin resultados.</p>}
-          </>
-        )}
+        <AnimatePresence initial={false}>
+          {open && (
+            <motion.div
+              key="options"
+              initial="collapsed"
+              animate="open"
+              exit="collapsed"
+              variants={collapseVariants}
+              transition={collapseTransition}
+              style={{ overflow: 'hidden' }}
+            >
+              <div className="account-selector-divider" />
+              {matches.map((option) => (
+                <button
+                  key={option.user_id}
+                  type="button"
+                  className="account-selector-row"
+                  onClick={() => {
+                    onChange(option.user_id)
+                    setOpen(false)
+                  }}
+                >
+                  <span className="account-selector-info">
+                    <span className="text-heading account-selector-name">{option.name}</span>
+                    <span className="text-body-small account-selector-role">{option.tier.description}</span>
+                  </span>
+                </button>
+              ))}
+              {matches.length === 0 && <p className="text-body-small account-selector-empty">Sin resultados.</p>}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     )
   }
@@ -68,27 +80,37 @@ export default function AccountSelector({ options, value, onChange }) {
         </span>
         <i className={`fi ${open ? 'fi-rr-caret-down' : 'fi-rr-caret-right'}`} aria-hidden="true" />
       </button>
-      {open && others.length > 0 && (
-        <>
-          <div className="account-selector-divider" />
-          {others.map((option) => (
-            <button
-              key={option.user_id}
-              type="button"
-              className="account-selector-row"
-              onClick={() => {
-                onChange(option.user_id)
-                setOpen(false)
-              }}
-            >
-              <span className="account-selector-info">
-                <span className="text-heading account-selector-name">{option.name}</span>
-                <span className="text-body-small account-selector-role">{option.tier.description}</span>
-              </span>
-            </button>
-          ))}
-        </>
-      )}
+      <AnimatePresence initial={false}>
+        {open && others.length > 0 && (
+          <motion.div
+            key="others"
+            initial="collapsed"
+            animate="open"
+            exit="collapsed"
+            variants={collapseVariants}
+            transition={collapseTransition}
+            style={{ overflow: 'hidden' }}
+          >
+            <div className="account-selector-divider" />
+            {others.map((option) => (
+              <button
+                key={option.user_id}
+                type="button"
+                className="account-selector-row"
+                onClick={() => {
+                  onChange(option.user_id)
+                  setOpen(false)
+                }}
+              >
+                <span className="account-selector-info">
+                  <span className="text-heading account-selector-name">{option.name}</span>
+                  <span className="text-body-small account-selector-role">{option.tier.description}</span>
+                </span>
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

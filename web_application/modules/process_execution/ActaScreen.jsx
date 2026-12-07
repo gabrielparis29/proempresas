@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { apiFetch } from '../../api.js'
 import NavBar from '../../components/NavBar.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import PINInput from '../../components/PINInput.jsx'
+import Skeleton from '../../components/Skeleton.jsx'
+import { panelSpring, revealProps } from '../../motion-presets.js'
 
 const GENERATE_ERROR_MESSAGES = {
   incomplete_data: 'Faltan datos por completar en los pasos anteriores.',
@@ -184,8 +187,14 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onSe
     return (
       <>
         <NavBar onBack={onBack} />
-        <div className="screen-wide">
-          <p className="text-body-small">Cargando…</p>
+        <div className="screen-xwide">
+          <Skeleton className="skeleton-line" style={{ width: '40%', height: 28 }} />
+          <div className="acta-viewer">
+            <div className="acta-pdf-pane">
+              <div className="acta-loading-frame" />
+            </div>
+            <div className="acta-index acta-loading-index" />
+          </div>
         </div>
       </>
     )
@@ -240,7 +249,7 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onSe
         )}
 
         {status != null && VIEWABLE_STATUSES.includes(status) && (
-          <div className="acta-viewer">
+          <motion.div key="acta-ready" {...revealProps} className="acta-viewer">
             <div className="acta-pdf-pane">
               <span className="page-badge">Página 1 de {doc.page_count}</span>
               {pdfUrl && <iframe key={pdfUrl} className="acta-pdf-frame" src={pdfUrl} title="Acta de visita" />}
@@ -291,36 +300,48 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onSe
                 )}
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {error && <p className="field-error">{error}</p>}
       </div>
 
-      {approving && (
-        // The overlay's own onClick only fires for a click on the backdrop itself (target ===
-        // currentTarget) -- not stopPropagation on the card, so a click anywhere inside it still
-        // bubbles up to PINInput's keepFocus listener instead of being swallowed here.
-        <div
-          className="modal-overlay"
-          onClick={(event) => {
-            if (event.target !== event.currentTarget) return
-            setApproving(false)
-            setPin('')
-            setApproveError('')
-          }}
-        >
-          <div className="modal-card">
-            <h2 className="text-heading">Confirmar aprobación</h2>
-            <p className="text-body-small">Introduce tu PIN para aprobar el acta.</p>
-            <PINInput value={pin} onChange={setPin} size="s" keepFocus />
-            {approveError && <p className="field-error">{approveError}</p>}
-            <button type="button" className="text-body-link" onClick={() => { setApproving(false); setPin(''); setApproveError('') }}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {approving && (
+          // The overlay's own onClick only fires for a click on the backdrop itself (target ===
+          // currentTarget) -- not stopPropagation on the card, so a click anywhere inside it still
+          // bubbles up to PINInput's keepFocus listener instead of being swallowed here.
+          <motion.div
+            className="modal-overlay"
+            onClick={(event) => {
+              if (event.target !== event.currentTarget) return
+              setApproving(false)
+              setPin('')
+              setApproveError('')
+            }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+          >
+            <motion.div
+              className="modal-card"
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.92 }}
+              transition={panelSpring}
+            >
+              <h2 className="text-heading">Confirmar aprobación</h2>
+              <p className="text-body-small">Introduce tu PIN para aprobar el acta.</p>
+              <PINInput value={pin} onChange={setPin} size="s" keepFocus />
+              {approveError && <p className="field-error">{approveError}</p>}
+              <button type="button" className="text-body-link" onClick={() => { setApproving(false); setPin(''); setApproveError('') }}>
+                Cancelar
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   )
 }

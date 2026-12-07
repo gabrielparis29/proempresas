@@ -1,6 +1,15 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { apiFetch } from '../api.js'
 import PdfThumbnail from './PdfThumbnail.jsx'
+
+const itemPop = {
+  layout: true,
+  initial: { opacity: 0, scale: 0.8 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.8, transition: { duration: 0.15 } },
+  transition: { duration: 0.2 },
+}
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png']
 const PDF_TYPE = 'application/pdf'
@@ -111,37 +120,39 @@ const FotoRapida = forwardRef(function FotoRapida(
   return (
     <div>
       <div className="foto-rapida">
-        {existingPhotos.map((photo) => (
-          <div key={photo.file_id} className="foto-rapida-item">
-            {photo.isPdf ? (
-              <PdfThumbnail url={photo.url} className="foto-rapida-thumb" />
-            ) : (
-              <img src={photo.url} alt="" className="foto-rapida-thumb" />
-            )}
-            <button
-              type="button"
-              className="foto-rapida-remove"
-              onClick={() => onDeleteExisting(photo.file_id)}
-              aria-label="Quitar foto"
-            >
-              <i className="fi fi-rr-cross-small" aria-hidden="true" />
-            </button>
-          </div>
-        ))}
-        {photos.map((photo) => (
-          <div key={photo.localId} className="foto-rapida-item">
-            {photo.isPdf ? (
-              <PdfThumbnail url={photo.previewUrl} className="foto-rapida-thumb" />
-            ) : (
-              <img src={photo.previewUrl} alt="" className="foto-rapida-thumb" />
-            )}
-            {photo.status === 'uploading' && <div className="foto-rapida-overlay">…</div>}
-            {photo.status === 'error' && <div className="foto-rapida-overlay foto-rapida-overlay-error">!</div>}
-            <button type="button" className="foto-rapida-remove" onClick={() => remove(photo)} aria-label="Quitar foto">
-              <i className="fi fi-rr-cross-small" aria-hidden="true" />
-            </button>
-          </div>
-        ))}
+        <AnimatePresence>
+          {existingPhotos.map((photo) => (
+            <motion.div key={photo.file_id} className="foto-rapida-item" {...itemPop}>
+              {photo.isPdf ? (
+                <PdfThumbnail url={photo.url} className="foto-rapida-thumb" />
+              ) : (
+                <img src={photo.url} alt="" className="foto-rapida-thumb" />
+              )}
+              <button
+                type="button"
+                className="foto-rapida-remove"
+                onClick={() => onDeleteExisting(photo.file_id)}
+                aria-label="Quitar foto"
+              >
+                <i className="fi fi-rr-cross-small" aria-hidden="true" />
+              </button>
+            </motion.div>
+          ))}
+          {photos.map((photo) => (
+            <motion.div key={photo.localId} className="foto-rapida-item" {...itemPop}>
+              {photo.isPdf ? (
+                <PdfThumbnail url={photo.previewUrl} className="foto-rapida-thumb" />
+              ) : (
+                <img src={photo.previewUrl} alt="" className="foto-rapida-thumb" />
+              )}
+              {photo.status === 'uploading' && <div className="foto-rapida-overlay">…</div>}
+              {photo.status === 'error' && <div className="foto-rapida-overlay foto-rapida-overlay-error">!</div>}
+              <button type="button" className="foto-rapida-remove" onClick={() => remove(photo)} aria-label="Quitar foto">
+                <i className="fi fi-rr-cross-small" aria-hidden="true" />
+              </button>
+            </motion.div>
+          ))}
+        </AnimatePresence>
         <button type="button" className="foto-rapida-add" onClick={() => inputRef.current?.click()} aria-label="Agregar foto">
           <i className="fi fi-rr-camera" aria-hidden="true" />
         </button>

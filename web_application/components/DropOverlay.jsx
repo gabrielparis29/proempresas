@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 
 // Shared `accept` predicates for telling apart a PDF/XLSX field from a photo gallery sharing the
 // same accordion, by the dragged file's own type.
@@ -70,8 +71,6 @@ export default function DropOverlay({ targets }) {
     }
   }, [active])
 
-  if (!isDragging || !active) return null
-
   // Falls back to every target when the dragged type matches none (an unknown/blank type, or a
   // format nothing here declared) -- better to let the person pick than to show nothing at all.
   const matching = targets.filter((target) => !target.accept || target.accept(draggedType))
@@ -85,18 +84,28 @@ export default function DropOverlay({ targets }) {
   }
 
   return (
-    <div className="drop-overlay">
-      {visibleTargets.map((target) => (
-        <div
-          key={target.key}
-          className="drop-overlay-zone"
-          style={{ background: target.background, color: target.color }}
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => handleDrop(target, event)}
+    <AnimatePresence>
+      {isDragging && active && (
+        <motion.div
+          className="drop-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
         >
-          <span className="text-heading">{target.label}</span>
-        </div>
-      ))}
-    </div>
+          {visibleTargets.map((target) => (
+            <div
+              key={target.key}
+              className="drop-overlay-zone"
+              style={{ background: target.background, color: target.color }}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => handleDrop(target, event)}
+            >
+              <span className="text-heading">{target.label}</span>
+            </div>
+          ))}
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

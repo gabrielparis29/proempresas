@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { collapseTransition, collapseVariants } from '../motion-presets.js'
 
 // Matches Figma's per-section component (DesktopDatosBasicosCliente, DesktopInformeCualitativo,
 // etc.): a check-badge that fills in brand-500 once the section's own data is complete (per
@@ -35,7 +37,21 @@ export default function AccordionSection({ title, complete, progress, count, ope
         </span>
         <i className={`fi fi-rr-caret-right accordion-caret${open ? ' accordion-caret-open' : ''}`} aria-hidden="true" />
       </button>
-      {open && <div className="accordion-body">{children}</div>}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="body"
+            initial="collapsed"
+            animate="open"
+            exit="collapsed"
+            variants={collapseVariants}
+            transition={collapseTransition}
+            style={{ overflow: 'hidden' }}
+          >
+            <div className="accordion-body">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

@@ -19,6 +19,7 @@ import StepCounter from '../../components/StepCounter.jsx'
 import ReferenceList, { SELF_GUARANTEE_KINSHIP_ID, PERSONAL_GUARANTEE_TYPE_ID } from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
+import Skeleton from '../../components/Skeleton.jsx'
 
 // Fixed by the business rule baked into process_data_entries.PAYMENTS_PER_YEAR, not an
 // admin-editable catalog, so it's a local constant the same way CLIENT_TYPES is on the other tab.
@@ -416,7 +417,13 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
       <>
         <NavBar onBack={onBack} />
         <div className="screen-wide">
-          <p className="text-body-small">Cargando…</p>
+          <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
+          <div className="skeleton-row">
+            <Skeleton style={{ height: 40, maxWidth: 420 }} />
+            <Skeleton className="skeleton-card" />
+            <Skeleton className="skeleton-card" />
+            <Skeleton className="skeleton-card" />
+          </div>
         </div>
       </>
     )

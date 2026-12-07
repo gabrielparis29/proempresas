@@ -9,6 +9,7 @@ import AccordionSection from '../../components/AccordionSection.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
+import Skeleton from '../../components/Skeleton.jsx'
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
@@ -197,7 +198,13 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
       <>
         <NavBar onBack={onBack} />
         <div className="screen-wide">
-          <p className="text-body-small">Cargando…</p>
+          <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
+          <div className="skeleton-row">
+            <Skeleton style={{ height: 40, maxWidth: 420 }} />
+            <Skeleton className="skeleton-card" />
+            <Skeleton className="skeleton-card" />
+            <Skeleton className="skeleton-card" />
+          </div>
         </div>
       </>
     )

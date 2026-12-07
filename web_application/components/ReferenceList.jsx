@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react'
 import TextField from './TextField.jsx'
 import SelectField from './SelectField.jsx'
 import DateField from './DateField.jsx'
@@ -69,8 +70,17 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
 
   return (
     <>
+      <AnimatePresence>
       {Object.entries(entries).filter(([, entry]) => entry).map(([id, entry], index) => (
-        <div key={id} className="reference-card">
+        <motion.div
+          key={id}
+          className="reference-card"
+          layout
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
+          transition={{ duration: 0.2 }}
+        >
           <div className="reference-card-top">
             <span className="reference-card-label text-body-small">{itemLabel ? `${itemLabel} ${index + 1}` : ''}</span>
             {entry.personal_guarantee_kinship_id !== SELF_GUARANTEE_KINSHIP_ID && (
@@ -136,8 +146,9 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
               </div>
             ))}
           </div>
-        </div>
+        </motion.div>
       ))}
+      </AnimatePresence>
       <button type="button" className="reference-add" onClick={addEntry} aria-label="Agregar referencia">
         <i className="fi fi-rr-plus" aria-hidden="true" />
       </button>
