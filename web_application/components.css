@@ -202,6 +202,31 @@
   }
 }
 
+/* Primer Contacto only: every other screen scrolls the page if its content runs long, but this
+   one is meant to fit the device screen exactly, with Fotos de la actividad expanding to take
+   up whatever room the fields above and the save status below don't need. */
+.primer-contacto-page {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.primer-contacto-screen {
+  flex: 1;
+  min-height: 0;
+  /* The page itself doesn't scroll (see above), so the bottom breathing room .screen normally
+     reserves for a scrolled-to-the-end view would just eat into the fixed height for nothing. */
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.primer-contacto-photos-field {
+  flex: 1;
+  min-height: 0;
+}
+
 .screen-header {
   display: flex;
   align-items: center;
@@ -619,6 +644,29 @@
   gap: var(--space-s);
 }
 
+/* Primer Contacto's variant: one row that fills whatever height its container gives it instead
+   of wrapping fixed 72px thumbnails -- overflow-x scrolls instead of wrapping to a second row,
+   since with items now as tall as the row, a second row would have to halve that height and so
+   on for every row after. */
+.foto-rapida-wrap-fill {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.foto-rapida.foto-rapida-fill {
+  flex: 1;
+  min-height: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.foto-rapida-fill .foto-rapida-add {
+  flex-shrink: 0;
+}
+
 .foto-rapida-item {
   position: relative;
   width: 72px;
@@ -628,11 +676,28 @@
   background: var(--color-neutral-100);
 }
 
+/* Square and as tall as the fill row gives it -- padded so the photo sits inset on the card's own
+   background instead of running edge to edge like the fixed-size grid's thumbnails do. */
+.foto-rapida-item.foto-rapida-item-fill {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+  padding: var(--space-s);
+}
+
 .foto-rapida-thumb {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* The fixed-size grid's thumbnail gets its rounding for free from the card's own overflow:hidden
+   clip, since it runs edge to edge -- the fill variant's inset photo needs its own, now that
+   there's padding between it and that clip. */
+.foto-rapida-item-fill .foto-rapida-thumb {
+  border-radius: var(--space-xs);
 }
 
 .foto-rapida-overlay {

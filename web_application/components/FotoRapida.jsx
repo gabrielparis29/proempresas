@@ -48,7 +48,12 @@ async function convertToJpeg(file) {
 // staged, not-yet-attached one is just discarded locally with no confirmation, the same as always
 // -- nothing has actually been saved yet for there to be anything to lose.
 const FotoRapida = forwardRef(function FotoRapida(
-  { token, onChange, fileTypeId = 1, acceptPdf = false, existingPhotos = [], onDeleteExisting },
+  // fillHeight: Primer Contacto's own look -- the row fills whatever vertical space its
+  // container gives it instead of a fixed row of 72px thumbnails, each photo scaling up as a
+  // square to match, and the add button switching from a camera (nothing shot yet) to a plus
+  // (there's already at least one) once there's something to add *to*. Every other caller
+  // (Garantía, Información Financiera) leaves this off and keeps today's fixed-size grid.
+  { token, onChange, fileTypeId = 1, acceptPdf = false, existingPhotos = [], onDeleteExisting, fillHeight = false },
   ref,
 ) {
   const [photos, setPhotos] = useState([])
@@ -116,13 +121,15 @@ const FotoRapida = forwardRef(function FotoRapida(
   }
 
   const firstError = photos.find((photo) => photo.status === 'error')
+  const hasAnyPhoto = existingPhotos.length > 0 || photos.length > 0
+  const itemClassName = `foto-rapida-item${fillHeight ? ' foto-rapida-item-fill' : ''}`
 
   return (
-    <div>
-      <div className="foto-rapida">
+    <div className={fillHeight ? 'foto-rapida-wrap-fill' : undefined}>
+      <div className={`foto-rapida${fillHeight ? ' foto-rapida-fill' : ''}`}>
         <AnimatePresence>
           {existingPhotos.map((photo) => (
-            <motion.div key={photo.file_id} className="foto-rapida-item" {...itemPop}>
+            <motion.div key={photo.file_id} className={itemClassName} {...itemPop}>
               {photo.isPdf ? (
                 <PdfThumbnail url={photo.url} className="foto-rapida-thumb" />
               ) : (
@@ -139,7 +146,7 @@ const FotoRapida = forwardRef(function FotoRapida(
             </motion.div>
           ))}
           {photos.map((photo) => (
-            <motion.div key={photo.localId} className="foto-rapida-item" {...itemPop}>
+            <motion.div key={photo.localId} className={itemClassName} {...itemPop}>
               {photo.isPdf ? (
                 <PdfThumbnail url={photo.previewUrl} className="foto-rapida-thumb" />
               ) : (
@@ -154,7 +161,7 @@ const FotoRapida = forwardRef(function FotoRapida(
           ))}
         </AnimatePresence>
         <button type="button" className="foto-rapida-add" onClick={() => inputRef.current?.click()} aria-label="Agregar foto">
-          <i className="fi fi-rr-camera" aria-hidden="true" />
+          <i className={`fi ${fillHeight && hasAnyPhoto ? 'fi-rr-plus-small' : 'fi-rr-camera'}`} aria-hidden="true" />
         </button>
         {/* No `capture` attribute: that forces the OS straight into a one-shot camera, which is
             exactly the "take one, come back, take another" friction this is meant to avoid.

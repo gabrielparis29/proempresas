@@ -150,9 +150,9 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
   }, [clientName, userDocumentType, documentNumber, uploadIds, dirty, canSave])
 
   return (
-    <>
+    <div className="primer-contacto-page">
       <NavBar onBack={onBack} onHome={onHome} />
-      <div className="screen">
+      <div className="screen primer-contacto-screen">
         <div className="screen-header">
           <i className="fi fi-rr-user-add" aria-hidden="true" />
           <h1 className="text-heading">Primer contacto</h1>
@@ -174,7 +174,7 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
           error={docError}
         />
 
-        <div className="field">
+        <div className="field primer-contacto-photos-field">
           <Label mandatory={false}>Fotos de la actividad</Label>
           <FotoRapida
             key={existingPhotos.length}
@@ -182,6 +182,7 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
             onChange={setUploadIds}
             existingPhotos={existingPhotos}
             onDeleteExisting={handleDeletePhoto}
+            fillHeight
           />
         </div>
 
@@ -193,6 +194,6 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
           )}
         </div>
       </div>
-    </>
+    </div>
   )
 }
