@@ -71,13 +71,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2xs);
+  gap: var(--space-s);
   padding: var(--space-m) 0;
   background: none;
   border: none;
   border-bottom: 1px solid var(--color-neutral-200);
   font-family: var(--font-body);
-  font-size: var(--fs-caption);
+  font-size: calc(var(--fs-caption) + 2px);
   font-weight: var(--weight-bold);
   text-transform: uppercase;
   color: var(--content-medium);
@@ -85,11 +85,22 @@
   transition: color 0.15s ease;
 }
 
+.tab-bar-item i {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
 .tab-bar-item:hover {
   color: var(--content-full);
 }
 
+.tab-bar-item:hover i,
+.tab-bar-item-active i {
+  opacity: 1;
+}
+
 .tab-bar-item-active {
+  font-size: calc(var(--fs-caption) + 4px);
   color: var(--content-full);
 }
 
