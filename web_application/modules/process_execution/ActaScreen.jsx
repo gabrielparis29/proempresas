@@ -29,7 +29,7 @@ function duplicateDocumentMessage(err) {
 // The 4th Levantamiento tab: generates the Acta de Visita, shows it with a clickable section
 // Índice (built from doc.section_pages -- the backend tracks each section's real start
 // page once the PDF is composed), and carries it through review -> Aprobar.
-export default function ActaScreen({ instance, subprocessId, token, onBack, onSelectStep, historical = false, autoGenerate = false }) {
+export default function ActaScreen({ instance, subprocessId, token, onBack, onHome, onSelectStep, historical = false, autoGenerate = false }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(null)
@@ -59,6 +59,25 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onSe
     if (historical) return
     setLastStep(instance.process_instance_id, 'acta')
   }, [historical, instance.process_instance_id])
+
+  // There's no router/pushState anywhere else in the app, so the browser's own Back button has
+  // no SPA entry to land on and would otherwise just leave the page. Pushing one entry here gives
+  // it something to pop, and popping it goes to onBack's destination (Home, which always opens on
+  // Pendientes) -- same place the Modificar flow eventually lands on, regardless of document state.
+  useEffect(() => {
+    window.history.pushState(null, '')
+    let popped = false
+    function onPopState() {
+      popped = true
+      onBack()
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => {
+      window.removeEventListener('popstate', onPopState)
+      if (!popped) window.history.back()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -192,10 +211,17 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onSe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pin])
 
+  // Once a document exists, Modificar is the only sanctioned way out -- the back arrow (and the
+  // brand logo/name, which also goes Home) would let the user skip it and jump straight to Home
+  // mid-review/approval. Historical (read-only, reached from Historial, never offers Modificar)
+  // is unaffected -- it needs both to get back to the list. doc is still null while loading, so
+  // this is true during that state regardless.
+  const canLeave = historical || !doc
+
   if (loading) {
     return (
       <>
-        <NavBar onBack={onBack} />
+        <NavBar onBack={canLeave ? onBack : undefined} onHome={canLeave ? onHome : undefined} />
         <div className="screen-xwide">
           <Skeleton className="skeleton-line" style={{ width: '40%', height: 28 }} />
           <div className="acta-viewer">
@@ -210,15 +236,10 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onSe
   }
 
   const status = doc?.document_status_id
-  // Once a document exists, Modificar is the only sanctioned way out -- the back arrow would
-  // let the user skip it and jump straight to Home mid-review/approval. Historical (read-only,
-  // reached from Historial, never offers Modificar) is unaffected -- it needs the arrow to
-  // get back to the list.
-  const canLeave = historical || !doc
 
   return (
     <>
-      <NavBar onBack={canLeave ? onBack : undefined} />
+      <NavBar onBack={canLeave ? onBack : undefined} onHome={canLeave ? onHome : undefined} />
       <div className="screen-xwide">
         <div className="data-header">
           <div className="data-header-title">

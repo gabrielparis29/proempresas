@@ -113,7 +113,7 @@ const COMMERCIAL_FIELDS = (paymentMethods) => [
 // instance is the PendingItem Reanudar already has (process, client, process_instance_id);
 // subprocessId comes from the resume() call HomeScreen made to get here (Levantamiento's own
 // subprocess_id), since the PATCH route needs it.
-export default function InformacionClienteScreen({ instance, subprocessId, token, onBack, onSelectStep, redirectError, pendingHighlight }) {
+export default function InformacionClienteScreen({ instance, subprocessId, token, onBack, onHome, onSelectStep, redirectError, pendingHighlight }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(redirectError || '')
   const [saving, setSaving] = useState(false)
@@ -349,7 +349,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
   if (loading) {
     return (
       <>
-        <NavBar onBack={onBack} />
+        <NavBar onBack={onBack} onHome={onHome} />
         <div className="screen-wide">
           <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
           <div className="skeleton-row">
@@ -377,7 +377,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
   return (
     <>
-      <NavBar onBack={onBack} />
+      <NavBar onBack={onBack} onHome={onHome} />
       <DropOverlay targets={dropTargets} />
       <div className="screen-wide">
         <div className="data-header">

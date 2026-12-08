@@ -17,7 +17,7 @@ const DUPLICATE_FIELD_LABELS = {
   document_number: 'número de identificación',
 }
 
-export default function CreateUserScreen({ token, onBack, onSent }) {
+export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
   const [name, setName] = useState('')
   const [userDocumentType, setUserDocumentType] = useState(1)
   const [documentNumber, setDocumentNumber] = useState('')
@@ -62,7 +62,7 @@ export default function CreateUserScreen({ token, onBack, onSent }) {
 
   return (
     <>
-      <NavBar onBack={onBack} />
+      <NavBar onBack={onBack} onHome={onHome} />
       <form onSubmit={handleSubmit} className="screen">
         <div className="screen-header screen-header-center">
           <i className="fi fi-rr-book" aria-hidden="true" />

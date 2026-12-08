@@ -38,7 +38,7 @@ async function withDownloadUrl(file, token) {
 // risk_bureau_queries and financial_information are both computed purely from file_counts
 // (process_data_entries.compute_completion), so autosaving here only ever attaches staged
 // uploads, never calls the data-entries PATCH route.
-export default function InformacionFinancieraScreen({ instance, subprocessId, token, onBack, onSelectStep, pendingHighlight }) {
+export default function InformacionFinancieraScreen({ instance, subprocessId, token, onBack, onHome, onSelectStep, pendingHighlight }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -196,7 +196,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
   if (loading) {
     return (
       <>
-        <NavBar onBack={onBack} />
+        <NavBar onBack={onBack} onHome={onHome} />
         <div className="screen-wide">
           <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
           <div className="skeleton-row">
@@ -256,7 +256,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
 
   return (
     <>
-      <NavBar onBack={onBack} />
+      <NavBar onBack={onBack} onHome={onHome} />
       <DropOverlay targets={dropTargets} />
       <div className="screen-wide">
         <div className="data-header">

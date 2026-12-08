@@ -17,7 +17,7 @@ const ACTIVITY_PHOTO_FILE_TYPE = 1
 // the same way instance.process_instance_id would have. Both stay editable for as long as the
 // backend's data_locked rule allows (a document exists or the process is completed), same as the
 // rest of this process's data.
-export default function PrimerContactoScreen({ processId, token, instance, onBack }) {
+export default function PrimerContactoScreen({ processId, token, instance, onBack, onHome }) {
   const [instanceId, setInstanceId] = useState(instance?.process_instance_id ?? null)
   const [uploadIds, setUploadIds] = useState([])
   const [existingPhotos, setExistingPhotos] = useState([])
@@ -151,7 +151,7 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
 
   return (
     <>
-      <NavBar onBack={onBack} />
+      <NavBar onBack={onBack} onHome={onHome} />
       <div className="screen">
         <div className="screen-header">
           <i className="fi fi-rr-user-add" aria-hidden="true" />

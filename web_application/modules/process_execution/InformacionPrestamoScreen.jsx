@@ -132,7 +132,7 @@ async function withDownloadUrl(file, token) {
 // Información Préstamo -- the second of the 3 step-counter tabs. Condiciones comerciales and
 // Codeudores count toward completion.percent (compute_completion); the 3 Garantía sections don't
 // (a loan only needs some of them, not all), so they render with no completion badge at all.
-export default function InformacionPrestamoScreen({ instance, subprocessId, token, onBack, onSelectStep, pendingHighlight }) {
+export default function InformacionPrestamoScreen({ instance, subprocessId, token, onBack, onHome, onSelectStep, pendingHighlight }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -415,7 +415,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   if (loading) {
     return (
       <>
-        <NavBar onBack={onBack} />
+        <NavBar onBack={onBack} onHome={onHome} />
         <div className="screen-wide">
           <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
           <div className="skeleton-row">
@@ -504,7 +504,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
   return (
     <>
-      <NavBar onBack={onBack} />
+      <NavBar onBack={onBack} onHome={onHome} />
       <DropOverlay targets={dropTargets} />
       <div className="screen-wide">
         <div className="data-header">

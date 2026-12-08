@@ -13,6 +13,22 @@
   flex-shrink: 0;
 }
 
+.nav-bar-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--content-full);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.nav-bar-brand:hover {
+  opacity: 0.75;
+}
+
 .nav-bar-menu {
   margin-left: auto;
   background: none;

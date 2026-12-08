@@ -239,6 +239,7 @@ export default function App() {
         token={session.access_token}
         onBack={() => setView('home')}
         onSent={() => setView('home')}
+        onHome={resetNavigation}
       />
     )
   }
@@ -254,6 +255,7 @@ export default function App() {
         instance={resumedInstance}
         token={session.access_token}
         onBack={closePrimerContacto}
+        onHome={resetNavigation}
       />
     )
   }
@@ -264,6 +266,7 @@ export default function App() {
         instance={historicalActa}
         token={session.access_token}
         onBack={() => setHistoricalActa(null)}
+        onHome={resetNavigation}
         historical
       />
     )
@@ -276,6 +279,7 @@ export default function App() {
       subprocessId,
       token: session.access_token,
       onBack: () => setLevantamiento(null),
+      onHome: resetNavigation,
       // redirectError: a screen can send the user to a different step and have the message
       // waiting there already -- e.g. a duplicate document number only Información del cliente
       // can fix, caught while generating or approving the Acta on a later step. autoGenerate:
