@@ -368,6 +368,15 @@
   border-color: var(--color-red-500);
 }
 
+/* iOS Safari zooms the whole page in on focus for any text input under 16px -- --fs-base drops
+   to 15px on mobile (see the type-token media query in tokens.css), which would trigger it on
+   every field. Pinned back to 16px here, independently of the mobile type scale. */
+@media (max-width: 767px) {
+  .field-input {
+    font-size: 16px;
+  }
+}
+
 .field-error {
   color: var(--content-negative);
   font-size: var(--fs-caption);
@@ -707,6 +716,13 @@
   font-family: var(--font-body);
   font-size: var(--fs-base);
   color: var(--content-full);
+}
+
+/* Same iOS zoom-on-focus fix as .field-input above. */
+@media (max-width: 767px) {
+  .search-field input {
+    font-size: 16px;
+  }
 }
 
 .instance-card {

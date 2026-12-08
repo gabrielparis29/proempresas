@@ -1,6 +1,16 @@
 @import './tokens.css';
 @import './components.css';
 
+/* Without this, a `width: 100%` element with its own padding (e.g. .screen) renders wider than
+   its container by that padding -- the padding adds to the width instead of being carved out of
+   it. That's what was pushing every screen past the phone viewport's edge into a horizontal
+   scrollbar. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   font-family: var(--font-body), sans-serif;
