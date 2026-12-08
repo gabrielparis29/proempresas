@@ -211,17 +211,19 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pin])
 
-  // Once a document exists, Modificar is the only sanctioned way out -- the back arrow (and the
-  // brand logo/name, which also goes Home) would let the user skip it and jump straight to Home
-  // mid-review/approval. Historical (read-only, reached from Historial, never offers Modificar)
-  // is unaffected -- it needs both to get back to the list. doc is still null while loading, so
-  // this is true during that state regardless.
-  const canLeave = historical || !doc
+  // Once a document exists, Modificar is the only sanctioned way to get back into the editable
+  // forms -- the back arrow would let the user jump there directly, skipping its explicit
+  // delete-and-reset confirmation. Leaving any other way (the logo, the browser's own Back, a
+  // closed tab, a dead browser) is harmless and left alone: it always lands on Home/Pendientes,
+  // never on a form, and resuming the instance (see setLastStep above) lands right back on this
+  // same Acta, showing whatever its current status really is. Historical (read-only, reached from
+  // Historial, never offers Modificar) keeps the arrow too -- it needs it to get back to the list.
+  const canLeaveByArrow = historical || !doc
 
   if (loading) {
     return (
       <>
-        <NavBar onBack={canLeave ? onBack : undefined} onHome={canLeave ? onHome : undefined} />
+        <NavBar onBack={canLeaveByArrow ? onBack : undefined} onHome={onHome} />
         <div className="screen-xwide">
           <Skeleton className="skeleton-line" style={{ width: '40%', height: 28 }} />
           <div className="acta-viewer">
@@ -239,7 +241,7 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
 
   return (
     <>
-      <NavBar onBack={canLeave ? onBack : undefined} onHome={canLeave ? onHome : undefined} />
+      <NavBar onBack={canLeaveByArrow ? onBack : undefined} onHome={onHome} />
       <div className="screen-xwide">
         <div className="data-header">
           <div className="data-header-title">
