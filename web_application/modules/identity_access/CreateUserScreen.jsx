@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { apiFetch } from '../../api.js'
-import { DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
+import { NATURAL_DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
@@ -74,7 +74,7 @@ export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
           label="Tipo Documento"
           value={userDocumentType}
           onChange={(event) => setUserDocumentType(Number(event.target.value))}
-          options={DOCUMENT_TYPES}
+          options={NATURAL_DOCUMENT_TYPES}
         />
         <DocumentNumberField
           label="Número de identificación"
