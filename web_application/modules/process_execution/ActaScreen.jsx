@@ -210,10 +210,15 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onSe
   }
 
   const status = doc?.document_status_id
+  // Once a document exists, Modificar is the only sanctioned way out -- the back arrow would
+  // let the user skip it and jump straight to Home mid-review/approval. Historical (read-only,
+  // reached from Historial, never offers Modificar) is unaffected -- it needs the arrow to
+  // get back to the list.
+  const canLeave = historical || !doc
 
   return (
     <>
-      <NavBar onBack={onBack} />
+      <NavBar onBack={canLeave ? onBack : undefined} />
       <div className="screen-xwide">
         <div className="data-header">
           <div className="data-header-title">
