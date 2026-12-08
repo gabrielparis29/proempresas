@@ -18,6 +18,14 @@ body {
   color: var(--content-full);
 }
 
+/* Every icon in the app is an empty <i class="fi fi-rr-..."> rendered via ::before. Without this,
+   the <i> inherits the surrounding text's line-height (never exactly 1), which pads its box
+   unevenly above vs. below the glyph and makes every icon sit visibly high when centered in a
+   flex container. */
+.fi {
+  line-height: 1;
+}
+
 /* Lets a screen's .screen-center area grow to fill the remaining viewport height
    below the NavBar, so it has room to center its content on desktop. */
 #root {
