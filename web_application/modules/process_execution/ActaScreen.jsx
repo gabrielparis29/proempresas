@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { apiFetch } from '../../api.js'
+import { setLastStep } from '../../instance_nav.js'
 import NavBar from '../../components/NavBar.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import PINInput from '../../components/PINInput.jsx'
@@ -50,6 +51,14 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onSe
     setDocument(current)
     return current
   }
+
+  // Remembers this instance's last-visited step like the other Levantamiento screens do -- once
+  // an Acta exists, Modificar is the only way out (see the StepCounter comment below), so this is
+  // what makes reopening the instance land back on the generated document instead of a form.
+  useEffect(() => {
+    if (historical) return
+    setLastStep(instance.process_instance_id, 'acta')
+  }, [historical, instance.process_instance_id])
 
   useEffect(() => {
     let cancelled = false
