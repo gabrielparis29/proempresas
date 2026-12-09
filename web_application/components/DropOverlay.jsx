@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 
 // Shared `accept` predicates for telling apart a PDF/XLSX field from a photo gallery sharing the
 // same accordion, by the dragged file's own type.
@@ -83,28 +83,30 @@ export default function DropOverlay({ targets }) {
     if (event.dataTransfer.files.length > 0) target.onDrop(event.dataTransfer.files)
   }
 
+  const visible = isDragging && active
+
+  // Kept mounted (just opacity 0 and non-interactive) instead of added/removed via AnimatePresence
+  // -- backdrop-filter on a freshly-mounted element doesn't composite instantly, so appearing from
+  // nothing made the blur visibly ramp up after the fade-in. Staying mounted keeps that layer
+  // already warmed up, so the blur is already there the moment it fades in.
   return (
-    <AnimatePresence>
-      {isDragging && active && (
-        <motion.div
-          className="drop-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
+    <motion.div
+      className="drop-overlay"
+      initial={false}
+      animate={{ opacity: visible ? 1 : 0 }}
+      transition={{ duration: 0.15 }}
+      style={{ pointerEvents: visible ? 'auto' : 'none' }}
+    >
+      {visibleTargets.map((target) => (
+        <div
+          key={target.key}
+          className="drop-overlay-zone"
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => handleDrop(target, event)}
         >
-          {visibleTargets.map((target) => (
-            <div
-              key={target.key}
-              className="drop-overlay-zone"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => handleDrop(target, event)}
-            >
-              <span className="text-body-small">{target.label}</span>
-            </div>
-          ))}
-        </motion.div>
-      )}
-    </AnimatePresence>
+          <span className="text-body-small">{target.label}</span>
+        </div>
+      ))}
+    </motion.div>
   )
 }
