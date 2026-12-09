@@ -1069,6 +1069,51 @@
   gap: var(--space-l);
 }
 
+/* Same fixed-viewport pattern as .primer-contacto-page/.primer-contacto-screen: the NavBar has
+   to be inside this 100dvh box (not a sibling above it) or its height pushes the box past the
+   viewport and brings back page-level scroll. */
+.data-entry-page {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Modifier for the 3 desktop data-entry screens only (.screen-wide is shared with HomeScreen's
+   own page-scrolling layout, so this can't live on .screen-wide itself). Header, step tabs and
+   the autosave status stay put (hug their content), and only .subtabs-container in between
+   scrolls. */
+.data-entry-screen {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.subtabs-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: var(--space-9xl);
+}
+
+.subtabs-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.subtabs-container::-webkit-scrollbar-thumb {
+  background: var(--color-neutral-300);
+  border-radius: var(--space-9xl);
+}
+
+.subtabs-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 .data-header {
   display: flex;
   align-items: center;

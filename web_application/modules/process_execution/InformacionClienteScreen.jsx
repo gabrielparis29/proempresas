@@ -377,10 +377,10 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
     : []
 
   return (
-    <>
+    <div className="data-entry-page">
       <NavBar onBack={onBack} onHome={onHome} />
       <DropOverlay targets={dropTargets} />
-      <div className="screen-wide">
+      <div className="screen-wide data-entry-screen">
         <div className="data-header">
           <div className="data-header-title">
             <span className="text-heading data-header-process">{instance.process.name}</span>
@@ -400,6 +400,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
         <StepCounter active="cliente" onSelect={onSelectStep} completionSections={completionSections} />
 
+        <div className="subtabs-container">
         <AccordionSection
           title="Datos básicos"
           complete={!!completionSections.basic_data}
@@ -576,11 +577,12 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
             fields={COMMERCIAL_FIELDS(catalogs.paymentMethods)}
           />
         </AccordionSection>
+        </div>
 
         <div className="action-zone">
           <SaveStatus dirty={dirty || newUploadIds.length > 0} saving={saving} error={error} onRetry={handleSave} />
         </div>
       </div>
-    </>
+    </div>
   )
 }

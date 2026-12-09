@@ -503,10 +503,10 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   }
 
   return (
-    <>
+    <div className="data-entry-page">
       <NavBar onBack={onBack} onHome={onHome} />
       <DropOverlay targets={dropTargets} />
-      <div className="screen-wide">
+      <div className="screen-wide data-entry-screen">
         <div className="data-header">
           <div className="data-header-title">
             <span className="text-heading data-header-process">{instance.process.name}</span>
@@ -526,6 +526,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
         <StepCounter active="prestamo" onSelect={onSelectStep} completionSections={completionSections} mortgageRequired={mortgageRequired} />
 
+        <div className="subtabs-container">
         <AccordionSection
           title="Condiciones comerciales"
           complete={!!completionSections.loan_conditions}
@@ -812,11 +813,12 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             onDeleteExisting={(fileId) => handleDeletePhoto(4, fileId)}
           />
         </AccordionSection>
+        </div>
 
         <div className="action-zone">
           <SaveStatus dirty={dirty || hasNewFiles} saving={saving} error={error} onRetry={handleSave} />
         </div>
       </div>
-    </>
+    </div>
   )
 }
