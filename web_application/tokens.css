@@ -167,14 +167,18 @@
   --background-warning-hover: #2C2308;
   --background-warning-selected: #F1E0A8;
   --content-disabled: #949494;
-  --content-extra-light: #171717;
-  --content-full: #171717;
-  --content-high: #171717;
+  /* Full/High/Medium/Low/ExtraLight are the same Blackish color at decreasing opacity (Figma's
+     Content style group), not distinct hex values -- the design-token export had flattened them
+     all to the same flat #171717. */
+  --content-extra-light: rgba(23, 23, 23, 0.2);
+  --content-full: rgba(23, 23, 23, 1);
+  --content-high: rgba(23, 23, 23, 0.8);
   --content-info: #3BB4FF;
   --content-info-selected: #2F90CC;
-  --content-inverse: #F1F1F1;
-  --content-low: #171717;
-  --content-medium: #171717;
+  /* Witish at 90% opacity, same flattening issue as above. */
+  --content-inverse: rgba(241, 241, 241, 0.9);
+  --content-low: rgba(23, 23, 23, 0.4);
+  --content-medium: rgba(23, 23, 23, 0.6);
   --content-negative: #CC4747;
   --content-positive: #9EFFB2;
   --content-positive-selected: #5F996B;
