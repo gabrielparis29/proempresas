@@ -26,6 +26,12 @@
   transition: color 0.15s ease;
 }
 
+/* Covers the home screen too, where the brand isn't wrapped in .nav-bar-brand (no onHome,
+   so nothing to click) -- hovering the label itself still gets the color change. */
+.nav-bar-label:hover {
+  color: var(--color-brand-500);
+}
+
 .nav-bar-brand {
   display: flex;
   align-items: center;
