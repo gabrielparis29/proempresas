@@ -1,13 +1,14 @@
-/* Frosted glass over the page's gradient backdrop: translucent, blurred, no border -- same
-   on phone and desktop (the desktop-only block below no longer bumps its padding). -webkit-
-   prefix is still required for backdrop-filter on Safari. */
+/* Smoked glass over the page's gradient backdrop: translucent dark, blurred, no border --
+   same on phone and desktop (the desktop-only block below no longer bumps its padding).
+   content-inverse (light) text below is for contrast against this dark background.
+   -webkit- prefix is still required for backdrop-filter on Safari. */
 .nav-bar {
   display: flex;
   align-items: center;
   gap: var(--space-s);
   padding: var(--space-s) var(--space-m);
   margin-bottom: var(--space-2xl);
-  background: rgba(255, 255, 255, 0.68);
+  background: rgba(23, 23, 23, 0.55);
   border: none;
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
@@ -27,7 +28,7 @@
   background: none;
   border: none;
   padding: 0;
-  color: var(--content-full);
+  color: var(--content-inverse);
   cursor: pointer;
   transition: opacity 0.15s ease;
 }
@@ -42,7 +43,7 @@
   border: none;
   font-size: 20px;
   line-height: 1;
-  color: var(--content-full);
+  color: var(--content-inverse);
   cursor: pointer;
   padding: 0;
   transition: transform 0.15s ease, color 0.15s ease;
@@ -59,17 +60,22 @@
   border: none;
   font-size: 20px;
   line-height: 1;
-  color: var(--content-full);
+  color: var(--content-inverse);
   cursor: pointer;
   padding: 0;
   transition: transform 0.15s ease, color 0.15s ease;
 }
 
 /* Crear / Pendientes / Historial switcher. Desktop-only sizing/spacing lives in the
-   "Home screen (desktop only)" media query further down -- phone keeps this exact layout. */
+   "Home screen (desktop only)" media query further down -- phone keeps this exact layout.
+   The glass background matters most on phone, where this sticks under the navbar (see
+   .sticky-top-mobile in index.css) and content scrolls underneath it. */
 .tab-bar {
   display: flex;
   margin-bottom: var(--space-l);
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .tab-bar-item {

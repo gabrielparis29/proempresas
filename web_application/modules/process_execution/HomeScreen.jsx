@@ -147,20 +147,22 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
 
   return (
     <>
-      <NavBar onMenuClick={() => setMenuOpen(true)} />
+      <div className="sticky-top-mobile">
+        <NavBar onMenuClick={() => setMenuOpen(true)} />
+        <TabBar
+          tabs={TABS}
+          active={activeTab}
+          onChange={(key) => {
+            // Without this, the tab switches before its fetch resolves and briefly re-renders
+            // the previous tab's items under the new tab's field mapping (e.g. a ProcessSummary
+            // read as a PendingItem) -- setLoading synchronously here, in the same batch as
+            // setActiveTab, so that render is skipped instead of crashing.
+            setLoading(true)
+            setActiveTab(key)
+          }}
+        />
+      </div>
       <SideMenu open={menuOpen} user={session.user} onClose={() => setMenuOpen(false)} onLogout={onLogout} />
-      <TabBar
-        tabs={TABS}
-        active={activeTab}
-        onChange={(key) => {
-          // Without this, the tab switches before its fetch resolves and briefly re-renders
-          // the previous tab's items under the new tab's field mapping (e.g. a ProcessSummary
-          // read as a PendingItem) -- setLoading synchronously here, in the same batch as
-          // setActiveTab, so that render is skipped instead of crashing.
-          setLoading(true)
-          setActiveTab(key)
-        }}
-      />
       <div className="screen-wide">
         {activeTab === 'pendientes' && (
           <div className="search-field">

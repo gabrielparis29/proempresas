@@ -24,6 +24,18 @@ body {
   color: var(--content-full);
 }
 
+/* Reusable: wrap whatever a screen wants pinned to the top of the viewport while scrolling
+   (e.g. <div className="sticky-top-mobile"><NavBar/><TabBar/></div>) -- phone only, since that's
+   the only viewport this was asked for. z-index 5 keeps it under modal/side-menu overlays (10)
+   and the upload drop overlay (1000), but above ordinary scrolled content. */
+@media (max-width: 767px) {
+  .sticky-top-mobile {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+}
+
 /* Every icon in the app is an empty <i class="fi fi-rr-..."> rendered via ::before. Without this,
    the <i> inherits the surrounding text's line-height (never exactly 1), which pads its box
    unevenly above vs. below the glyph and makes every icon sit visibly high when centered in a
