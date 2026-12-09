@@ -30,7 +30,7 @@ export default function InstanceCard({
           <i className="fi fi-rr-user" aria-hidden="true" />
         </span>
         <div className="instance-card-client">
-          <span className="text-body-bold">{clientName}</span>
+          <span className="text-body-bold instance-card-client-name">{clientName}</span>
           <span className="text-body-small text-muted">{documentLabel}</span>
         </div>
       </div>

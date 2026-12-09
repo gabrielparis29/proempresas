@@ -817,6 +817,12 @@
   flex: 1 1 400px;
 }
 
+/* A trailing card left alone on the last row (odd count, two-up grid) spans the full row
+   instead of sitting at half width with empty space beside it. */
+.instance-card-grid > *:last-child:nth-child(odd) {
+  flex-basis: 100%;
+}
+
 .instance-card {
   display: flex;
   flex-direction: column;
@@ -911,10 +917,18 @@
     flex: 0 0 auto;
     padding: var(--space-m) var(--space-m);
     font-size: calc(var(--fs-caption) + 2px);
+    /* content-medium is a stale token (identical to content-full) -- a real gray here instead,
+       so an inactive tab actually reads lighter than the active one. */
+    color: var(--color-neutral-400);
   }
 
   .tab-bar-item-active {
     font-size: calc(var(--fs-caption) + 4px);
+  }
+
+  .tab-bar-indicator {
+    border-radius: 0;
+    box-shadow: 0 2px 4px rgba(23, 23, 23, 0.3);
   }
 
   .btn-primary {
@@ -935,11 +949,14 @@
   }
 
   .search-field {
-    padding: var(--space-m) var(--space-xl);
+    padding: var(--space-s) var(--space-xl);
+    border-radius: var(--space-m);
+    box-shadow: 0 2px 8px rgba(23, 23, 23, 0.08);
   }
 
   .instance-card {
     padding: var(--space-xl) var(--space-l);
+    box-shadow: inset 0 2px 6px rgba(23, 23, 23, 0.12);
   }
 
   .instance-card-avatar {
@@ -948,6 +965,10 @@
 
   .instance-card-title {
     font-size: var(--fs-caption);
+  }
+
+  .instance-card-client-name {
+    font-weight: var(--weight-semi-bold);
   }
 
   .process-symbol {
