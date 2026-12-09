@@ -270,8 +270,15 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
           <div className="acta-viewer">
             <div className="acta-pdf-pane">
               <div className="acta-loading-frame">
-                <i className="fi fi-rr-refresh spin-icon" aria-hidden="true" />
-                <p className="text-body-small text-muted">Generando el acta…</p>
+                <div className="acta-generation-progress">
+                  <div
+                    className="acta-generation-progress-fill"
+                    style={{ width: `${doc.progress_total ? Math.round((doc.progress_current / doc.progress_total) * 100) : 0}%` }}
+                  />
+                </div>
+                <p className="text-body-small text-muted">
+                  {doc.progress_total ? `Generando el acta… (${doc.progress_current}/${doc.progress_total})` : 'Generando el acta…'}
+                </p>
               </div>
             </div>
             <div className="acta-index acta-loading-index" />

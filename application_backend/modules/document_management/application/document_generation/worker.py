@@ -1,7 +1,12 @@
 from modules.client_process_data.infrastructure import object_storage
 from modules.client_process_data.infrastructure.process_data_entries import external_loan_number, find_entry
 from modules.client_process_data.infrastructure.uploads import find_files_for_generation
-from modules.document_management.infrastructure.documents import find_generation_context, mark_failed, mark_generated
+from modules.document_management.infrastructure.documents import (
+    find_generation_context,
+    mark_failed,
+    mark_generated,
+    update_document_progress,
+)
 from modules.document_management.infrastructure.pdf import render_acta_pdf
 from modules.process_management.infrastructure.process_definitions import find_process_steps
 
@@ -27,7 +32,10 @@ def generate_document_pdf(job):
         context["credit_number"] = external_loan_number(
             (payload.get("loan") or {}).get("portfolio_id"), context["consecutive_number"]
         )
-        pdf_bytes, section_pages, page_count = render_acta_pdf(context, payload, files)
+        pdf_bytes, section_pages, page_count = render_acta_pdf(
+            context, payload, files,
+            on_progress=lambda current, total: update_document_progress(document_id, current, total),
+        )
 
         storage_key = f"documents/{document_id}.pdf"
         object_storage.put_object(storage_key, pdf_bytes, "application/pdf")

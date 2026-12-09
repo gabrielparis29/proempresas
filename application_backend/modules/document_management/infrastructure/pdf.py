@@ -556,9 +556,13 @@ def compose(section_specs):
     return buffer.getvalue(), manifest, page_count
 
 
-def render_acta_pdf(context, payload, files):
+def render_acta_pdf(context, payload, files, on_progress=None):
     """Renders the Acta de Visita to PDF bytes, plus the section page manifest the frontend's
-    Índice sidebar needs. files: find_files_for_generation(process_instance_id) rows."""
+    Índice sidebar needs. files: find_files_for_generation(process_instance_id) rows.
+
+    on_progress(current, total), when given, is called once per section as it finishes rendering
+    (the real, slow work -- compose() below is just byte-shuffling). total is known upfront since
+    every conditional section only depends on `files`, already in hand before rendering starts."""
     payload = payload or {}
     catalogs = load_catalogs()
     by_type = defaultdict(list)
@@ -571,19 +575,37 @@ def render_acta_pdf(context, payload, files):
     def fetch(file):
         return object_storage.get_object(file["storage_key"])
 
-    specs = [
-        ("cover", None, [render_cover_pdf(context, entity_name, entity_nit)]),
-        ("basic_data", "Datos básicos", [render_basic_data_pdf(payload, catalogs)]),
-        ("qualitative_report", "Informe cualitativo", [render_qualitative_pdf(payload)]),
-        ("activity_photos", "Fotos de la actividad", [render_photos_pdf(by_type.get(1, []))]),
-        ("references", "Referencias", [render_references_pdf(payload, catalogs)]),
-        ("loan_conditions", "Condiciones comerciales", [render_loan_pdf(payload, catalogs)]),
-        ("guarantees", "Garantías", [render_guarantees_pdf(payload, catalogs, by_type)]),
-    ]
-
     cedula_files = by_type.get(5, [])
     risk_report_files = by_type.get(6, [])
-    if cedula_files or risk_report_files:
+    has_risk_bureau = bool(cedula_files or risk_report_files)
+    has_financial = bool(by_type.get(8))
+    has_co_debtors = bool(by_type.get(10))
+    total_sections = 7 + has_risk_bureau + has_financial + has_co_debtors
+    completed_sections = 0
+
+    def section_done():
+        nonlocal completed_sections
+        completed_sections += 1
+        if on_progress:
+            on_progress(completed_sections, total_sections)
+
+    specs = []
+    specs.append(("cover", None, [render_cover_pdf(context, entity_name, entity_nit)]))
+    section_done()
+    specs.append(("basic_data", "Datos básicos", [render_basic_data_pdf(payload, catalogs)]))
+    section_done()
+    specs.append(("qualitative_report", "Informe cualitativo", [render_qualitative_pdf(payload)]))
+    section_done()
+    specs.append(("activity_photos", "Fotos de la actividad", [render_photos_pdf(by_type.get(1, []))]))
+    section_done()
+    specs.append(("references", "Referencias", [render_references_pdf(payload, catalogs)]))
+    section_done()
+    specs.append(("loan_conditions", "Condiciones comerciales", [render_loan_pdf(payload, catalogs)]))
+    section_done()
+    specs.append(("guarantees", "Garantías", [render_guarantees_pdf(payload, catalogs, by_type)]))
+    section_done()
+
+    if has_risk_bureau:
         if cedula_files:
             blobs = [render_pdf_cover_grid("Centrales de Riesgo", fetch(cedula_files[0]))]
             blobs.extend(fetch(f) for f in risk_report_files)
@@ -592,8 +614,9 @@ def render_acta_pdf(context, payload, files):
             blobs = [overlay_title_on_first_page("Centrales de Riesgo", fetch(first))]
             blobs.extend(fetch(f) for f in rest)
         specs.append(("risk_bureau_queries", "Centrales de Riesgo", blobs))
+        section_done()
 
-    if by_type.get(8):
+    if has_financial:
         blobs = []
         # Fotos Información Financiera (9) accepts PDF alongside JPG/PNG (FotoRapida's acceptPdf) --
         # a PDF embedded as <img src="data:application/pdf..."> never renders, so its own pages are
@@ -605,8 +628,10 @@ def render_acta_pdf(context, payload, files):
         blobs.extend(fetch(f) for f in financial_pdfs)
         blobs.append(render_table_page("Información Financiera", fetch(by_type[8][0])))
         specs.append(("financial_information", "Información Financiera", blobs))
+        section_done()
 
-    if by_type.get(10):
+    if has_co_debtors:
         specs.append(("co_debtors", "Codeudores", [render_table_page("Codeudores", fetch(by_type[10][0]))]))
+        section_done()
 
     return compose(specs)

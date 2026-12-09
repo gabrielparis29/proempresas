@@ -605,8 +605,18 @@
   cursor: pointer;
 }
 
-.spin-icon {
-  animation: spin 1s linear infinite;
+/* A rotating arrow icon (fi-rr-refresh) reads oddly mid-spin -- its two arrowheads make it look
+   like it's wobbling instead of loading. A plain ring reads cleanly at any rotation: a faint
+   full-circle track that stays put, with one solid-color segment sweeping around it. */
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  animation: spin 0.7s linear infinite;
 }
 
 @keyframes spin {
@@ -1736,6 +1746,21 @@
 
 .acta-loading-index {
   height: 80vh;
+}
+
+.acta-generation-progress {
+  width: 220px;
+  height: 8px;
+  border-radius: var(--space-9xl);
+  background: var(--color-neutral-200);
+  overflow: hidden;
+}
+
+.acta-generation-progress-fill {
+  height: 100%;
+  background: var(--color-brand-500);
+  border-radius: inherit;
+  transition: width 0.4s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {

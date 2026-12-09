@@ -42,6 +42,8 @@ class Document(BaseModel):
     approved_by: UserRefOut | None
     page_count: int | None = None
     section_pages: list[DocumentSection] | None = None
+    progress_current: int | None = None
+    progress_total: int | None = None
 
 
 class DocumentsPage(BaseModel):
@@ -64,6 +66,8 @@ def document_of(row):
         "approved_by": {"user_id": row["approved_by_user_id"], "name": row["approved_by_name"]} if row["approved_by_user_id"] else None,
         "page_count": row["page_count"],
         "section_pages": row["section_pages"],
+        "progress_current": row["progress_current"],
+        "progress_total": row["progress_total"],
     }
 
 

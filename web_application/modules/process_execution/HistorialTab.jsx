@@ -245,7 +245,7 @@ export default function HistorialTab({ token, onViewActa }) {
 
       {nextCursor && (
         <button type="button" className="btn-secondary" disabled={loadingMore} onClick={loadMore}>
-          {loadingMore ? <><i className="fi fi-rr-refresh spin-icon" aria-hidden="true" /> Cargando…</> : 'Cargar más'}
+          {loadingMore ? <><span className="spinner" aria-hidden="true" /> Cargando…</> : 'Cargar más'}
         </button>
       )}
     </div>

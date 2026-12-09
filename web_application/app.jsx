@@ -206,7 +206,7 @@ export default function App() {
       <>
         <NavBar />
         <div className="screen-center">
-          <i className="fi fi-rr-refresh spin-icon" aria-hidden="true" />
+          <span className="spinner" aria-hidden="true" />
           <p className="text-body-small">Cargando…</p>
         </div>
       </>

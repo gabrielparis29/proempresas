@@ -20,7 +20,7 @@ SET_CONSOLIDATION_STATUS = text("UPDATE process_data SET consolidation_status_id
 FIND_DOCUMENT_FOR_ACCESS = text("""
     SELECT d.document_id, d.process_instance_id, d.document_type_id, d.document_status_id, d.storage_key,
            d.generated_at, d.approved_at, d.approved_by_user_id, u.name AS approved_by_name,
-           d.section_pages, d.page_count,
+           d.section_pages, d.page_count, d.progress_current, d.progress_total,
            pi.current_responsible_user_id, pi.process_instance_status_id, pi.client_id, pi.loan_id,
            pi.process_id, pi.current_step, pda.process_data_id
     FROM document d
@@ -33,7 +33,7 @@ FIND_DOCUMENT_FOR_ACCESS = text("""
 FIND_DOCUMENTS = text("""
     SELECT d.document_id, d.process_instance_id, d.document_type_id, d.document_status_id,
            d.generated_at, d.approved_at, d.approved_by_user_id, u.name AS approved_by_name,
-           d.section_pages, d.page_count
+           d.section_pages, d.page_count, d.progress_current, d.progress_total
     FROM document d
     LEFT JOIN users u ON u.user_id = d.approved_by_user_id
     WHERE d.process_instance_id = :process_instance_id
@@ -47,6 +47,10 @@ MARK_GENERATED = text("""
 """)
 
 MARK_FAILED = text("UPDATE document SET document_status_id = 3 WHERE document_id = :document_id")
+
+UPDATE_PROGRESS = text("""
+    UPDATE document SET progress_current = :current, progress_total = :total WHERE document_id = :document_id
+""")
 
 START_REVIEW = text("UPDATE document SET document_status_id = 2 WHERE document_id = :document_id AND document_status_id = 1")
 
@@ -115,6 +119,13 @@ def mark_generated(document_id, storage_key, section_pages, page_count):
 def mark_failed(document_id):
     with engine.begin() as connection:
         connection.execute(MARK_FAILED, {"document_id": document_id})
+
+
+def update_document_progress(document_id, current, total):
+    """Its own short transaction (like every other write here) so the frontend's poll sees each
+    section land as soon as it's rendered, instead of only once the whole job commits."""
+    with engine.begin() as connection:
+        connection.execute(UPDATE_PROGRESS, {"document_id": document_id, "current": current, "total": total})
 
 
 def start_review(document_id):

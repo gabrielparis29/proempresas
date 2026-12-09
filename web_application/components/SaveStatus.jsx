@@ -37,7 +37,7 @@ export default function SaveStatus({ dirty, saving, error, onRetry }) {
         : dirty || saving
         ? fade('saving', 'save-status save-status-saving', (
           <>
-            <i className="fi fi-rr-refresh spin-icon" aria-hidden="true" />
+            <span className="spinner" aria-hidden="true" />
             <span>Guardando…</span>
           </>
         ))
