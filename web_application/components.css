@@ -2,8 +2,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-s);
-  padding: var(--space-l) var(--space-xl);
-  border-bottom: 1px solid var(--color-neutral-200);
+  padding: var(--space-s) var(--space-m);
   margin-bottom: var(--space-2xl);
 }
 
@@ -59,26 +58,25 @@
   transition: transform 0.15s ease, color 0.15s ease;
 }
 
-/* Crear / Pendientes / Historial switcher -- each tab hugs its own label width (plus its icon
-   once shown) instead of stretching to fill the row, so the underline below it hugs that same
-   width too. */
+/* Crear / Pendientes / Historial switcher. Desktop-only sizing/spacing lives in the
+   "Home screen (desktop only)" media query further down -- phone keeps this exact layout. */
 .tab-bar {
   display: flex;
-  gap: var(--space-2xl);
   margin-bottom: var(--space-l);
 }
 
 .tab-bar-item {
   position: relative;
-  flex: 0 0 auto;
+  flex: 1;
   display: flex;
   align-items: center;
+  justify-content: center;
   padding: var(--space-m) 0;
   background: none;
   border: none;
   border-bottom: 1px solid var(--color-neutral-200);
   font-family: var(--font-body);
-  font-size: calc(var(--fs-caption) + 2px);
+  font-size: var(--fs-caption);
   font-weight: var(--weight-bold);
   text-transform: uppercase;
   color: var(--content-medium);
@@ -87,7 +85,8 @@
 }
 
 /* Collapses to zero width, not just invisible, so an inactive tab without its icon shown is
-   genuinely narrower than one showing it -- expands back out on hover/active. */
+   genuinely narrower than one showing it -- expands back out on hover/active. Harmless on touch,
+   which has no sustained hover: an inactive tab there simply never shows its icon, same as before. */
 .tab-bar-item i {
   width: 0;
   margin-right: 0;
@@ -108,7 +107,6 @@
 }
 
 .tab-bar-item-active {
-  font-size: calc(var(--fs-caption) + 4px);
   color: var(--content-full);
 }
 
@@ -627,22 +625,21 @@
   align-items: center;
   gap: var(--space-s);
   font-family: var(--font-body);
-  font-size: var(--fs-small-base);
+  font-size: var(--fs-base);
   font-weight: var(--weight-bold);
-  padding: var(--space-m) var(--space-2xl);
-  border-radius: var(--space-m);
+  padding: var(--space-m) var(--space-xl);
+  border-radius: var(--space-9xl);
   border: none;
   /* Was --background-positive-selected (a pale green) -- didn't match brand orange used
      everywhere else (process symbols, Reanudar's own mockup), so this was a stale token pick. */
-  background: var(--color-brand-600);
+  background: var(--color-brand-500);
   color: var(--content-inverse);
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(23, 23, 23, 0.25);
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--color-brand-700);
+  background: var(--color-brand-600);
 }
 
 .btn-primary:active:not(:disabled) {
@@ -656,7 +653,6 @@
   background: var(--color-neutral-100);
   color: var(--content-medium);
   cursor: not-allowed;
-  box-shadow: none;
 }
 
 .foto-rapida {
@@ -786,8 +782,8 @@
 .search-field {
   display: flex;
   align-items: center;
-  gap: var(--space-m);
-  padding: var(--space-l) var(--space-xl);
+  gap: var(--space-s);
+  padding: var(--space-m) var(--space-l);
   border-radius: var(--space-9xl);
   border: 1px solid var(--color-neutral-200);
   background: var(--background-base-full);
@@ -828,7 +824,7 @@
   padding: var(--space-l);
   background: var(--background-base-full);
   border-radius: var(--space-l);
-  box-shadow: inset 0 2px 6px rgba(23, 23, 23, 0.12);
+  box-shadow: 0 2px 6px rgba(23, 23, 23, 0.1);
 }
 
 .instance-card-row {
@@ -889,10 +885,79 @@
 
 .instance-card-percent {
   padding: var(--space-xs) var(--space-m);
-  border-radius: var(--space-s);
-  background: var(--color-brand-200);
-  color: var(--color-brand-800);
+  border-radius: var(--space-9xl);
+  background: var(--color-brand-100);
+  color: var(--color-brand-600);
   font-weight: var(--weight-bold);
+}
+
+/* Home screen, desktop only -- matches the coordinator's reference mockup. Phone keeps every
+   rule above exactly as it was; getViewport()'s own breakpoint (768px) is reused here too. */
+@media (min-width: 768px) {
+  .nav-bar {
+    padding: var(--space-l) var(--space-xl);
+  }
+
+  /* The tab bar otherwise has no container, so without this it sits flush against the viewport
+     edge while .screen-wide below it is centered and padded -- lining the two up here. */
+  .tab-bar {
+    gap: var(--space-xl);
+    max-width: 1000px;
+    margin: 0 auto var(--space-l);
+    padding: 0 var(--space-l);
+  }
+
+  .tab-bar-item {
+    flex: 0 0 auto;
+    padding: var(--space-m) var(--space-m);
+    font-size: calc(var(--fs-caption) + 2px);
+  }
+
+  .tab-bar-item-active {
+    font-size: calc(var(--fs-caption) + 4px);
+  }
+
+  .btn-primary {
+    font-size: var(--fs-small-base);
+    padding: var(--space-m) var(--space-2xl);
+    border-radius: var(--space-m);
+    background: var(--color-brand-600);
+    box-shadow: 0 4px 10px rgba(23, 23, 23, 0.25);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-brand-700);
+  }
+
+  .btn-primary:disabled,
+  .btn-primary-muted {
+    box-shadow: none;
+  }
+
+  .search-field {
+    padding: var(--space-m) var(--space-xl);
+  }
+
+  .instance-card {
+    padding: var(--space-xl) var(--space-l);
+  }
+
+  .instance-card-avatar {
+    box-shadow: 0 2px 4px rgba(23, 23, 23, 0.15);
+  }
+
+  .instance-card-title {
+    font-size: var(--fs-caption);
+  }
+
+  .process-symbol {
+    width: 32px;
+    height: 32px;
+  }
+
+  .instance-card-percent {
+    border-radius: var(--space-s);
+  }
 }
 
 /* Desktop data-entry screens (Información Cliente/Préstamo/Financiera) are much wider than
