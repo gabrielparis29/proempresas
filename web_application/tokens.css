@@ -1,35 +1,7 @@
 /* Generated from the Figma "Color Primitives" / "Color Tokens" / "Spacing" /
    "Type Primitives" / "Type Tokens" variable collections (exported 2026-11-18). */
 
-/* Self-hosted: Libron (SIL OFL) has no Google Fonts listing. See assets/fonts/LICENSE-Libron.txt. */
-@font-face {
-  font-family: 'Libron';
-  src: url('./assets/fonts/Libron-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Libron';
-  src: url('./assets/fonts/Libron-Italic.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Libron';
-  src: url('./assets/fonts/Libron-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Libron';
-  src: url('./assets/fonts/Libron-BoldItalic.woff2') format('woff2');
-  font-weight: 700;
-  font-style: italic;
-  font-display: swap;
-}
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   /* --- Color primitives --- */
@@ -149,8 +121,8 @@
   --space-17xl: 180px;
 
   /* --- Type primitives --- */
-  --font-body: 'Libron', sans-serif;
-  --font-title: 'Libron', sans-serif;
+  --font-body: 'Figtree', sans-serif;
+  --font-title: 'Inter', sans-serif;
   --weight-bold: 700;
   --weight-medium: 500;
   --weight-regular: 400;
