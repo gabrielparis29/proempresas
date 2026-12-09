@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-s);
-  padding: var(--space-s) var(--space-m);
+  padding: var(--space-s) var(--space-l);
   border: none;
   color: var(--content-inverse);
   -webkit-backdrop-filter: blur(5px);
@@ -14,14 +14,14 @@
 }
 
 .nav-bar-logo {
-  width: 32px;
-  height: 32px;
+  width: var(--space-xl);
+  height: var(--space-xl);
   object-fit: contain;
   flex-shrink: 0;
 }
 
 .nav-bar-label {
-  color: var(--content-full);
+  color: var(--content-extra-light);
   font-weight: var(--weight-regular);
 }
 
@@ -32,13 +32,20 @@
   background: none;
   border: none;
   padding: 0;
-  color: inherit;
+  color: var(--content-medium);
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s ease, color 0.15s ease;
 }
 
 .nav-bar-brand:hover {
-  opacity: 0.75;
+  opacity: 0.8;
+  color: var(--color-brand-500);
+}
+
+/* .nav-bar-label sets its own color (not inherited), so the hover color above needs to
+   target it directly to actually reach the text. */
+.nav-bar-brand:hover .nav-bar-label {
+  color: var(--color-brand-500);
 }
 
 .nav-bar-menu {
@@ -47,7 +54,7 @@
   border: none;
   font-size: 20px;
   line-height: 1;
-  color: inherit;
+  color: var(--content-full);
   cursor: pointer;
   padding: 0;
   transition: transform 0.15s ease, color 0.15s ease;
@@ -553,7 +560,6 @@
   display: flex;
   justify-content: flex-end;
   padding: var(--space-l) 0;
-  background: var(--background-base-full);
   border-top: 1px solid var(--color-neutral-100);
 }
 
