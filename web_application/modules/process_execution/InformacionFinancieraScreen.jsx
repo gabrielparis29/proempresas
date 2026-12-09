@@ -225,7 +225,7 @@ export default function InformacionFinancieraScreen({
   // What a file dropped anywhere on the screen should land on, if anything -- exactly the one
   // open accordion's own file field(s), since toggleSection above never leaves more than one open.
   // Consulta Centrales De Riesgo has two of its own (Cédula + Autorización, Consulta), split left
-  // and right with their own colors so a drop never lands on the wrong one.
+  // and right (their own labelled box each) so a drop never lands on the wrong one.
   // Información Financiera pairs an XLSX field with a photo gallery -- told apart by the dragged
   // file's own type, not by making the person choose between them.
   const dropTargets = open.risk_bureau_queries
@@ -233,15 +233,11 @@ export default function InformacionFinancieraScreen({
         {
           key: 'cedula',
           label: 'Cédula + Autorización',
-          background: 'var(--background-info-selected)',
-          color: 'var(--content-info-selected)',
           onDrop: (files) => cedulaFileRef.current?.acceptFile(files[0]),
         },
         {
           key: 'consulta',
           label: 'Consulta',
-          background: 'var(--color-violet-200)',
-          color: 'var(--color-violet-800)',
           onDrop: (files) => consultaFileRef.current?.acceptFile(files[0]),
         },
       ]
@@ -250,16 +246,12 @@ export default function InformacionFinancieraScreen({
         {
           key: 'financial_information',
           label: 'Información Financiera',
-          background: 'var(--background-info-selected)',
-          color: 'var(--content-info-selected)',
           accept: isXlsx,
           onDrop: (files) => financieraFileRef.current?.acceptFile(files[0]),
         },
         {
           key: 'financial_photos',
           label: 'Fotos Información Financiera',
-          background: 'var(--color-green-200)',
-          color: 'var(--color-green-800)',
           accept: (type) => isImage(type) || isPdf(type),
           onDrop: (files) => financieraPhotosRef.current?.acceptFiles(files),
         },

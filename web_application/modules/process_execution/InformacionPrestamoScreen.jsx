@@ -467,8 +467,6 @@ export default function InformacionPrestamoScreen({
     ? [{
         key: 'co_debtors',
         label: 'Información Codeudores',
-        background: 'var(--background-info-selected)',
-        color: 'var(--content-info-selected)',
         onDrop: (files) => codeudoresFileRef.current?.acceptFile(files[0]),
       }]
     : open.property_guarantee
@@ -476,16 +474,12 @@ export default function InformacionPrestamoScreen({
         {
           key: 'property_guarantee',
           label: 'Certificado de Tradición y Libertad',
-          background: 'var(--background-info-selected)',
-          color: 'var(--content-info-selected)',
           accept: isPdf,
           onDrop: (files) => propertyFileRef.current?.acceptFile(files[0]),
         },
         {
           key: 'property_photos',
           label: 'Fotos del inmueble',
-          background: 'var(--color-green-200)',
-          color: 'var(--color-green-800)',
           accept: isImage,
           onDrop: (files) => propertyPhotosRef.current?.acceptFiles(files),
         },
@@ -494,16 +488,12 @@ export default function InformacionPrestamoScreen({
     ? [{
         key: 'vehicular_photos',
         label: 'Fotos del vehículo',
-        background: 'var(--color-green-200)',
-        color: 'var(--color-green-800)',
         onDrop: (files) => vehicularPhotosRef.current?.acceptFiles(files),
       }]
     : open.extra_guarantee
     ? [{
         key: 'extra_photos',
         label: 'Fotos de la prenda',
-        background: 'var(--color-green-200)',
-        color: 'var(--color-green-800)',
         onDrop: (files) => extraPhotosRef.current?.acceptFiles(files),
       }]
     : []

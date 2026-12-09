@@ -406,8 +406,6 @@ export default function InformacionClienteScreen({
     ? [{
         key: 'activity_photos',
         label: 'Fotos de la actividad',
-        background: 'var(--color-green-200)',
-        color: 'var(--color-green-800)',
         onDrop: (files) => activityPhotosRef.current?.acceptFiles(files),
       }]
     : []

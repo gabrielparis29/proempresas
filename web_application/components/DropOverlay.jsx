@@ -97,11 +97,10 @@ export default function DropOverlay({ targets }) {
             <div
               key={target.key}
               className="drop-overlay-zone"
-              style={{ background: target.background, color: target.color }}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => handleDrop(target, event)}
             >
-              <span className="text-heading">{target.label}</span>
+              <span className="text-body-small">{target.label}</span>
             </div>
           ))}
         </motion.div>
