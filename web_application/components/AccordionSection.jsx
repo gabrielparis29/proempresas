@@ -31,7 +31,11 @@ export default function AccordionSection({ title, complete, progress, count, ope
               <i className="fi fi-rr-check" aria-hidden="true" />
             </span>
           )}
-          <span className="text-body">{title}</span>
+          <span
+            className={`text-body${complete === true ? ' accordion-title-complete' : complete === false ? ' accordion-title-incomplete' : ''}`}
+          >
+            {title}
+          </span>
           {progress && <span className="accordion-progress">{progress[0]}/{progress[1]}</span>}
           {count !== undefined && <span className="accordion-progress">{count}</span>}
         </span>

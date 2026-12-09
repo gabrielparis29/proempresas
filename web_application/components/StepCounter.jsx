@@ -19,13 +19,18 @@ export default function StepCounter({ active, onSelect, completionSections = {},
     <div className="step-counter">
       {steps.map(({ step, sections }) => {
         const filled = sections.filter((key) => completionSections[key]).length
+        const complete = filled === sections.length
         return (
           <button
             key={step}
             type="button"
-            className={`step-item${step === active ? ' step-item-active' : ''}`}
+            className={`step-item${complete ? ' step-item-complete' : ''}${step === active ? ' step-item-active' : ''}`}
             onClick={() => onSelect(step)}
           >
+            {/* Same check-badge as AccordionSection's own, reused here for the same completed look. */}
+            <span className={`accordion-badge${complete ? ' accordion-badge-complete' : ''}`}>
+              <i className="fi fi-rr-check" aria-hidden="true" />
+            </span>
             {LABELS[step]}
             {sections.length > 1 && <span className="step-item-progress">{filled}/{sections.length}</span>}
           </button>

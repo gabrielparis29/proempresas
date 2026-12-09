@@ -1108,12 +1108,27 @@
   font: inherit;
   color: var(--content-medium);
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
+/* Figma's Step component: Hover/Selected only tint the background/border -- text only turns
+   brand-colored once the step is actually complete (.step-item-complete below). */
 .step-item:hover:not(.step-item-disabled) {
+  background: var(--color-brand-100);
+}
+
+.step-item-active {
   border-color: var(--color-brand-500);
+}
+
+.step-item-complete {
   color: var(--content-full);
+  font-weight: var(--weight-bold);
+}
+
+.step-item-complete:hover:not(.step-item-disabled),
+.step-item-complete.step-item-active {
+  color: var(--color-brand-600);
 }
 
 .step-item-progress {
@@ -1123,12 +1138,6 @@
   font-size: var(--fs-caption);
   font-weight: var(--weight-semi-bold);
   color: var(--content-medium);
-}
-
-.step-item-active {
-  border-color: var(--color-brand-500);
-  color: var(--content-full);
-  font-weight: var(--weight-bold);
 }
 
 .step-item-disabled {
@@ -1174,13 +1183,29 @@
 }
 
 .accordion-header:hover {
-  background: var(--background-base-light);
+  background: var(--color-brand-100);
 }
 
 .accordion-title {
   display: flex;
   align-items: center;
   gap: var(--space-m);
+}
+
+/* Same Completed/Incomplete treatment as .step-item -- bold once complete, brand-colored only
+   on top of that when hovered or open; incomplete stays a plain, slightly muted gray. */
+.accordion-title-complete {
+  font-weight: var(--weight-bold);
+  color: var(--content-full);
+}
+
+.accordion-title-incomplete {
+  color: var(--content-medium);
+}
+
+.accordion-header:hover .accordion-title-complete,
+.accordion-open .accordion-title-complete {
+  color: var(--color-brand-600);
 }
 
 .accordion-badge {
