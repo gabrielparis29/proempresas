@@ -36,8 +36,14 @@ export default function AccordionSection({ title, complete, progress, count, ope
           >
             {title}
           </span>
-          {progress && <span className="accordion-progress">{progress[0]}/{progress[1]}</span>}
-          {count !== undefined && <span className="accordion-progress">{count}</span>}
+          {progress && (
+            <span className={`accordion-progress${complete ? ' accordion-progress-complete' : ''}`}>
+              {progress[0]}/{progress[1]}
+            </span>
+          )}
+          {count !== undefined && (
+            <span className={`accordion-progress${complete ? ' accordion-progress-complete' : ''}`}>{count}</span>
+          )}
         </span>
         <i className={`fi fi-rr-caret-right accordion-caret${open ? ' accordion-caret-open' : ''}`} aria-hidden="true" />
       </button>

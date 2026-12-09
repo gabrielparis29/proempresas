@@ -1298,6 +1298,10 @@
   color: var(--content-medium);
 }
 
+.accordion-progress-complete {
+  color: var(--color-brand-600);
+}
+
 .accordion-caret {
   transition: transform 0.15s ease;
 }
