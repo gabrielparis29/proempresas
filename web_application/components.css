@@ -1102,7 +1102,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-s);
-  padding: var(--space-s) var(--space-l);
+  padding: var(--space-m) var(--space-xl);
   border-radius: var(--space-l);
   border: 1px solid var(--color-neutral-200);
   background: none;
@@ -1135,7 +1135,6 @@
 .step-item-progress {
   padding: 2px var(--space-s);
   border-radius: var(--space-9xl);
-  background: var(--color-neutral-100);
   font-size: var(--fs-caption);
   font-weight: var(--weight-semi-bold);
   color: var(--content-medium);
@@ -1231,12 +1230,14 @@
   background: var(--color-brand-500);
   color: var(--color-witish-100);
   transform: scale(1.08);
+  box-shadow: 0px 2px 6px var(--content-medium);
+  border: 0px
 }
 
 .accordion-progress {
   padding: 2px var(--space-s);
   border-radius: var(--space-9xl);
-  background: var(--color-neutral-100);
+
   font-size: var(--fs-caption);
   font-weight: var(--weight-semi-bold);
   color: var(--content-medium);
@@ -1555,22 +1556,30 @@
   height: auto;
 }
 
-.codeudor-banner {
+.codeudor-banner,
+.warning-banner {
   display: flex;
+  /* Without this, the icon stretches to the full (multi-line) banner height and its glyph
+     renders centered in that tall box, landing well below the title instead of level with it. */
+  align-items: flex-start;
   gap: var(--space-m);
   padding: var(--space-l);
   border-radius: var(--space-m);
+}
+
+.codeudor-banner {
   background: var(--color-green-200);
   color: var(--color-green-1000);
 }
 
 .warning-banner {
-  display: flex;
-  gap: var(--space-m);
-  padding: var(--space-l);
-  border-radius: var(--space-m);
   background: var(--color-brand-100);
   color: var(--color-brand-900);
+}
+
+.codeudor-banner .text-body-small,
+.warning-banner .text-body-small {
+  font-size: var(--fs-caption);
 }
 
 .btn-secondary {
