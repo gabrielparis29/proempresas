@@ -1103,11 +1103,11 @@
   align-items: center;
   gap: var(--space-s);
   padding: var(--space-s) var(--space-l);
-  border-radius: var(--space-9xl);
+  border-radius: var(--space-l);
   border: 1px solid var(--color-neutral-200);
   background: none;
   font: inherit;
-  color: var(--content-medium);
+  color: var(--content-high);
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
@@ -1163,7 +1163,8 @@
 }
 
 .accordion-open {
-  border: 3px solid var(--color-brand-500);
+  border: 2px solid var(--color-brand-500);
+  box-shadow: 0px 0px 5px var(--content-medium);
 }
 
 .accordion-header {
@@ -1193,11 +1194,14 @@
   gap: var(--space-m);
 }
 
+.accordion-title .text-body {
+  font-size: var(--fs-small-base);
+}
+
 /* Same Completed/Incomplete treatment as .step-item -- bold once complete, brand-colored only
    on top of that when hovered or open; incomplete stays a plain, slightly muted gray. */
 .accordion-title-complete {
-  font-weight: var(--weight-semi-bold);
-  color: var(--content-full);
+  color: var(--content-high);
 }
 
 .accordion-title-incomplete {
