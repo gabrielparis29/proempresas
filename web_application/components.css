@@ -82,7 +82,7 @@
   text-transform: uppercase;
   color: var(--content-medium);
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color 0.15s ease, font-size 0.15s ease;
 }
 
 .tab-bar-item i {
