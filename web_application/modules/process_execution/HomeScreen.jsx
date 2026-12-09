@@ -161,7 +161,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
           setActiveTab(key)
         }}
       />
-      <div className="screen">
+      <div className="screen-wide">
         {activeTab === 'pendientes' && (
           <div className="search-field">
             <i className="fi fi-rr-search" aria-hidden="true" />
@@ -205,31 +205,33 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
           ))}
 
         {tabReady && activeTab === 'pendientes' && (
-          <AnimatePresence>
-            {data.items.map((item, index) => (
-              <motion.div
-                key={item.process_instance_id}
-                layout
-                {...revealProps}
-                exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
-              >
-                <InstanceCard
-                  symbolNumber={index + 1}
-                  processName={item.process.name}
-                  clientName={item.client.client_name || 'Desconocido'}
-                  documentLabel={
-                    item.client.client_document_number
-                      ? formatDocumentNumber(item.client.user_document_type, item.client.client_document_number)
-                      : unknownDocumentLabel(item.client.user_document_type)
-                  }
-                  completionPercent={item.completion_percent}
-                  resumable={item.resumable}
-                  onResume={() => handleResume(item)}
-                  onDelete={() => handleDelete(item)}
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          <div className="instance-card-grid">
+            <AnimatePresence>
+              {data.items.map((item, index) => (
+                <motion.div
+                  key={item.process_instance_id}
+                  layout
+                  {...revealProps}
+                  exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
+                >
+                  <InstanceCard
+                    symbolNumber={index + 1}
+                    processName={item.process.name}
+                    clientName={item.client.client_name || 'Desconocido'}
+                    documentLabel={
+                      item.client.client_document_number
+                        ? formatDocumentNumber(item.client.user_document_type, item.client.client_document_number)
+                        : unknownDocumentLabel(item.client.user_document_type)
+                    }
+                    completionPercent={item.completion_percent}
+                    resumable={item.resumable}
+                    onResume={() => handleResume(item)}
+                    onDelete={() => handleDelete(item)}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
         )}
 
         {activeTab === 'historial' && <HistorialTab token={session.access_token} onViewActa={onViewActa} />}
