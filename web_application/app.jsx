@@ -7,9 +7,7 @@ import SignUpScreen from './modules/identity_access/SignUpScreen.jsx'
 import CreateUserScreen from './modules/identity_access/CreateUserScreen.jsx'
 import HomeScreen from './modules/process_execution/HomeScreen.jsx'
 import PrimerContactoScreen from './modules/process_execution/PrimerContactoScreen.jsx'
-import InformacionClienteScreen from './modules/process_execution/InformacionClienteScreen.jsx'
-import InformacionPrestamoScreen from './modules/process_execution/InformacionPrestamoScreen.jsx'
-import InformacionFinancieraScreen from './modules/process_execution/InformacionFinancieraScreen.jsx'
+import LevantamientoShell from './modules/process_execution/LevantamientoShell.jsx'
 import ActaScreen from './modules/process_execution/ActaScreen.jsx'
 
 // Where in the app this tab was -- saved on every change below and restored after a reload, as
@@ -295,10 +293,8 @@ export default function App() {
           autoGenerate: nextAutoGenerate, pendingHighlight: nextPendingHighlight,
         }),
     }
-    if (step === 'prestamo') return <InformacionPrestamoScreen {...shared} pendingHighlight={pendingHighlight} />
-    if (step === 'financiera') return <InformacionFinancieraScreen {...shared} pendingHighlight={pendingHighlight} />
     if (step === 'acta') return <ActaScreen {...shared} autoGenerate={autoGenerate} />
-    return <InformacionClienteScreen {...shared} redirectError={redirectError} pendingHighlight={pendingHighlight} />
+    return <LevantamientoShell {...shared} step={step} redirectError={redirectError} pendingHighlight={pendingHighlight} />
   }
 
   return (

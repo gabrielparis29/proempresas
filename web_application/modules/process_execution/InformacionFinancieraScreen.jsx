@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
 import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
-import NavBar from '../../components/NavBar.jsx'
 import SingleFileField from '../../components/SingleFileField.jsx'
 import DropOverlay, { isXlsx, isImage, isPdf } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
-import StepCounter from '../../components/StepCounter.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
@@ -38,14 +36,12 @@ async function withDownloadUrl(file, token) {
 // risk_bureau_queries and financial_information are both computed purely from file_counts
 // (process_data_entries.compute_completion), so autosaving here only ever attaches staged
 // uploads, never calls the data-entries PATCH route.
-export default function InformacionFinancieraScreen({ instance, subprocessId, token, onBack, onHome, onSelectStep, pendingHighlight }) {
+export default function InformacionFinancieraScreen({ instance, subprocessId, token, onSelectStep, pendingHighlight, completionSections, onCompletionChange, generarActaRef }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const [open, setOpen] = useState(() => getOpenSections(instance.process_instance_id, 'financiera') ?? { risk_bureau_queries: true })
-  const [completionSections, setCompletionSections] = useState({})
-  const [completionPercent, setCompletionPercent] = useState(0)
 
   const [files, setFiles] = useState({ 5: null, 6: null, 8: null, 9: [] })
   const [newSingleUploadIds, setNewSingleUploadIds] = useState({ 5: null, 6: null, 8: null })
@@ -64,8 +60,7 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
       apiFetch(`/process-instances/${instance.process_instance_id}/data`, { token }),
       apiFetch(`/process-instances/${instance.process_instance_id}/files`, { token }),
     ])
-    setCompletionSections(data.completion.sections)
-    setCompletionPercent(data.completion.percent)
+    onCompletionChange(data.completion.sections, data.completion.percent)
     const byType = groupFiles(filesPage.items)
     byType[9] = await Promise.all(byType[9].map((file) =>
       apiFetch(`/files/${file.file_id}/download-url`, { token }).then(({ url }) => ({ file_id: file.file_id, url, isPdf: file.file_format_id === 0 })),
@@ -120,6 +115,13 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
       onSelectStep(target.step, undefined, false, { section: target.section, moreLeft: target.moreLeft })
     }
   }
+
+  // The header's own Generar Acta button lives in LevantamientoShell, which doesn't have access to
+  // this screen's own completionSections/highlightSection -- handing it the latest handler through
+  // a ref (instead of lifting all of that state too) is the smaller change.
+  useLayoutEffect(() => {
+    generarActaRef.current = handleGenerarActaClick
+  })
 
   // Remembers this instance's last-visited step and, on it, which accordion sections were open --
   // so reopening it from Pendientes lands exactly where it was left, per instance.
@@ -195,18 +197,15 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
 
   if (loading) {
     return (
-      <>
-        <NavBar onBack={onBack} onHome={onHome} />
-        <div className="screen-wide">
-          <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
-          <div className="skeleton-row">
-            <Skeleton style={{ height: 40, maxWidth: 420 }} />
-            <Skeleton className="skeleton-card" />
-            <Skeleton className="skeleton-card" />
-            <Skeleton className="skeleton-card" />
-          </div>
+      <div className="subtabs-container">
+        <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
+        <div className="skeleton-row">
+          <Skeleton style={{ height: 40, maxWidth: 420 }} />
+          <Skeleton className="skeleton-card" />
+          <Skeleton className="skeleton-card" />
+          <Skeleton className="skeleton-card" />
         </div>
-      </>
+      </div>
     )
   }
 
@@ -255,30 +254,9 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
     : []
 
   return (
-    <div className="data-entry-page">
-      <NavBar onBack={onBack} onHome={onHome} />
+    <>
       <DropOverlay targets={dropTargets} />
-      <div className="screen-wide data-entry-screen">
-        <div className="data-header">
-          <div className="data-header-title">
-            <span className="text-heading data-header-process">{instance.process.name}</span>
-            <span className="text-body text-muted">{instance.client.client_name || 'Desconocido'}</span>
-          </div>
-          <div className="data-header-actions">
-            <span className="text-body-small text-muted">{completionPercent}% completo</span>
-            <button
-              type="button"
-              className={`btn-primary${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
-              onClick={handleGenerarActaClick}
-            >
-              Generar Acta
-            </button>
-          </div>
-        </div>
-
-        <StepCounter active="financiera" onSelect={onSelectStep} completionSections={completionSections} />
-
-        <div className="subtabs-container">
+      <div className="subtabs-container">
         <AccordionSection
           title="Consulta Centrales De Riesgo"
           complete={!!completionSections.risk_bureau_queries}
@@ -354,12 +332,11 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
             onDeleteExisting={handleDeletePhoto}
           />
         </AccordionSection>
-        </div>
-
-        <div className="action-zone">
-          <SaveStatus dirty={dirty} saving={saving} error={error} onRetry={handleSave} />
-        </div>
       </div>
-    </div>
+
+      <div className="action-zone">
+        <SaveStatus dirty={dirty} saving={saving} error={error} onRetry={handleSave} />
+      </div>
+    </>
   )
 }

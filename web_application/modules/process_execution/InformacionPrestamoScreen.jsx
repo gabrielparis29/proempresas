@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { NATURAL_DOCUMENT_TYPES } from '../../document_number.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
 import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
-import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
 import DateField from '../../components/DateField.jsx'
@@ -15,7 +14,6 @@ import MatriculaInmobiliariaField from '../../components/MatriculaInmobiliariaFi
 import SingleFileField from '../../components/SingleFileField.jsx'
 import DropOverlay, { isPdf, isImage } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
-import StepCounter from '../../components/StepCounter.jsx'
 import ReferenceList, { SELF_GUARANTEE_KINSHIP_ID, PERSONAL_GUARANTEE_TYPE_ID } from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
@@ -132,15 +130,16 @@ async function withDownloadUrl(file, token) {
 // Información Préstamo -- the second of the 3 step-counter tabs. Condiciones comerciales and
 // Codeudores count toward completion.percent (compute_completion); the 3 Garantía sections don't
 // (a loan only needs some of them, not all), so they render with no completion badge at all.
-export default function InformacionPrestamoScreen({ instance, subprocessId, token, onBack, onHome, onSelectStep, pendingHighlight }) {
+export default function InformacionPrestamoScreen({
+  instance, subprocessId, token, onSelectStep, pendingHighlight,
+  completionSections, onCompletionChange, onMortgageRequiredChange, generarActaRef,
+}) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const [dirty, setDirty] = useState(false)
   const [open, setOpen] = useState(() => getOpenSections(instance.process_instance_id, 'prestamo') ?? { loan_conditions: true })
-  const [completionSections, setCompletionSections] = useState({})
-  const [completionPercent, setCompletionPercent] = useState(0)
   const [derived, setDerived] = useState({})
 
   const [loan, setLoan] = useState({})
@@ -187,8 +186,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
         setVehicularGuarantee(payload.vehicular_guarantee ?? {})
         setExtraGuarantee(payload.extra_guarantee ?? {})
         setDerived(data.derived)
-        setCompletionSections(data.completion.sections)
-        setCompletionPercent(data.completion.percent)
+        onCompletionChange(data.completion.sections, data.completion.percent)
         setCatalogs({
           loanDestinations: allCatalogs['loan-destinations'].map((item) => ({ value: item.id, label: item.description })),
           portfolios: allCatalogs.portfolios.map((item) => ({ value: item.id, label: item.description })),
@@ -264,13 +262,29 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
     setOpenSections(instance.process_instance_id, 'prestamo', open)
   }, [instance.process_instance_id, open])
 
+  // Codeudores recomendados' own Hipoteca case: co-debtors aren't needed, but Garantía - Bien
+  // Inmueble becomes the required section in its place (process_data_entries.compute_completion's
+  // mortgage_required, which already gates completionPercent and Generar Acta on the backend). The
+  // shell's own StepCounter needs this too, so it's reported up the same way completion is.
+  useEffect(() => {
+    onMortgageRequiredChange(!!derived.recommended_co_debtors?.requires_mortgage)
+  }, [derived, onMortgageRequiredChange])
+
+  // The header's own Generar Acta button lives in LevantamientoShell, which doesn't have access to
+  // this screen's own completionSections/highlightSection -- handing it the latest handler through
+  // a ref (instead of lifting all of that state too) is the smaller change. Hoisted above the
+  // loading check below (handleGenerarActaClick is a hoisted function declaration, so the forward
+  // reference is safe) since hooks can't follow a conditional return.
+  useLayoutEffect(() => {
+    generarActaRef.current = handleGenerarActaClick
+  })
+
   async function handleDeletePhoto(fileType, fileId) {
     if (!window.confirm('¿Eliminar esta foto? Esta acción no se puede deshacer.')) return
     try {
       const { completion } = await apiFetch(`/process-instances/${instance.process_instance_id}/files/${fileId}`, { method: 'DELETE', token })
       setFiles((current) => ({ ...current, [fileType]: current[fileType].filter((photo) => photo.file_id !== fileId) }))
-      setCompletionSections(completion.sections)
-      setCompletionPercent(completion.percent)
+      onCompletionChange(completion.sections, completion.percent)
     } catch {
       setError('No se pudo eliminar la foto.')
     }
@@ -281,8 +295,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
     try {
       const { completion } = await apiFetch(`/process-instances/${instance.process_instance_id}/files/${files[fileType].file_id}`, { method: 'DELETE', token })
       setFiles((current) => ({ ...current, [fileType]: null }))
-      setCompletionSections(completion.sections)
-      setCompletionPercent(completion.percent)
+      onCompletionChange(completion.sections, completion.percent)
     } catch {
       setError('No se pudo eliminar el archivo.')
     }
@@ -375,8 +388,7 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
       }
 
       setDerived(response.derived)
-      setCompletionSections(completion.sections)
-      setCompletionPercent(completion.percent)
+      onCompletionChange(completion.sections, completion.percent)
       setDirty(false)
     } catch (err) {
       if (err.code === 'data_locked') {
@@ -414,24 +426,18 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
 
   if (loading) {
     return (
-      <>
-        <NavBar onBack={onBack} onHome={onHome} />
-        <div className="screen-wide">
-          <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
-          <div className="skeleton-row">
-            <Skeleton style={{ height: 40, maxWidth: 420 }} />
-            <Skeleton className="skeleton-card" />
-            <Skeleton className="skeleton-card" />
-            <Skeleton className="skeleton-card" />
-          </div>
+      <div className="subtabs-container">
+        <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
+        <div className="skeleton-row">
+          <Skeleton style={{ height: 40, maxWidth: 420 }} />
+          <Skeleton className="skeleton-card" />
+          <Skeleton className="skeleton-card" />
+          <Skeleton className="skeleton-card" />
         </div>
-      </>
+      </div>
     )
   }
 
-  // Codeudores recomendados' own Hipoteca case: co-debtors aren't needed, but Garantía - Bien
-  // Inmueble becomes the required section in its place (process_data_entries.compute_completion's
-  // mortgage_required, which already gates completionPercent and Generar Acta on the backend).
   const mortgageRequired = !!derived.recommended_co_debtors?.requires_mortgage
   // The sole codeudor is the client's own signature -- Información financiera de codeudores has
   // nothing of its own to ask for, so it isn't offered as a sub-tab at all (and never the one
@@ -503,30 +509,9 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
   }
 
   return (
-    <div className="data-entry-page">
-      <NavBar onBack={onBack} onHome={onHome} />
+    <>
       <DropOverlay targets={dropTargets} />
-      <div className="screen-wide data-entry-screen">
-        <div className="data-header">
-          <div className="data-header-title">
-            <span className="text-heading data-header-process">{instance.process.name}</span>
-            <span className="text-body text-muted">{instance.client.client_name || 'Desconocido'}</span>
-          </div>
-          <div className="data-header-actions">
-            <span className="text-body-small text-muted">{completionPercent}% completo</span>
-            <button
-              type="button"
-              className={`btn-primary${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
-              onClick={handleGenerarActaClick}
-            >
-              Generar Acta
-            </button>
-          </div>
-        </div>
-
-        <StepCounter active="prestamo" onSelect={onSelectStep} completionSections={completionSections} mortgageRequired={mortgageRequired} />
-
-        <div className="subtabs-container">
+      <div className="subtabs-container">
         <AccordionSection
           title="Condiciones comerciales"
           complete={!!completionSections.loan_conditions}
@@ -813,12 +798,11 @@ export default function InformacionPrestamoScreen({ instance, subprocessId, toke
             onDeleteExisting={(fileId) => handleDeletePhoto(4, fileId)}
           />
         </AccordionSection>
-        </div>
-
-        <div className="action-zone">
-          <SaveStatus dirty={dirty || hasNewFiles} saving={saving} error={error} onRetry={handleSave} />
-        </div>
       </div>
-    </div>
+
+      <div className="action-zone">
+        <SaveStatus dirty={dirty || hasNewFiles} saving={saving} error={error} onRetry={handleSave} />
+      </div>
+    </>
   )
 }

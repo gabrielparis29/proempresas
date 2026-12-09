@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES, NATURAL_DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import { titleCase } from '../../text_format.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
 import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
-import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
 import DocumentNumberField from '../../components/DocumentNumberField.jsx'
@@ -15,7 +14,6 @@ import CiiuField from '../../components/CiiuField.jsx'
 import CityField from '../../components/CityField.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import DropOverlay from '../../components/DropOverlay.jsx'
-import StepCounter from '../../components/StepCounter.jsx'
 import ReferenceList from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 import Label from '../../components/Label.jsx'
@@ -114,15 +112,16 @@ const COMMERCIAL_FIELDS = (paymentMethods) => [
 // instance is the PendingItem Reanudar already has (process, client, process_instance_id);
 // subprocessId comes from the resume() call HomeScreen made to get here (Levantamiento's own
 // subprocess_id), since the PATCH route needs it.
-export default function InformacionClienteScreen({ instance, subprocessId, token, onBack, onHome, onSelectStep, redirectError, pendingHighlight }) {
+export default function InformacionClienteScreen({
+  instance, subprocessId, token, onSelectStep, redirectError, pendingHighlight,
+  completionSections, onCompletionChange, onClientNameChange, generarActaRef,
+}) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(redirectError || '')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const [dirty, setDirty] = useState(false)
   const [open, setOpen] = useState(() => getOpenSections(instance.process_instance_id, 'cliente') ?? { basic_data: true })
-  const [completionSections, setCompletionSections] = useState({})
-  const [completionPercent, setCompletionPercent] = useState(0)
 
   const [client, setClient] = useState({})
   const [qualitativeReport, setQualitativeReport] = useState({})
@@ -177,8 +176,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
         setFamilyReferences(payload.family_references ?? {})
         setSectorReferences(payload.sector_references ?? {})
         setCommercialReferences(payload.commercial_references ?? {})
-        setCompletionSections(data.completion.sections)
-        setCompletionPercent(data.completion.percent)
+        onCompletionChange(data.completion.sections, data.completion.percent)
         setCatalogs({
           kinships: allCatalogs.kinships.map((item) => ({ value: item.id, label: item.description })),
           paymentMethods: allCatalogs['payment-methods'].map((item) => ({ value: item.id, label: item.description })),
@@ -228,6 +226,21 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
     }
   }
 
+  // The header's own Generar Acta button lives in LevantamientoShell, which doesn't have access to
+  // this screen's own completionSections/highlightSection -- handing it the latest handler through
+  // a ref (instead of lifting all of that state too) is the smaller change.
+  useLayoutEffect(() => {
+    generarActaRef.current = handleGenerarActaClick
+  })
+
+  // Same reason the header's name isn't read from `instance.client` here: Datos básicos is the
+  // live-edited source, so the shell's header is kept in sync with every keystroke instead of only
+  // updating after a save round-trip -- skipped while still loading, or this would flash
+  // "Desconocido" into the header for every other step before the real name loads.
+  useEffect(() => {
+    if (!loading) onClientNameChange(client.client_name || '')
+  }, [loading, client.client_name, onClientNameChange])
+
   // Remembers this instance's last-visited step and, on it, which accordion sections were open --
   // so reopening it from Pendientes lands exactly where it was left, per instance.
   useEffect(() => {
@@ -243,8 +256,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
     try {
       const { completion } = await apiFetch(`/process-instances/${instance.process_instance_id}/files/${fileId}`, { method: 'DELETE', token })
       setExistingPhotos((current) => current.filter((photo) => photo.file_id !== fileId))
-      setCompletionSections(completion.sections)
-      setCompletionPercent(completion.percent)
+      onCompletionChange(completion.sections, completion.percent)
     } catch {
       setError('No se pudo eliminar la foto.')
     }
@@ -330,8 +342,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
         setExistingPhotos(photos)
         setNewUploadIds([])
       }
-      setCompletionSections(completion.sections)
-      setCompletionPercent(completion.percent)
+      onCompletionChange(completion.sections, completion.percent)
       setDirty(false)
     } catch (err) {
       if (err.code === 'data_locked') {
@@ -367,18 +378,15 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
 
   if (loading) {
     return (
-      <>
-        <NavBar onBack={onBack} onHome={onHome} />
-        <div className="screen-wide">
-          <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
-          <div className="skeleton-row">
-            <Skeleton style={{ height: 40, maxWidth: 420 }} />
-            <Skeleton className="skeleton-card" />
-            <Skeleton className="skeleton-card" />
-            <Skeleton className="skeleton-card" />
-          </div>
+      <div className="subtabs-container">
+        <Skeleton className="skeleton-line" style={{ width: '40%', height: 32 }} />
+        <div className="skeleton-row">
+          <Skeleton style={{ height: 40, maxWidth: 420 }} />
+          <Skeleton className="skeleton-card" />
+          <Skeleton className="skeleton-card" />
+          <Skeleton className="skeleton-card" />
         </div>
-      </>
+      </div>
     )
   }
 
@@ -395,30 +403,9 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
     : []
 
   return (
-    <div className="data-entry-page">
-      <NavBar onBack={onBack} onHome={onHome} />
+    <>
       <DropOverlay targets={dropTargets} />
-      <div className="screen-wide data-entry-screen">
-        <div className="data-header">
-          <div className="data-header-title">
-            <span className="text-heading data-header-process">{instance.process.name}</span>
-            <span className="text-body text-muted">{client.client_name || 'Desconocido'}</span>
-          </div>
-          <div className="data-header-actions">
-            <span className="text-body-small text-muted">{completionPercent}% completo</span>
-            <button
-              type="button"
-              className={`btn-primary${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
-              onClick={handleGenerarActaClick}
-            >
-              Generar Acta
-            </button>
-          </div>
-        </div>
-
-        <StepCounter active="cliente" onSelect={onSelectStep} completionSections={completionSections} />
-
-        <div className="subtabs-container">
+      <div className="subtabs-container">
         <AccordionSection
           title="Datos básicos"
           complete={!!completionSections.basic_data}
@@ -595,12 +582,11 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
             fields={COMMERCIAL_FIELDS(catalogs.paymentMethods)}
           />
         </AccordionSection>
-        </div>
-
-        <div className="action-zone">
-          <SaveStatus dirty={dirty || newUploadIds.length > 0} saving={saving} error={error} onRetry={handleSave} />
-        </div>
       </div>
-    </div>
+
+      <div className="action-zone">
+        <SaveStatus dirty={dirty || newUploadIds.length > 0} saving={saving} error={error} onRetry={handleSave} />
+      </div>
+    </>
   )
 }

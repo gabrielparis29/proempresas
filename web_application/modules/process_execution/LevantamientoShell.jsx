@@ -1,0 +1,87 @@
+import { useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { collapseTransition } from '../../motion-presets.js'
+import NavBar from '../../components/NavBar.jsx'
+import StepCounter from '../../components/StepCounter.jsx'
+import InformacionClienteScreen from './InformacionClienteScreen.jsx'
+import InformacionPrestamoScreen from './InformacionPrestamoScreen.jsx'
+import InformacionFinancieraScreen from './InformacionFinancieraScreen.jsx'
+
+// NavBar, the data-header (process name, client name, % completo, Generar Acta) and StepCounter
+// used to be re-rendered by whichever of the 3 screens below was mounted -- switching steps
+// unmounted the old one and mounted the new one from scratch, so this chrome flashed/reloaded
+// along with the rest even though it's identical across all three. Owning it here once, and only
+// crossfading the step-specific content, avoids that.
+//
+// completionPercent/completionSections (and, prestamo-only, mortgageRequired) are already the same
+// global value regardless of which step reads them (process_data_entries.compute_completion
+// returns one combined tree for the whole instance) -- each screen just reports its own fetch/save
+// results up through onCompletionChange instead of keeping its own copy. clientName is the one
+// genuinely step-owned value shown here (Datos básicos is where it's actually edited), reported the
+// same way so the header keeps updating live while on that step and simply keeps its last value
+// otherwise. handleGenerarActaClick stays with whichever screen is mounted (it needs that screen's
+// own completionSections-driven highlight/open-accordion state), handed up through a ref instead.
+export default function LevantamientoShell({ instance, subprocessId, step, token, onBack, onHome, onSelectStep, redirectError, pendingHighlight }) {
+  const [completionSections, setCompletionSections] = useState({})
+  const [completionPercent, setCompletionPercent] = useState(0)
+  const [mortgageRequired, setMortgageRequired] = useState(false)
+  const [clientName, setClientName] = useState(instance.client.client_name || '')
+  const generarActaRef = useRef(null)
+
+  function handleCompletionChange(sections, percent) {
+    setCompletionSections(sections)
+    setCompletionPercent(percent)
+  }
+
+  const bodyProps = { instance, subprocessId, token, onSelectStep, completionSections, onCompletionChange: handleCompletionChange, generarActaRef }
+
+  let body
+  if (step === 'prestamo') {
+    body = <InformacionPrestamoScreen {...bodyProps} pendingHighlight={pendingHighlight} onMortgageRequiredChange={setMortgageRequired} />
+  } else if (step === 'financiera') {
+    body = <InformacionFinancieraScreen {...bodyProps} pendingHighlight={pendingHighlight} />
+  } else {
+    body = <InformacionClienteScreen {...bodyProps} redirectError={redirectError} pendingHighlight={pendingHighlight} onClientNameChange={setClientName} />
+  }
+
+  return (
+    <div className="data-entry-page">
+      <NavBar onBack={onBack} onHome={onHome} />
+      <div className="screen-wide data-entry-screen">
+        <div className="data-header">
+          <div className="data-header-title">
+            <span className="text-heading data-header-process">{instance.process.name}</span>
+            <span className="text-body text-muted">{clientName || 'Desconocido'}</span>
+          </div>
+          <div className="data-header-actions">
+            <span className="text-body-small text-muted">{completionPercent}% completo</span>
+            <button
+              type="button"
+              className={`btn-primary${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
+              onClick={() => generarActaRef.current?.()}
+            >
+              Generar Acta
+            </button>
+          </div>
+        </div>
+
+        <StepCounter active={step} onSelect={onSelectStep} completionSections={completionSections} mortgageRequired={mortgageRequired} />
+
+        <div className="subtabs-transition">
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={step}
+              className="subtabs-transition-panel"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={collapseTransition}
+            >
+              {body}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+    </div>
+  )
+}
