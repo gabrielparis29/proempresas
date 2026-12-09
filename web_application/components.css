@@ -807,20 +807,12 @@
   }
 }
 
+/* auto-fill (not auto-fit) keeps a trailing lone card's column the same width as a paired
+   card's, instead of stretching it to span the row's empty second column. */
 .instance-card-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
   gap: var(--space-l);
-}
-
-.instance-card-grid > * {
-  flex: 1 1 400px;
-}
-
-/* A trailing card left alone on the last row (odd count, two-up grid) spans the full row
-   instead of sitting at half width with empty space beside it. */
-.instance-card-grid > *:last-child:nth-child(odd) {
-  flex-basis: 100%;
 }
 
 .instance-card {
