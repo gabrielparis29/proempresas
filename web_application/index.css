@@ -14,12 +14,13 @@
 body {
   margin: 0;
   font-family: var(--font-body), sans-serif;
-  /* A near-white page backdrop with a faint warm-orange tint, so cards (which stay on
-     --background-base-full, solid white) read as surfaces floating above it. */
-  background-color: #FFFDFB;
+  /* A warm-orange-tinted page backdrop so the glassy, translucent cards/navbar/search bar
+     (background: rgba(255,255,255,..) + backdrop-filter, see components.css) have something
+     with enough color to actually show through. */
+  background-color: #FFFBF6;
   background-image:
-    radial-gradient(1400px 900px at 100% -10%, rgba(226, 121, 18, 0.025), transparent 70%),
-    radial-gradient(1200px 900px at -10% 110%, rgba(226, 121, 18, 0.02), transparent 70%);
+    radial-gradient(1400px 900px at 100% -10%, rgba(226, 121, 18, 0.05), transparent 70%),
+    radial-gradient(1200px 900px at -10% 110%, rgba(226, 121, 18, 0.04), transparent 70%);
   color: var(--content-full);
 }
 

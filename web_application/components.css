@@ -1,4 +1,5 @@
-/* Frosted glass over the page's gradient backdrop: translucent, blurred, subtle. -webkit-
+/* Frosted glass over the page's gradient backdrop: translucent, blurred, no border -- same
+   on phone and desktop (the desktop-only block below no longer bumps its padding). -webkit-
    prefix is still required for backdrop-filter on Safari. */
 .nav-bar {
   display: flex;
@@ -6,9 +7,10 @@
   gap: var(--space-s);
   padding: var(--space-s) var(--space-m);
   margin-bottom: var(--space-2xl);
-  background: rgba(255, 255, 255, 0.55);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.68);
+  border: none;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
 
 .nav-bar-logo {
@@ -130,7 +132,9 @@
   width: 100%;
   gap: var(--space-m);
   padding: var(--space-l);
-  background: var(--background-base-full);
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border: none;
   border-radius: var(--space-l);
   box-shadow: 0 2px 6px rgba(23, 23, 23, 0.1);
@@ -791,7 +795,9 @@
   padding: var(--space-m) var(--space-l);
   border-radius: var(--space-9xl);
   border: 1px solid var(--color-neutral-200);
-  background: var(--background-base-full);
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   color: var(--content-medium);
 }
 
@@ -825,7 +831,9 @@
   flex-direction: column;
   gap: var(--space-m);
   padding: var(--space-l);
-  background: var(--background-base-full);
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-radius: var(--space-l);
   box-shadow: 0 2px 6px rgba(23, 23, 23, 0.1);
 }
@@ -897,10 +905,6 @@
 /* Home screen, desktop only -- matches the coordinator's reference mockup. Phone keeps every
    rule above exactly as it was; getViewport()'s own breakpoint (768px) is reused here too. */
 @media (min-width: 768px) {
-  .nav-bar {
-    padding: var(--space-l) var(--space-xl);
-  }
-
   /* The tab bar otherwise has no container, so without this it sits flush against the viewport
      edge while .screen-wide below it is centered and padded -- lining the two up here. */
   .tab-bar {
