@@ -7,11 +7,10 @@
   align-items: center;
   gap: var(--space-s);
   padding: var(--space-s) var(--space-m);
-  margin-bottom: var(--space-2xl);
-  background: rgba(23, 23, 23, 0.55);
   border: none;
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  color: var(--content-inverse);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
 }
 
 .nav-bar-logo {
@@ -28,7 +27,7 @@
   background: none;
   border: none;
   padding: 0;
-  color: var(--content-inverse);
+  color: inherit;
   cursor: pointer;
   transition: opacity 0.15s ease;
 }
@@ -43,7 +42,7 @@
   border: none;
   font-size: 20px;
   line-height: 1;
-  color: var(--content-inverse);
+  color: inherit;
   cursor: pointer;
   padding: 0;
   transition: transform 0.15s ease, color 0.15s ease;
@@ -60,7 +59,7 @@
   border: none;
   font-size: 20px;
   line-height: 1;
-  color: var(--content-inverse);
+  color: inherit;
   cursor: pointer;
   padding: 0;
   transition: transform 0.15s ease, color 0.15s ease;
@@ -73,9 +72,6 @@
 .tab-bar {
   display: flex;
   margin-bottom: var(--space-l);
-  background: rgba(255, 255, 255, 0.55);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
 }
 
 .tab-bar-item {
@@ -92,7 +88,7 @@
   font-size: var(--fs-caption);
   font-weight: var(--weight-bold);
   text-transform: uppercase;
-  color: var(--content-medium);
+  color: var(--content-low);
   cursor: pointer;
   transition: color 0.15s ease, font-size 0.15s ease;
 }
@@ -798,10 +794,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-s);
-  padding: var(--space-m) var(--space-l);
-  border-radius: var(--space-9xl);
-  border: 1px solid var(--color-neutral-200);
-  background: rgba(255, 255, 255, 0.55);
+  padding: var(--space-xs) var(--space-l);
+  border-radius: var(--space-m);
+  border: 1px solid var(--color-neutral-100);
+  background: rgba(255, 255, 255, 0.144);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   color: var(--content-medium);
