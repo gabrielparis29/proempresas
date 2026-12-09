@@ -945,6 +945,9 @@
 
   .tab-bar-item-active {
     font-size: calc(var(--fs-caption) + 4px);
+    /* .tab-bar-item right above sets color on every tab (including the active one) at the
+       same specificity -- without this, source order makes that gray win here too. */
+    color: var(--content-full);
   }
 
   .tab-bar-indicator {
