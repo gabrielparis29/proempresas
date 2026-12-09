@@ -1044,7 +1044,7 @@
   .instance-card-progress {
     display: flex;
     flex: 1;
-    height: 8px;
+    height: 12px;
     border-radius: var(--space-9xl);
     background: var(--color-neutral-100);
     overflow: hidden;
@@ -1053,7 +1053,7 @@
   .instance-card-progress-fill {
     height: 100%;
     border-radius: inherit;
-    transition: width 0.3s ease;
+    transition: width 0.6s ease-out;
   }
 }
 
