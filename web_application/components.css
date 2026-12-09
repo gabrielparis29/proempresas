@@ -23,6 +23,7 @@
 .nav-bar-label {
   color: var(--content-extra-light);
   font-weight: var(--weight-regular);
+  transition: color 0.15s ease;
 }
 
 .nav-bar-brand {
@@ -558,7 +559,7 @@
   position: sticky;
   bottom: 0;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   padding: var(--space-l) 0;
   border-top: 1px solid var(--color-neutral-100);
 }
@@ -569,18 +570,18 @@
   gap: var(--space-s);
   padding: var(--space-s) var(--space-l);
   border-radius: var(--space-9xl);
-  background: var(--color-neutral-100);
   font-family: var(--font-body);
-  font-size: var(--fs-base);
-  font-weight: var(--weight-semi-bold);
+  font-size: var(--fs-small-base);
+  font-weight: var(--weight-regular);
 }
 
 .save-status-saving {
-  color: var(--content-medium);
+  color: var(--content-full);
+  background-color: var(--color-neutral-100)
 }
 
 .save-status-saved {
-  color: var(--content-positive-selected);
+  color: var(--content-medium);
 }
 
 .save-status-error {
