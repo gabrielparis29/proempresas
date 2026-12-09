@@ -1257,6 +1257,16 @@
   gap: var(--space-l);
 }
 
+/* Scoped to fields inside an accordion -- .field-label/.field-input are shared by every other
+   screen's fields too (login, Primer contacto, Crear usuario), which keep their normal size. */
+.accordion-body .field-label {
+  font-size: var(--fs-caption);
+}
+
+.accordion-body .field-input {
+  font-size: var(--fs-small-base);
+}
+
 .field-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
