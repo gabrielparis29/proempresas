@@ -32,7 +32,11 @@ export default function StepCounter({ active, onSelect, completionSections = {},
               <i className="fi fi-rr-check" aria-hidden="true" />
             </span>
             {LABELS[step]}
-            {sections.length > 1 && <span className="step-item-progress">{filled}/{sections.length}</span>}
+            {sections.length > 1 && (
+              <span className={`step-item-progress${complete ? ' step-item-progress-complete' : ''}`}>
+                {filled}/{sections.length}
+              </span>
+            )}
           </button>
         )
       })}

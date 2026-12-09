@@ -1195,6 +1195,10 @@
   color: var(--content-medium);
 }
 
+.step-item-progress-complete {
+  color: var(--color-brand-600);
+}
+
 .step-item-disabled {
   opacity: 0.5;
   cursor: default;
