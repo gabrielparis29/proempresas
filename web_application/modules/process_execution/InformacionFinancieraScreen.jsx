@@ -6,7 +6,7 @@ import SingleFileField from '../../components/SingleFileField.jsx'
 import DropOverlay, { isXlsx, isImage, isPdf } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
-import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
+import { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -36,7 +36,10 @@ async function withDownloadUrl(file, token) {
 // risk_bureau_queries and financial_information are both computed purely from file_counts
 // (process_data_entries.compute_completion), so autosaving here only ever attaches staged
 // uploads, never calls the data-entries PATCH route.
-export default function InformacionFinancieraScreen({ instance, subprocessId, token, onSelectStep, pendingHighlight, completionSections, onCompletionChange, generarActaRef }) {
+export default function InformacionFinancieraScreen({
+  instance, subprocessId, token, onSelectStep, pendingHighlight,
+  completionSections, onCompletionChange, generarActaRef, onSaveStatusChange, saveRef,
+}) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -122,6 +125,16 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
   useLayoutEffect(() => {
     generarActaRef.current = handleGenerarActaClick
   })
+
+  // The autosave status row (.action-zone) is owned by LevantamientoShell now -- same handoff as
+  // Generar Acta above, since it reads this screen's own dirty/saving/error and retries through
+  // this screen's own save.
+  useLayoutEffect(() => {
+    saveRef.current = handleSave
+  })
+  useEffect(() => {
+    onSaveStatusChange({ dirty, saving, error })
+  }, [dirty, saving, error, onSaveStatusChange])
 
   // Remembers this instance's last-visited step and, on it, which accordion sections were open --
   // so reopening it from Pendientes lands exactly where it was left, per instance.
@@ -332,10 +345,6 @@ export default function InformacionFinancieraScreen({ instance, subprocessId, to
             onDeleteExisting={handleDeletePhoto}
           />
         </AccordionSection>
-      </div>
-
-      <div className="action-zone">
-        <SaveStatus dirty={dirty} saving={saving} error={error} onRetry={handleSave} />
       </div>
     </>
   )

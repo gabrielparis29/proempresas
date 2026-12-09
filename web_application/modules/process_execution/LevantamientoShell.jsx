@@ -1,11 +1,15 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { collapseTransition } from '../../motion-presets.js'
 import NavBar from '../../components/NavBar.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
+import SaveStatus from '../../components/SaveStatus.jsx'
 import InformacionClienteScreen from './InformacionClienteScreen.jsx'
 import InformacionPrestamoScreen from './InformacionPrestamoScreen.jsx'
 import InformacionFinancieraScreen from './InformacionFinancieraScreen.jsx'
+
+// A bit softer/slower than collapseTransition (built for height-based collapse/expand, not a
+// crossfade) -- a plain opacity swap at that duration read as an abrupt cut rather than a fade.
+const stepTransition = { duration: 0.32, ease: [0.4, 0, 0.2, 1] }
 
 // NavBar, the data-header (process name, client name, % completo, Generar Acta) and StepCounter
 // used to be re-rendered by whichever of the 3 screens below was mounted -- switching steps
@@ -19,21 +23,31 @@ import InformacionFinancieraScreen from './InformacionFinancieraScreen.jsx'
 // results up through onCompletionChange instead of keeping its own copy. clientName is the one
 // genuinely step-owned value shown here (Datos básicos is where it's actually edited), reported the
 // same way so the header keeps updating live while on that step and simply keeps its last value
-// otherwise. handleGenerarActaClick stays with whichever screen is mounted (it needs that screen's
-// own completionSections-driven highlight/open-accordion state), handed up through a ref instead.
+// otherwise. handleGenerarActaClick/handleSave both stay with whichever screen is mounted (each
+// needs that screen's own state -- completionSections-driven highlighting for the first, the
+// screen's own dirty fields for the second), handed up through a ref instead. The autosave status
+// row (.action-zone) is kept out of the crossfaded area the same way the header is: it's own
+// internal fade (SaveStatus) would otherwise replay every time a step remounts, reading as the
+// save state itself resetting rather than just the accordions changing underneath it.
 export default function LevantamientoShell({ instance, subprocessId, step, token, onBack, onHome, onSelectStep, redirectError, pendingHighlight }) {
   const [completionSections, setCompletionSections] = useState({})
   const [completionPercent, setCompletionPercent] = useState(0)
   const [mortgageRequired, setMortgageRequired] = useState(false)
   const [clientName, setClientName] = useState(instance.client.client_name || '')
+  const [saveStatus, setSaveStatus] = useState({ dirty: false, saving: false, error: '' })
   const generarActaRef = useRef(null)
+  const saveRef = useRef(null)
 
   function handleCompletionChange(sections, percent) {
     setCompletionSections(sections)
     setCompletionPercent(percent)
   }
 
-  const bodyProps = { instance, subprocessId, token, onSelectStep, completionSections, onCompletionChange: handleCompletionChange, generarActaRef }
+  const bodyProps = {
+    instance, subprocessId, token, onSelectStep, completionSections,
+    onCompletionChange: handleCompletionChange, generarActaRef,
+    onSaveStatusChange: setSaveStatus, saveRef,
+  }
 
   let body
   if (step === 'prestamo') {
@@ -72,14 +86,18 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
             <motion.div
               key={step}
               className="subtabs-transition-panel"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={collapseTransition}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={stepTransition}
             >
               {body}
             </motion.div>
           </AnimatePresence>
+        </div>
+
+        <div className="action-zone">
+          <SaveStatus dirty={saveStatus.dirty} saving={saveStatus.saving} error={saveStatus.error} onRetry={() => saveRef.current?.()} />
         </div>
       </div>
     </div>

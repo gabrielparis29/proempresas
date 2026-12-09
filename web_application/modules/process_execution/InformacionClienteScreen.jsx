@@ -17,7 +17,7 @@ import DropOverlay from '../../components/DropOverlay.jsx'
 import ReferenceList from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 import Label from '../../components/Label.jsx'
-import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
+import { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
 
 const ACTIVITY_PHOTO_FILE_TYPE = 1
@@ -115,6 +115,7 @@ const COMMERCIAL_FIELDS = (paymentMethods) => [
 export default function InformacionClienteScreen({
   instance, subprocessId, token, onSelectStep, redirectError, pendingHighlight,
   completionSections, onCompletionChange, onClientNameChange, generarActaRef,
+  onSaveStatusChange, saveRef,
 }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(redirectError || '')
@@ -232,6 +233,15 @@ export default function InformacionClienteScreen({
   useLayoutEffect(() => {
     generarActaRef.current = handleGenerarActaClick
   })
+
+  // Same handoff for the autosave status row (.action-zone), also owned by LevantamientoShell now
+  // -- it reads this screen's own dirty/saving/error, and retries through this screen's own save.
+  useLayoutEffect(() => {
+    saveRef.current = handleSave
+  })
+  useEffect(() => {
+    onSaveStatusChange({ dirty: dirty || newUploadIds.length > 0, saving, error })
+  }, [dirty, newUploadIds, saving, error, onSaveStatusChange])
 
   // Same reason the header's name isn't read from `instance.client` here: Datos básicos is the
   // live-edited source, so the shell's header is kept in sync with every keystroke instead of only
@@ -582,10 +592,6 @@ export default function InformacionClienteScreen({
             fields={COMMERCIAL_FIELDS(catalogs.paymentMethods)}
           />
         </AccordionSection>
-      </div>
-
-      <div className="action-zone">
-        <SaveStatus dirty={dirty || newUploadIds.length > 0} saving={saving} error={error} onRetry={handleSave} />
       </div>
     </>
   )

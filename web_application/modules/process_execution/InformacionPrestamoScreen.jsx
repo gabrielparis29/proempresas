@@ -16,7 +16,7 @@ import DropOverlay, { isPdf, isImage } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import ReferenceList, { SELF_GUARANTEE_KINSHIP_ID, PERSONAL_GUARANTEE_TYPE_ID } from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
-import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
+import { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
 
 // Fixed by the business rule baked into process_data_entries.PAYMENTS_PER_YEAR, not an
@@ -133,6 +133,7 @@ async function withDownloadUrl(file, token) {
 export default function InformacionPrestamoScreen({
   instance, subprocessId, token, onSelectStep, pendingHighlight,
   completionSections, onCompletionChange, onMortgageRequiredChange, generarActaRef,
+  onSaveStatusChange, saveRef,
 }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -423,6 +424,16 @@ export default function InformacionPrestamoScreen({
     return () => clearTimeout(timeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loan, personalGuarantees, propertyGuarantee, vehicularGuarantee, extraGuarantee, newImageUploadIds, newSingleUploadIds, dirty])
+
+  // The autosave status row (.action-zone) is owned by LevantamientoShell now -- same handoff as
+  // Generar Acta above, since it reads this screen's own dirty/saving/error and retries through
+  // this screen's own save.
+  useLayoutEffect(() => {
+    saveRef.current = handleSave
+  })
+  useEffect(() => {
+    onSaveStatusChange({ dirty: dirty || hasNewFiles, saving, error })
+  }, [dirty, hasNewFiles, saving, error, onSaveStatusChange])
 
   if (loading) {
     return (
@@ -798,10 +809,6 @@ export default function InformacionPrestamoScreen({
             onDeleteExisting={(fileId) => handleDeletePhoto(4, fileId)}
           />
         </AccordionSection>
-      </div>
-
-      <div className="action-zone">
-        <SaveStatus dirty={dirty || hasNewFiles} saving={saving} error={error} onRetry={handleSave} />
       </div>
     </>
   )
