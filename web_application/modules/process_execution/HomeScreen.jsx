@@ -144,37 +144,48 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
   }
 
   const tabReady = !loading && data.tab === activeTab
+  // Desktop shows a progress bar per card, so the highest ones read better sorted to the top --
+  // phone keeps the API's own order since it still shows the plain percent badge.
+  const pendientesItems =
+    viewport === 'desktop' ? [...data.items].sort((a, b) => b.completion_percent - a.completion_percent) : data.items
+
+  // Rendered twice: once inline with the tab bar (desktop only, see .search-field-tab-row) and
+  // once standalone below it (phone, unchanged) -- CSS shows whichever matches the viewport.
+  const searchField = (className) => (
+    <div className={`search-field ${className}`}>
+      <i className="fi fi-rr-search" aria-hidden="true" />
+      <input
+        type="search"
+        placeholder="Buscar"
+        value={searchInput}
+        onChange={(event) => setSearchInput(event.target.value)}
+      />
+    </div>
+  )
 
   return (
     <>
       <div className="sticky-top-mobile">
         <NavBar onMenuClick={() => setMenuOpen(true)} />
-        <TabBar
-          tabs={TABS}
-          active={activeTab}
-          onChange={(key) => {
-            // Without this, the tab switches before its fetch resolves and briefly re-renders
-            // the previous tab's items under the new tab's field mapping (e.g. a ProcessSummary
-            // read as a PendingItem) -- setLoading synchronously here, in the same batch as
-            // setActiveTab, so that render is skipped instead of crashing.
-            setLoading(true)
-            setActiveTab(key)
-          }}
-        />
+        <div className="tab-bar-row">
+          <TabBar
+            tabs={TABS}
+            active={activeTab}
+            onChange={(key) => {
+              // Without this, the tab switches before its fetch resolves and briefly re-renders
+              // the previous tab's items under the new tab's field mapping (e.g. a ProcessSummary
+              // read as a PendingItem) -- setLoading synchronously here, in the same batch as
+              // setActiveTab, so that render is skipped instead of crashing.
+              setLoading(true)
+              setActiveTab(key)
+            }}
+          />
+          {activeTab === 'pendientes' && searchField('search-field-tab-row')}
+        </div>
       </div>
       <SideMenu open={menuOpen} user={session.user} onClose={() => setMenuOpen(false)} onLogout={onLogout} />
       <div className="screen-wide">
-        {activeTab === 'pendientes' && (
-          <div className="search-field">
-            <i className="fi fi-rr-search" aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Buscar"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-            />
-          </div>
-        )}
+        {activeTab === 'pendientes' && searchField('search-field-standalone')}
 
         {activeTab !== 'historial' && error && <p className="field-error">{error}</p>}
         {actionError && <p className="field-error">{actionError}</p>}
@@ -209,7 +220,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
         {tabReady && activeTab === 'pendientes' && (
           <div className="instance-card-grid">
             <AnimatePresence>
-              {data.items.map((item, index) => (
+              {pendientesItems.map((item, index) => (
                 <motion.div
                   key={item.process_instance_id}
                   layout

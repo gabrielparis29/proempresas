@@ -182,8 +182,8 @@
   height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--color-brand-900);
-  color: var(--color-brand-100);
+  background: var(--color-brand-100);
+  color: var(--color-brand-800);
   font-weight: var(--weight-bold);
 }
 
@@ -837,6 +837,12 @@
   }
 }
 
+/* Hidden on phone -- the standalone .search-field below .screen-wide is what shows there.
+   See the @media block further down for the desktop hug/fill behavior. */
+.search-field-tab-row {
+  display: none;
+}
+
 /* auto-fill (not auto-fit) keeps a trailing lone card's column the same width as a paired
    card's, instead of stretching it to span the row's empty second column. */
 .instance-card-grid {
@@ -904,9 +910,7 @@
   height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--color-brand-100);
-  color: var(--color-brand-800);
-  box-shadow: 0 2px 4px rgba(23, 23, 23, 0.15);
+  color: var(--color-brand-800)
 }
 
 .instance-card-client {
@@ -923,16 +927,31 @@
   font-weight: var(--weight-bold);
 }
 
+/* Desktop-only progress bar (see the @media block below), hidden here so mobile keeps the
+   percent badge above exactly as it was. */
+.instance-card-progress {
+  display: none;
+}
+
 /* Home screen, desktop only -- matches the coordinator's reference mockup. Phone keeps every
    rule above exactly as it was; getViewport()'s own breakpoint (768px) is reused here too. */
 @media (min-width: 768px) {
   /* The tab bar otherwise has no container, so without this it sits flush against the viewport
-     edge while .screen-wide below it is centered and padded -- lining the two up here. */
-  .tab-bar {
+     edge while .screen-wide below it is centered and padded -- lining the two up here. Also
+     the search field's row when Pendientes is active (search-field-tab-row), pushed to the
+     opposite end. */
+  .tab-bar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--space-xl);
     max-width: 1000px;
     margin: 0 auto var(--space-l);
     padding: 0 var(--space-l);
+  }
+
+  .tab-bar {
+    gap: var(--space-xl);
   }
 
   .tab-bar-item {
@@ -979,13 +998,25 @@
     box-shadow: 0 2px 8px rgba(23, 23, 23, 0.08);
   }
 
+  /* Standalone copy (below .tab-bar-row) is phone-only -- desktop uses the inline one instead. */
+  .search-field-standalone {
+    display: none;
+  }
+
+  /* Hugs its content by default, grows to fill the row's remaining space while focused. */
+  .search-field-tab-row {
+    display: flex;
+    flex: 0 220px;
+    transition: flex-grow 0.2s ease;
+  }
+
+  .search-field-tab-row:focus-within {
+    flex-grow: 1;
+  }
+
   .instance-card {
     padding: var(--space-2xl) var(--space-2xl);
     box-shadow: inset 0px 0px 8px rgba(23, 23, 23, 0.429);
-  }
-
-  .instance-card-avatar {
-    box-shadow: 0 2px 4px rgba(23, 23, 23, 0.15);
   }
 
   .instance-card-title {
@@ -1007,7 +1038,22 @@
   }
 
   .instance-card-percent {
-    border-radius: var(--space-s);
+    display: none;
+  }
+
+  .instance-card-progress {
+    display: flex;
+    flex: 1;
+    height: 8px;
+    border-radius: var(--space-9xl);
+    background: var(--color-neutral-100);
+    overflow: hidden;
+  }
+
+  .instance-card-progress-fill {
+    height: 100%;
+    border-radius: inherit;
+    transition: width 0.3s ease;
   }
 }
 

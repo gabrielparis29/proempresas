@@ -86,9 +86,15 @@ export default function HistorialTab({ token, onViewActa }) {
     let cancelled = false
     setError('')
     setLoading(true)
-    const params = new URLSearchParams({ year: String(selectedYear) })
-    if (selectedMonth != null) params.set('month', String(selectedMonth))
-    if (query) params.set('q', query)
+    const params = new URLSearchParams()
+    // A search looks across every year/month instead of just the selected one -- year/month
+    // are both optional on the backend, so omitting them is enough.
+    if (query) {
+      params.set('q', query)
+    } else {
+      params.set('year', String(selectedYear))
+      if (selectedMonth != null) params.set('month', String(selectedMonth))
+    }
     apiFetch(`/history?${params}`, { token })
       .then(({ items: page, next_cursor }) => {
         if (cancelled) return
@@ -106,9 +112,13 @@ export default function HistorialTab({ token, onViewActa }) {
     if (!nextCursor) return
     setLoadingMore(true)
     try {
-      const params = new URLSearchParams({ year: String(selectedYear), cursor: nextCursor })
-      if (selectedMonth != null) params.set('month', String(selectedMonth))
-      if (query) params.set('q', query)
+      const params = new URLSearchParams({ cursor: nextCursor })
+      if (query) {
+        params.set('q', query)
+      } else {
+        params.set('year', String(selectedYear))
+        if (selectedMonth != null) params.set('month', String(selectedMonth))
+      }
       const { items: page, next_cursor } = await apiFetch(`/history?${params}`, { token })
       setItems((current) => [...current, ...page])
       setNextCursor(next_cursor)

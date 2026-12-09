@@ -17,10 +17,7 @@ body {
   /* A warm-orange-tinted page backdrop so the glassy, translucent cards/navbar/search bar
      (background: rgba(255,255,255,..) + backdrop-filter, see components.css) have something
      with enough color to actually show through. */
-  background-color: #FFFBF6;
-  background-image:
-    radial-gradient(1400px 900px at 100% -10%, rgba(226, 121, 18, 0.05), transparent 70%),
-    radial-gradient(1200px 900px at -10% 110%, rgba(226, 121, 18, 0.04), transparent 70%);
+  background-color: #ffffff;
   color: var(--content-full);
 }
 

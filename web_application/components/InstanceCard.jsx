@@ -1,3 +1,9 @@
+// Red (0%) to green (100%) through yellow, for the desktop progress bar below.
+function progressColor(percent) {
+  const hue = Math.max(0, Math.min(100, percent)) * 1.2
+  return `hsl(${hue}, 70%, 45%)`
+}
+
 // A Pendientes/Historial row: process symbol + name + delete, the client, and completion +
 // Reanudar. onDelete is optional (Historial's finished visits can't be deleted); onResume/
 // resumable are too (Historial has nothing to resume).
@@ -40,6 +46,12 @@ export default function InstanceCard({
           <div className="divider" />
           <div className="instance-card-row instance-card-row-end">
             <span className="instance-card-percent">{completionPercent}%</span>
+            <div className="instance-card-progress" aria-hidden="true">
+              <div
+                className="instance-card-progress-fill"
+                style={{ width: `${completionPercent}%`, background: progressColor(completionPercent) }}
+              />
+            </div>
             <button type="button" className="btn-primary" disabled={!resumable} onClick={onResume}>
               Reanudar
             </button>
