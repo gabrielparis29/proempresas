@@ -1094,6 +1094,7 @@
 
 .step-counter {
   display: flex;
+  justify-content: space-between;
   gap: var(--space-m);
 }
 
