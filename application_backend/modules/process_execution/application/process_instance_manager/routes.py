@@ -313,18 +313,14 @@ def post_resume_process_instance(
 def patch_process_instance_client(
     process_instance_id: str,
     request: ClientFields,
-    x_client_viewport: Literal["phone", "desktop"] = Header(),
     user=Depends(current_user),
 ):
-    """Primer contacto's own fields stay editable from phone for as long as the instance's data
-    does (see data_locked in responsible_instance) -- the same rule that lets Guardar re-attach
-    more Fotos de la actividad. There's no desktop screen for this, so it's gated phone-only
-    the same way creating the instance is."""
+    """Primer contacto's own fields stay editable for as long as the instance's data does (see
+    data_locked in responsible_instance) -- the same rule that lets Guardar re-attach more Fotos
+    de la actividad. Información Cliente's own Datos básicos (desktop) PATCHes this same endpoint
+    too, so its name/document edits write through to the same `clients` row Pendientes/Historial's
+    cards read, instead of only updating their own process_data_entries copy."""
     instance = responsible_instance(process_instance_id, user)
-    first_step = find_process_steps(instance["process_id"])[0]
-    if first_step["viewport_rules_code"] == 1 and x_client_viewport != "phone":
-        raise APIError(403, "Forbidden", "viewport_rule", "Primer contacto is phone-only.",
-                       allowed_viewports=["phone"])
     has_photo = file_counts_of(instance["process_instance_id"]).get(ACTIVITY_PHOTO_FILE_TYPE, 0) > 0
     require_some_client_data(request, has_photo)
 

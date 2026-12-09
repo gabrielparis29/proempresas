@@ -293,6 +293,22 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
           commercial_references: commercialReferences,
         },
       })
+      // Datos básicos is the canonical place to edit name/document once Primer Contacto is done,
+      // so it has to write through to the same `clients` row Pendientes/Historial's cards read --
+      // not just its own process_data_entries copy -- or they're left showing Primer Contacto's
+      // (often blank) original values forever. Skipped when both are still blank: the /client
+      // endpoint rejects an entirely empty client the same way Primer Contacto's own save does.
+      if (client.client_name || client.client_document_number) {
+        await apiFetch(`/process-instances/${instance.process_instance_id}/client`, {
+          method: 'PATCH',
+          token,
+          body: {
+            client_name: client.client_name || '',
+            user_document_type: client.user_document_type,
+            client_document_number: client.client_document_number || '',
+          },
+        })
+      }
       // The PATCH's own completion is already stale for activity_photos the moment a photo is
       // attached below -- it reflects file_counts as of the PATCH, before this loop existed. Each
       // attach response carries its own up-to-date completion instead, same as this route always
@@ -322,6 +338,8 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
         setError('Ya no se puede modificar: el proceso tiene un documento o está completado.')
       } else if (err.code === 'validation_error') {
         setError(err.errors?.[0]?.message ?? 'Hay datos inválidos.')
+      } else if (err.code === 'client_exists') {
+        setError('Ya existe un cliente con este número de documento.')
       } else {
         setError('No se pudo guardar la información.')
       }
