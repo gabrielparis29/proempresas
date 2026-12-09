@@ -1124,7 +1124,7 @@
 
 .step-item-complete {
   color: var(--content-full);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semi-bold);
 }
 
 .step-item-complete:hover:not(.step-item-disabled),
@@ -1196,7 +1196,7 @@
 /* Same Completed/Incomplete treatment as .step-item -- bold once complete, brand-colored only
    on top of that when hovered or open; incomplete stays a plain, slightly muted gray. */
 .accordion-title-complete {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semi-bold);
   color: var(--content-full);
 }
 
