@@ -86,7 +86,7 @@ const GUARANTOR_FIELDS = (kinships, types, machineRequiresSelfGuarantee) => [
   },
   // Firma personal means the codeudor IS the client -- name and document aren't a separate
   // choice, so they're filled from Datos básicos and locked the same way Tipo de codeudor is.
-  { key: 'name', label: 'Nombre completo', type: 'text', disabled: isSelfGuarantee },
+  { key: 'name', label: 'Nombre completo', type: 'text', titleCase: true, disabled: isSelfGuarantee },
   {
     key: 'personal_guarantee_type_id',
     label: 'Tipo de codeudor',

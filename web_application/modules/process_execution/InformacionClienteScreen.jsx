@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES, NATURAL_DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
+import { titleCase } from '../../text_format.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
 import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
 import NavBar from '../../components/NavBar.jsx'
@@ -86,7 +87,7 @@ const QUALITATIVE_FIELDS = [
 ]
 
 const FAMILY_FIELDS = (kinships) => [
-  { key: 'reference_name', label: 'Nombre', type: 'text' },
+  { key: 'reference_name', label: 'Nombre', type: 'text', titleCase: true },
   { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone' },
   { key: 'reference_occupation', label: 'Ocupación', type: 'text' },
   { key: 'kinship_id', label: 'Parentesco', type: 'select', options: kinships },
@@ -94,13 +95,13 @@ const FAMILY_FIELDS = (kinships) => [
 ]
 
 const SECTOR_FIELDS = [
-  { key: 'name', label: 'Nombre', type: 'text' },
+  { key: 'name', label: 'Nombre', type: 'text', titleCase: true },
   { key: 'reference_address', label: 'Dirección de referencia', type: 'text' },
   { key: 'observations', label: 'Observaciones', type: 'text', fullWidth: true },
 ]
 
 const COMMERCIAL_FIELDS = (paymentMethods) => [
-  { key: 'name', label: 'Nombre', type: 'text' },
+  { key: 'name', label: 'Nombre', type: 'text', titleCase: true },
   { key: 'reference_address', label: 'Dirección de referencia', type: 'text' },
   { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone' },
   { key: 'reference_business_relation', label: 'Relación comercial', type: 'text' },
@@ -414,7 +415,7 @@ export default function InformacionClienteScreen({ instance, subprocessId, token
               onChange={(event) => handleClientTypeChange(Number(event.target.value))}
               options={CLIENT_TYPES}
             />
-            <TextField label="Nombre" value={client.client_name ?? ''} onChange={(event) => updateClient('client_name', event.target.value)} />
+            <TextField label="Nombre" value={client.client_name ?? ''} onChange={(event) => updateClient('client_name', titleCase(event.target.value))} />
             {isJuridico ? (
               <DocumentNumberField
                 label="NIT"

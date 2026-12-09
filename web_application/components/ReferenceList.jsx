@@ -5,6 +5,7 @@ import DateField from './DateField.jsx'
 import DocumentNumberField from './DocumentNumberField.jsx'
 import PhoneField from './PhoneField.jsx'
 import CurrencyField from './CurrencyField.jsx'
+import { titleCase } from '../text_format.js'
 
 // Generic repeating-group editor for family/sector/commercial references and codeudores -- the
 // Patch models backing them are all a flat dict[string, fields], just with different field
@@ -137,9 +138,11 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
                     label={field.label}
                     type={field.type === 'number' ? 'number' : 'text'}
                     value={entry[field.key] ?? ''}
-                    onChange={(event) =>
-                      updateEntry(id, field.key, field.type === 'number' ? Number(event.target.value) : event.target.value)
-                    }
+                    onChange={(event) => {
+                      const raw = event.target.value
+                      const value = field.type === 'number' ? Number(raw) : field.titleCase ? titleCase(raw) : raw
+                      updateEntry(id, field.key, value)
+                    }}
                     disabled={resolve(field.disabled, entry)}
                   />
                 )}

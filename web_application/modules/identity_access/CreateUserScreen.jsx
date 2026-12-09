@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { NATURAL_DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
+import { titleCase } from '../../text_format.js'
 import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
@@ -69,7 +70,7 @@ export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
           <h1 className="text-heading">Crear usuario</h1>
         </div>
 
-        <TextField label="Nombre" value={name} onChange={(event) => setName(event.target.value)} />
+        <TextField label="Nombre" value={name} onChange={(event) => setName(titleCase(event.target.value))} />
         <SelectField
           label="Tipo Documento"
           value={userDocumentType}

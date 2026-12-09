@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
+import { titleCase } from '../../text_format.js'
 import NavBar from '../../components/NavBar.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
@@ -158,7 +159,7 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
           <h1 className="text-heading">Primer contacto</h1>
         </div>
 
-        <TextField mandatory={false} label="Nombre" value={clientName} onChange={(event) => updateClientName(event.target.value)} />
+        <TextField mandatory={false} label="Nombre" value={clientName} onChange={(event) => updateClientName(titleCase(event.target.value))} />
         <SelectField
           label="Tipo Documento"
           value={userDocumentType}
