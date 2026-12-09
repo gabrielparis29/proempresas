@@ -178,12 +178,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--color-brand-500);
-  color: var(--color-witish-100);
+  background: var(--color-brand-900);
+  color: var(--color-brand-100);
   font-weight: var(--weight-bold);
 }
 
@@ -815,10 +815,9 @@
   padding: var(--space-xs) var(--space-l);
   border-radius: var(--space-m);
   border: 1px solid var(--color-neutral-100);
-  background: rgba(255, 255, 255, 0.144);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  color: var(--content-medium);
+  color: var(--content-low);
 }
 
 .search-field input {
@@ -827,7 +826,7 @@
   outline: none;
   background: none;
   font-family: var(--font-body);
-  font-size: var(--fs-base);
+  font-size: var(--fs-small-base);
   color: var(--content-full);
 }
 
@@ -850,12 +849,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-m);
-  padding: var(--space-l);
+  padding: var(--space-xl) var(--space-xl);
   background: rgba(255, 255, 255, 0.55);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border-radius: var(--space-l);
-  box-shadow: 0 2px 6px rgba(23, 23, 23, 0.1);
+  box-shadow: 0 2px 6px rgba(23, 23, 23, 0.402);
 }
 
 .instance-card-row {
@@ -866,6 +865,7 @@
 
 .instance-card-row-end {
   justify-content: space-between;
+  align-items: flex-end;
 }
 
 .instance-card-title {
@@ -900,12 +900,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--color-brand-100);
-  color: var(--color-brand-500);
+  color: var(--color-brand-800);
+  box-shadow: 0 2px 4px rgba(23, 23, 23, 0.15);
 }
 
 .instance-card-client {
@@ -915,10 +916,10 @@
 }
 
 .instance-card-percent {
-  padding: var(--space-xs) var(--space-m);
-  border-radius: var(--space-9xl);
+  padding: var(--space-s) var(--space-xl);
+  border-radius: var(--space-xl);
   background: var(--color-brand-100);
-  color: var(--color-brand-600);
+  color: var(--color-brand-800);
   font-weight: var(--weight-bold);
 }
 
@@ -973,14 +974,14 @@
   }
 
   .search-field {
-    padding: var(--space-s) var(--space-xl);
+    padding: var(--space-s) var(--space-l);
     border-radius: var(--space-m);
     box-shadow: 0 2px 8px rgba(23, 23, 23, 0.08);
   }
 
   .instance-card {
-    padding: var(--space-xl) var(--space-2xl);
-    box-shadow: inset 0 2px 6px rgba(23, 23, 23, 0.12);
+    padding: var(--space-2xl) var(--space-2xl);
+    box-shadow: inset 0px 0px 8px rgba(23, 23, 23, 0.429);
   }
 
   .instance-card-avatar {
@@ -993,6 +994,11 @@
 
   .instance-card-client-name {
     font-weight: var(--weight-semi-bold);
+    font-size: var(--fs-small-bold);
+  }
+
+  .instance-card-document-number {
+    font-size: var(--fs-caption);
   }
 
   .process-symbol {

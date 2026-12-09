@@ -31,7 +31,7 @@ export default function InstanceCard({
         </span>
         <div className="instance-card-client">
           <span className="text-body-bold instance-card-client-name">{clientName}</span>
-          <span className="text-body-small text-muted">{documentLabel}</span>
+          <span className="text-body-small text-muted instance-card-document-number">{documentLabel}</span>
         </div>
       </div>
 
