@@ -14,7 +14,12 @@
 body {
   margin: 0;
   font-family: var(--font-body), sans-serif;
-  background: var(--background-base-full);
+  /* A near-white page backdrop with a faint warm-orange tint, so cards (which stay on
+     --background-base-full, solid white) read as surfaces floating above it. */
+  background-color: #FFFDFB;
+  background-image:
+    radial-gradient(1400px 900px at 100% -10%, rgba(226, 121, 18, 0.025), transparent 70%),
+    radial-gradient(1200px 900px at -10% 110%, rgba(226, 121, 18, 0.02), transparent 70%);
   color: var(--content-full);
 }
 

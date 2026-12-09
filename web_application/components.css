@@ -1,9 +1,14 @@
+/* Frosted glass over the page's gradient backdrop: translucent, blurred, subtle. -webkit-
+   prefix is still required for backdrop-filter on Safari. */
 .nav-bar {
   display: flex;
   align-items: center;
   gap: var(--space-s);
   padding: var(--space-s) var(--space-m);
   margin-bottom: var(--space-2xl);
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .nav-bar-logo {
