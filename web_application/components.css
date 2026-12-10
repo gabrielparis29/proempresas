@@ -1193,12 +1193,20 @@
 }
 
 /* One pill: the % segment and Generar Acta button sit flush against each other, clipped to this
-   wrapper's own radius regardless of .btn-primary's own (fully rounded) corners. */
+   wrapper's own radius regardless of .btn-primary's own (fully rounded) corners. The clip alone
+   only rounds the pill's outer edge, though -- .btn-primary's own left corners are still rounded
+   on their inner side, leaving a gap back to the wrapper's background right at the seam between
+   the two segments, so those get flattened separately below. */
 .data-header-generar {
   display: flex;
   align-items: stretch;
   border-radius: var(--space-9xl);
   overflow: hidden;
+}
+
+.data-header-generar .btn-primary {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
 .data-header-percent {
