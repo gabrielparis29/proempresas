@@ -89,12 +89,6 @@
   color: var(--content-full);
 }
 
-/* The icon's own regular weight reads as too thin at this size -- the font only ships one
-   weight (no bold variant loaded), so this is a stroke added on top to chunk it up instead. */
-.back-button i {
-  -webkit-text-stroke: 1.5px currentColor;
-}
-
 /* Crear / Pendientes / Historial switcher. Desktop-only sizing/spacing lives in the
    "Home screen (desktop only)" media query further down -- phone keeps this exact layout.
    The glass background matters most on phone, where this sticks under the navbar (see

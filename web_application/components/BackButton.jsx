@@ -4,7 +4,7 @@ export default function BackButton({ onBack }) {
   if (!onBack) return null
   return (
     <button type="button" className="back-button" onClick={onBack} aria-label="Volver">
-      <i className="fi fi-rr-angle-left" aria-hidden="true" />
+      <i className="fi fi-rr-angle-small-left" aria-hidden="true" />
     </button>
   )
 }
