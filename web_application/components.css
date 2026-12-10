@@ -1825,15 +1825,6 @@
   gap: var(--space-s);
 }
 
-.page-badge {
-  align-self: center;
-  padding: var(--space-xs) var(--space-l);
-  border-radius: var(--space-9xl);
-  background: var(--color-neutral-100);
-  font-size: var(--fs-caption);
-  font-weight: var(--weight-semi-bold);
-}
-
 .acta-pdf-frame {
   width: 100%;
   height: 80vh;

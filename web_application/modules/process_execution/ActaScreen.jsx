@@ -291,7 +291,6 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
         {status != null && VIEWABLE_STATUSES.includes(status) && (
           <motion.div key="acta-ready" {...revealProps} className="acta-viewer">
             <div className="acta-pdf-pane">
-              <span className="page-badge">Página 1 de {doc.page_count}</span>
               {pdfUrl && <iframe key={pdfUrl} className="acta-pdf-frame" src={pdfUrl} title="Acta de visita" />}
             </div>
             <div className="acta-index">
