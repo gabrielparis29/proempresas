@@ -523,6 +523,13 @@
   background: var(--background-base-light);
 }
 
+/* Each selectable account in the open list, vs. the closed/search row above -- wider side
+   padding than .account-selector-row's own sets it apart as the list of options. */
+.account-selector-row-option {
+  padding-left: var(--space-xl);
+  padding-right: var(--space-xl);
+}
+
 .account-selector-info {
   display: flex;
   flex-direction: column;
@@ -548,6 +555,13 @@
   background: none;
   font: inherit;
   color: var(--content-full);
+}
+
+/* Caps how tall the open list grows -- as more users are added over time this is what keeps the
+   list from overrunning the screen instead, scrolling internally past this height. */
+.account-selector-list {
+  max-height: 320px;
+  overflow-y: auto;
 }
 
 .account-selector-empty {

@@ -6,10 +6,11 @@ function normalize(text) {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
-// Closed: shows the selected account. Open: shows it again (now with a down caret) plus
-// every other option below it, each clickable to switch and close. With no account selected yet
-// (nothing remembered from a previous sign-in), it's a search input instead: typing filters the
-// list by name, and picking a result switches it straight to the normal closed selector above.
+// Closed: shows the selected account. Open (click the closed row, or focus the input when
+// nothing's selected yet): the row becomes an empty, focused search input, and every other
+// account appears below it, filterable by name and scrolling past a certain height instead of
+// growing past the screen as the account list grows. Picking one switches to it and closes;
+// blurring without picking just closes back to whatever was selected before.
 export default function AccountSelector({ options, value, onChange }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -17,8 +18,14 @@ export default function AccountSelector({ options, value, onChange }) {
 
   if (options.length === 0) return null
 
-  if (!selected) {
-    const matches = query ? options.filter((option) => normalize(option.name).includes(normalize(query))) : options
+  const closeWithoutSelecting = () => setTimeout(() => {
+    setOpen(false)
+    setQuery('')
+  }, 150)
+
+  if (open || !selected) {
+    const pool = selected ? options.filter((option) => option.user_id !== selected.user_id) : options
+    const matches = query ? pool.filter((option) => normalize(option.name).includes(normalize(query))) : pool
 
     return (
       <div className="account-selector">
@@ -28,9 +35,10 @@ export default function AccountSelector({ options, value, onChange }) {
             type="text"
             placeholder="Buscar usuario"
             value={query}
+            autoFocus={open && !!selected}
             onChange={(event) => setQuery(event.target.value)}
             onFocus={() => setOpen(true)}
-            onBlur={() => setTimeout(() => setOpen(false), 150)}
+            onBlur={closeWithoutSelecting}
           />
         </div>
         <AnimatePresence initial={false}>
@@ -45,23 +53,26 @@ export default function AccountSelector({ options, value, onChange }) {
               style={{ overflow: 'hidden' }}
             >
               <div className="account-selector-divider" />
-              {matches.map((option) => (
-                <button
-                  key={option.user_id}
-                  type="button"
-                  className="account-selector-row"
-                  onClick={() => {
-                    onChange(option.user_id)
-                    setOpen(false)
-                  }}
-                >
-                  <span className="account-selector-info">
-                    <span className="text-heading account-selector-name">{option.name}</span>
-                    <span className="text-body-small account-selector-role">{option.tier.description}</span>
-                  </span>
-                </button>
-              ))}
-              {matches.length === 0 && <p className="text-body-small account-selector-empty">Sin resultados.</p>}
+              <div className="account-selector-list">
+                {matches.map((option) => (
+                  <button
+                    key={option.user_id}
+                    type="button"
+                    className="account-selector-row account-selector-row-option"
+                    onClick={() => {
+                      onChange(option.user_id)
+                      setOpen(false)
+                      setQuery('')
+                    }}
+                  >
+                    <span className="account-selector-info">
+                      <span className="text-body account-selector-name">{option.name}</span>
+                      <span className="text-caption account-selector-role">{option.tier.description}</span>
+                    </span>
+                  </button>
+                ))}
+                {matches.length === 0 && <p className="text-body-small account-selector-empty">Sin resultados.</p>}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -69,48 +80,15 @@ export default function AccountSelector({ options, value, onChange }) {
     )
   }
 
-  const others = options.filter((option) => option.user_id !== selected.user_id)
-
   return (
     <div className="account-selector">
-      <button type="button" className="account-selector-row" onClick={() => setOpen((isOpen) => !isOpen)}>
+      <button type="button" className="account-selector-row" onClick={() => setOpen(true)}>
         <span className="account-selector-info">
-          <span className="text-heading account-selector-name">{selected.name}</span>
-          <span className="text-body-small account-selector-role">{selected.tier.description}</span>
+          <span className="text-subheading account-selector-name">{selected.name}</span>
+          <span className="text-caption account-selector-role">{selected.tier.description}</span>
         </span>
-        <i className={`fi ${open ? 'fi-rr-caret-down' : 'fi-rr-caret-right'}`} aria-hidden="true" />
+        <i className="fi fi-rr-caret-right" aria-hidden="true" />
       </button>
-      <AnimatePresence initial={false}>
-        {open && others.length > 0 && (
-          <motion.div
-            key="others"
-            initial="collapsed"
-            animate="open"
-            exit="collapsed"
-            variants={collapseVariants}
-            transition={collapseTransition}
-            style={{ overflow: 'hidden' }}
-          >
-            <div className="account-selector-divider" />
-            {others.map((option) => (
-              <button
-                key={option.user_id}
-                type="button"
-                className="account-selector-row"
-                onClick={() => {
-                  onChange(option.user_id)
-                  setOpen(false)
-                }}
-              >
-                <span className="account-selector-info">
-                  <span className="text-heading account-selector-name">{option.name}</span>
-                  <span className="text-body-small account-selector-role">{option.tier.description}</span>
-                </span>
-              </button>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }
