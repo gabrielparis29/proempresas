@@ -118,7 +118,7 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
   async function loadPage(startPage) {
     if (!doc) return
     const { url } = await apiFetch(`/documents/${doc.document_id}/file-url`, { token })
-    setPdfUrl(`${url}#page=${startPage}`)
+    setPdfUrl(`${url}#page=${startPage}&zoom=page-fit`)
   }
 
   useEffect(() => {
