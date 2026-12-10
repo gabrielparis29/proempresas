@@ -3,7 +3,7 @@ import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES, NATURAL_DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import { titleCase } from '../../text_format.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
-import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
+import { findGenerarActaTarget } from '../../required_sections.js'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
 import DocumentNumberField from '../../components/DocumentNumberField.jsx'
@@ -197,11 +197,10 @@ export default function InformacionClienteScreen({
   }
 
   // Generar Acta clicked before everything required is done: opens and briefly flashes the given
-  // section (rawKey is a required_sections.js key, resolved to its actual accordion), and leaves a
-  // momentary note when that's not the only thing still missing elsewhere.
+  // section (a required_sections.js key, which is always this screen's own accordion key), and
+  // leaves a momentary note when that's not the only thing still missing elsewhere.
   const [highlightedSection, setHighlightedSection] = useState(null)
-  function highlightSection(rawKey, moreLeft) {
-    const key = accordionKeyFor(rawKey)
+  function highlightSection(key, moreLeft) {
     setOpen({ [key]: true })
     setHighlightedSection(key)
     if (moreLeft) setError('Hay más secciones pendientes por completar.')
@@ -559,6 +558,7 @@ export default function InformacionClienteScreen({
 
         <AccordionSection
           title="Referencias familiares"
+          mandatory={false}
           complete={completionSections.family_references || undefined}
           count={countCompleteEntries(familyReferences, FAMILY_FIELDS(catalogs.kinships).map((field) => field.key))}
           open={!!open.family_references}
@@ -569,6 +569,7 @@ export default function InformacionClienteScreen({
 
         <AccordionSection
           title="Referencias del sector"
+          mandatory={false}
           complete={completionSections.sector_references || undefined}
           count={countCompleteEntries(sectorReferences, SECTOR_FIELDS.map((field) => field.key))}
           open={!!open.sector_references}
@@ -579,6 +580,7 @@ export default function InformacionClienteScreen({
 
         <AccordionSection
           title="Referencias comerciales"
+          mandatory={false}
           complete={completionSections.commercial_references || undefined}
           count={countCompleteEntries(commercialReferences, COMMERCIAL_FIELDS(catalogs.paymentMethods).map((field) => field.key))}
           open={!!open.commercial_references}

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { NATURAL_DOCUMENT_TYPES } from '../../document_number.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
-import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
+import { findGenerarActaTarget } from '../../required_sections.js'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
 import DateField from '../../components/DateField.jsx'
@@ -51,10 +51,10 @@ function countCompleteEntries(entries, keys) {
   return Object.values(entries).filter((entry) => entry && keys.every((key) => entry[key] !== undefined && entry[key] !== null && entry[key] !== '')).length
 }
 
-// Codeudores' own two sub-tabs, in display order: the Excel first, then the per-codeudor cards.
+// Codeudores' own two sub-tabs, in display order: the per-codeudor cards first, then the Excel.
 const CODEUDOR_SUBTABS = [
-  { key: 'financiera', label: 'Información financiera de codeudores' },
   { key: 'basica', label: 'Información básica' },
+  { key: 'financiera', label: 'Información financiera de codeudores' },
 ]
 
 function isSelfGuarantee(entry) {
@@ -223,15 +223,16 @@ export default function InformacionPrestamoScreen({
   }
 
   // Generar Acta clicked before everything required is done: opens and briefly flashes the given
-  // section (rawKey is a required_sections.js key, resolved to its actual accordion), and leaves a
-  // momentary note when that's not the only thing still missing elsewhere. co_debtors has no
-  // accordion of its own -- it's Codeudores' own "Información financiera de codeudores" sub-tab,
-  // so that's switched to as well, or the opened accordion would show the wrong sub-tab's fields.
+  // section, and leaves a momentary note when that's not the only thing still missing elsewhere.
+  // personal_guarantees covers both of Codeudores' own sub-tabs (required_sections.sectionFilled),
+  // so landing on it also means picking whichever of the two is actually the one still missing --
+  // Información básica itself, or (once that's done) Información financiera de codeudores.
   const [highlightedSection, setHighlightedSection] = useState(null)
-  function highlightSection(rawKey, moreLeft) {
-    const key = accordionKeyFor(rawKey)
+  function highlightSection(key, moreLeft) {
     setOpen((current) => ({
-      codeudor_subtab: rawKey === 'co_debtors' ? 'financiera' : current.codeudor_subtab,
+      codeudor_subtab: key === 'personal_guarantees'
+        ? (completionSections.personal_guarantees ? 'financiera' : 'basica')
+        : current.codeudor_subtab,
       [key]: true,
     }))
     setHighlightedSection(key)
@@ -455,7 +456,7 @@ export default function InformacionPrestamoScreen({
   // landed on), regardless of which sub-tab was open the last time this had more than one card.
   const skipCodeudorFinancials = onlySelfGuarantee(personalGuarantees)
   const codeudorSubTabs = skipCodeudorFinancials ? CODEUDOR_SUBTABS.filter((tab) => tab.key !== 'financiera') : CODEUDOR_SUBTABS
-  const codeudorSubTab = skipCodeudorFinancials ? 'basica' : (open.codeudor_subtab ?? 'financiera')
+  const codeudorSubTab = skipCodeudorFinancials ? 'basica' : (open.codeudor_subtab ?? 'basica')
 
   // What a file dropped anywhere on the screen should land on, if anything -- exactly the one
   // open accordion's own field(s), since toggleSection above never leaves more than one open.
@@ -508,6 +509,144 @@ export default function InformacionPrestamoScreen({
       onSelectStep(target.step, undefined, false, { section: target.section, moreLeft: target.moreLeft })
     }
   }
+
+  // Whichever of these two is currently the mandatory one goes right after Condiciones comerciales
+  // -- mortgageRequired makes Garantía - Bien Inmueble that one instead of Codeudores, so it moves up.
+  const codeudoresAccordion = (
+        <AccordionSection
+          key="codeudores"
+          title="Codeudores"
+          mandatory={!mortgageRequired}
+          complete={mortgageRequired ? undefined : (!!completionSections.personal_guarantees && !!completionSections.co_debtors)}
+          count={countCompleteEntries(personalGuarantees, GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes).map((field) => field.key))}
+          open={!!open.personal_guarantees}
+          onToggle={() => toggleSection('personal_guarantees')}
+          highlighted={highlightedSection === 'personal_guarantees'}
+        >
+          {!completionSections.loan_conditions ? (
+            <div className="codeudor-banner">
+              <i className="fi fi-rr-info" aria-hidden="true" />
+              <div>
+                <p className="text-body-small">Completa &quot;Condiciones comerciales&quot; para incluir a los codeudores.</p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {derived.recommended_co_debtors && (
+                <div className="codeudor-banner">
+                  <i className="fi fi-rr-info" aria-hidden="true" />
+                  <div>
+                    <p className="text-body-small"><strong>Codeuda mínima</strong></p>
+                    <p className="text-body-small">{derived.recommended_co_debtors.message}</p>
+                  </div>
+                </div>
+              )}
+              {codeudorSubTabs.length > 1 && (
+                <div className="codeudor-subtabs">
+                  {codeudorSubTabs.map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      className={`step-item${codeudorSubTab === tab.key ? ' step-item-active' : ''}`}
+                      onClick={() => selectCodeudorSubTab(tab.key)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {codeudorSubTab === 'financiera' ? (
+                <SingleFileField
+                  ref={codeudoresFileRef}
+                  token={token}
+                  fileTypeId={10}
+                  accept=".xlsx"
+                  contentType={XLSX_CONTENT_TYPE}
+                  existingFile={files[10]}
+                  onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 10: uploadId }))}
+                  onDelete={() => handleDeleteSingleFile(10)}
+                />
+              ) : (
+                <ReferenceList
+                  entries={personalGuarantees}
+                  onChange={withDirty(setPersonalGuarantees)}
+                  fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes, derived.recommended_co_debtors?.message === 'Firma el cliente')}
+                  itemLabel="Codeudor"
+                  selfGuaranteeIdentity={{
+                    name: client.client_name,
+                    user_document_type: client.user_document_type,
+                    guarantee_document_number: client.client_document_number,
+                  }}
+                />
+              )}
+            </>
+          )}
+        </AccordionSection>
+  )
+
+  const propertyGuaranteeAccordion = (
+        <AccordionSection
+          key="property-guarantee"
+          title="Garantía - Bien Inmueble"
+          mandatory={mortgageRequired}
+          complete={mortgageRequired ? !!completionSections.property_guarantee : (completionSections.property_guarantee || undefined)}
+          count={mortgageRequired ? undefined : (completionSections.property_guarantee ? 1 : 0)}
+          open={!!open.property_guarantee}
+          onToggle={() => toggleSection('property_guarantee')}
+          highlighted={highlightedSection === 'property_guarantee'}
+        >
+          <div className="field-grid">
+            <SelectField
+              label="Tipo Inmueble"
+              value={propertyGuarantee.property_type_id ?? ''}
+              onChange={(event) => updateProperty('property_type_id', Number(event.target.value))}
+              options={catalogs.propertyTypes}
+            />
+            <MatriculaInmobiliariaField
+              label="No. Matrícula"
+              value={propertyGuarantee.property_registration_number ?? ''}
+              onChange={(digits) => updateProperty('property_registration_number', digits)}
+            />
+            <CurrencyField
+              label="Valor comercial"
+              value={propertyGuarantee.property_commercial_value ?? ''}
+              onChange={(value) => updateProperty('property_commercial_value', value)}
+            />
+            <CurrencyField
+              label="Valor catastral"
+              value={propertyGuarantee.property_cadastral_value ?? ''}
+              onChange={(value) => updateProperty('property_cadastral_value', value)}
+            />
+            <SingleFileField
+              ref={propertyFileRef}
+              label="Cert. Tradición y Libertad"
+              token={token}
+              fileTypeId={7}
+              accept="application/pdf"
+              contentType="application/pdf"
+              existingFile={files[7]}
+              onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 7: uploadId }))}
+              onDelete={() => handleDeleteSingleFile(7)}
+            />
+            <div className="field-grid-full">
+              <TextField
+                label="Descripción"
+                value={propertyGuarantee.description ?? ''}
+                onChange={(event) => updateProperty('description', event.target.value)}
+              />
+            </div>
+          </div>
+          <FotoRapida
+            ref={propertyPhotosRef}
+            key={files[2].length}
+            token={token}
+            fileTypeId={2}
+            onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 2: ids }))}
+            existingPhotos={files[2]}
+            onDeleteExisting={(fileId) => handleDeletePhoto(2, fileId)}
+          />
+        </AccordionSection>
+  )
 
   return (
     <>
@@ -581,136 +720,21 @@ export default function InformacionPrestamoScreen({
           </div>
         </AccordionSection>
 
-        <AccordionSection
-          title="Codeudores"
-          complete={mortgageRequired ? undefined : !!completionSections.personal_guarantees}
-          count={countCompleteEntries(personalGuarantees, GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes).map((field) => field.key))}
-          open={!!open.personal_guarantees}
-          onToggle={() => toggleSection('personal_guarantees')}
-          highlighted={highlightedSection === 'personal_guarantees'}
-        >
-          {!completionSections.loan_conditions ? (
-            <div className="codeudor-banner">
-              <i className="fi fi-rr-info" aria-hidden="true" />
-              <div>
-                <p className="text-body-small">Completa &quot;Condiciones comerciales&quot; para incluir a los codeudores.</p>
-              </div>
-            </div>
-          ) : (
-            <>
-              {derived.recommended_co_debtors && (
-                <div className="codeudor-banner">
-                  <i className="fi fi-rr-info" aria-hidden="true" />
-                  <div>
-                    <p className="text-body-small"><strong>Codeuda mínima</strong></p>
-                    <p className="text-body-small">{derived.recommended_co_debtors.message}</p>
-                  </div>
-                </div>
-              )}
-              {codeudorSubTabs.length > 1 && (
-                <div className="step-counter">
-                  {codeudorSubTabs.map((tab) => (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      className={`step-item${codeudorSubTab === tab.key ? ' step-item-active' : ''}`}
-                      onClick={() => selectCodeudorSubTab(tab.key)}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {codeudorSubTab === 'financiera' ? (
-                <SingleFileField
-                  ref={codeudoresFileRef}
-                  token={token}
-                  fileTypeId={10}
-                  accept=".xlsx"
-                  contentType={XLSX_CONTENT_TYPE}
-                  existingFile={files[10]}
-                  onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 10: uploadId }))}
-                  onDelete={() => handleDeleteSingleFile(10)}
-                />
-              ) : (
-                <ReferenceList
-                  entries={personalGuarantees}
-                  onChange={withDirty(setPersonalGuarantees)}
-                  fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes, derived.recommended_co_debtors?.message === 'Firma el cliente')}
-                  itemLabel="Codeudor"
-                  selfGuaranteeIdentity={{
-                    name: client.client_name,
-                    user_document_type: client.user_document_type,
-                    guarantee_document_number: client.client_document_number,
-                  }}
-                />
-              )}
-            </>
-          )}
-        </AccordionSection>
-
-        <AccordionSection
-          title="Garantía - Bien Inmueble"
-          complete={mortgageRequired ? !!completionSections.property_guarantee : (completionSections.property_guarantee || undefined)}
-          count={mortgageRequired ? undefined : (completionSections.property_guarantee ? 1 : 0)}
-          open={!!open.property_guarantee}
-          onToggle={() => toggleSection('property_guarantee')}
-          highlighted={highlightedSection === 'property_guarantee'}
-        >
-          <div className="field-grid">
-            <SelectField
-              label="Tipo Inmueble"
-              value={propertyGuarantee.property_type_id ?? ''}
-              onChange={(event) => updateProperty('property_type_id', Number(event.target.value))}
-              options={catalogs.propertyTypes}
-            />
-            <MatriculaInmobiliariaField
-              label="No. Matrícula"
-              value={propertyGuarantee.property_registration_number ?? ''}
-              onChange={(digits) => updateProperty('property_registration_number', digits)}
-            />
-            <CurrencyField
-              label="Valor comercial"
-              value={propertyGuarantee.property_commercial_value ?? ''}
-              onChange={(value) => updateProperty('property_commercial_value', value)}
-            />
-            <CurrencyField
-              label="Valor catastral"
-              value={propertyGuarantee.property_cadastral_value ?? ''}
-              onChange={(value) => updateProperty('property_cadastral_value', value)}
-            />
-            <SingleFileField
-              ref={propertyFileRef}
-              label="Cert. Tradición y Libertad"
-              token={token}
-              fileTypeId={7}
-              accept="application/pdf"
-              contentType="application/pdf"
-              existingFile={files[7]}
-              onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 7: uploadId }))}
-              onDelete={() => handleDeleteSingleFile(7)}
-            />
-            <div className="field-grid-full">
-              <TextField
-                label="Descripción"
-                value={propertyGuarantee.description ?? ''}
-                onChange={(event) => updateProperty('description', event.target.value)}
-              />
-            </div>
-          </div>
-          <FotoRapida
-            ref={propertyPhotosRef}
-            key={files[2].length}
-            token={token}
-            fileTypeId={2}
-            onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 2: ids }))}
-            existingPhotos={files[2]}
-            onDeleteExisting={(fileId) => handleDeletePhoto(2, fileId)}
-          />
-        </AccordionSection>
+        {mortgageRequired ? (
+          <>
+            {propertyGuaranteeAccordion}
+            {codeudoresAccordion}
+          </>
+        ) : (
+          <>
+            {codeudoresAccordion}
+            {propertyGuaranteeAccordion}
+          </>
+        )}
 
         <AccordionSection
           title="Garantía - Vehículo Prendado"
+          mandatory={false}
           complete={completionSections.vehicular_guarantee || undefined}
           count={completionSections.vehicular_guarantee ? 1 : 0}
           open={!!open.vehicular_guarantee}
@@ -760,6 +784,7 @@ export default function InformacionPrestamoScreen({
 
         <AccordionSection
           title="Garantía - Otras prendas"
+          mandatory={false}
           complete={completionSections.extra_guarantee || undefined}
           count={completionSections.extra_guarantee ? 1 : 0}
           open={!!open.extra_guarantee}

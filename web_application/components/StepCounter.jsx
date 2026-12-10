@@ -1,5 +1,5 @@
 import useArrowKeyTabs from './useArrowKeyTabs.js'
-import { requiredSectionsByStep } from '../required_sections.js'
+import { requiredSectionsByStep, sectionFilled } from '../required_sections.js'
 
 const LABELS = {
   cliente: 'Información del cliente',
@@ -18,7 +18,7 @@ export default function StepCounter({ active, onSelect, completionSections = {},
   return (
     <div className="step-counter">
       {steps.map(({ step, sections }) => {
-        const filled = sections.filter((key) => completionSections[key]).length
+        const filled = sections.filter((key) => sectionFilled(completionSections, key)).length
         const complete = filled === sections.length
         return (
           <button

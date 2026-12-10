@@ -171,6 +171,17 @@ def test_mortgage_required_does_not_need_personal_guarantees_at_all():
     assert result["tabs"]["loan"] is True
 
 
+def test_mortgage_required_does_not_need_the_co_debtors_file_either():
+    """Same as personal_guarantees -- a mortgage makes Información financiera de codeudores (the
+    XLSX, co_debtors) unnecessary too, not just the codeudor cards themselves."""
+    payload = {
+        "client": COMPLETE_CLIENT, "qualitative_report": COMPLETE_QUALITATIVE_REPORT,
+        "loan": COMPLETE_LOAN, "property_guarantee": COMPLETE_PROPERTY_GUARANTEE,
+    }
+    result = compute_completion(payload, {1: 1, 5: 1, 6: 1, 8: 1}, mortgage_required=True)  # no file 10
+    assert result["percent"] == 100
+
+
 def test_requires_mortgage_for_above_the_top_band():
     payload = {"client": COMPLETE_CLIENT, "loan": {**COMPLETE_LOAN, "loan_amount": 60_000_000}}
     assert requires_mortgage_for(payload, operation_number=1) is True

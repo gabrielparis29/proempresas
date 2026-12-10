@@ -1,32 +1,33 @@
 // Which required sections belong to each Levantamiento step, left to right -- the same grouping
 // StepCounter uses for its own per-tab "X/Y" badge, and Generar Acta's early-click redirect (below)
 // reuses to find the most leftward step that still needs something. mortgageRequired swaps
-// Codeudores (personal_guarantees) for Garantía - Bien Inmueble (property_guarantee) in
-// Información del préstamo, the same way process_data_entries.compute_completion's own weighting
-// does once Codeudores recomendados' own Hipoteca case applies.
+// Codeudores (personal_guarantees, plus its own co_debtors file -- see sectionFilled below) for
+// Garantía - Bien Inmueble (property_guarantee) in Información del préstamo, the same way
+// process_data_entries.compute_completion's own weighting does once Codeudores recomendados' own
+// Hipoteca case applies -- so this step is always exactly 2 sections, never 3.
 export function requiredSectionsByStep(mortgageRequired) {
   return [
     { step: 'cliente', sections: ['basic_data', 'qualitative_report', 'activity_photos'] },
-    // co_debtors (Información Codeudores, the XLSX) lives under this screen's own Codeudores
-    // accordion, not Información financiera -- grouped with the step that actually has its
-    // control, so an incomplete one never points somewhere with no way to fix it.
-    { step: 'prestamo', sections: ['loan_conditions', mortgageRequired ? 'property_guarantee' : 'personal_guarantees', 'co_debtors'] },
+    { step: 'prestamo', sections: ['loan_conditions', mortgageRequired ? 'property_guarantee' : 'personal_guarantees'] },
     { step: 'financiera', sections: ['risk_bureau_queries', 'financial_information'] },
   ]
+}
+
+// Whether a required section counts as filled. Codeudores' own two sub-tabs -- Información
+// básica (personal_guarantees) and Información financiera de codeudores (the XLSX, co_debtors) --
+// are tracked separately by compute_completion but shown as the one "Codeudores" slot everywhere
+// here, so personal_guarantees only counts once both are done.
+export function sectionFilled(completionSections, key) {
+  if (key === 'personal_guarantees') return !!completionSections.personal_guarantees && !!completionSections.co_debtors
+  return !!completionSections[key]
 }
 
 // The required sections still incomplete, grouped by step -- only steps with at least one, left
 // to right in the same order as the tabs themselves.
 export function missingSectionsByStep(completionSections, mortgageRequired) {
   return requiredSectionsByStep(mortgageRequired)
-    .map(({ step, sections }) => ({ step, sections: sections.filter((key) => !completionSections[key]) }))
+    .map(({ step, sections }) => ({ step, sections: sections.filter((key) => !sectionFilled(completionSections, key)) }))
     .filter(({ sections }) => sections.length > 0)
-}
-
-// Which accordion a given section's own fields actually live in -- co_debtors (the XLSX) has no
-// accordion of its own; it's part of Codeudores (personal_guarantees)'s own sub-tabs.
-export function accordionKeyFor(section) {
-  return section === 'co_debtors' ? 'personal_guarantees' : section
 }
 
 // Generar Acta clicked before everything required is done: where to send the user (the most

@@ -1179,6 +1179,13 @@
   gap: var(--space-m);
 }
 
+/* Codeudores' own two sub-tabs reuse .step-item but not .step-counter's own space-between --
+   there's only two of them and nothing else to spread them across the row's full width for. */
+.codeudor-subtabs {
+  display: flex;
+  gap: var(--space-l);
+}
+
 .step-item {
   display: inline-flex;
   align-items: center;
@@ -1278,13 +1285,16 @@
   font-size: var(--fs-small-base);
 }
 
-/* Same Completed/Incomplete treatment as .step-item -- bold once complete, brand-colored only
-   on top of that when hovered or open; incomplete stays a plain, slightly muted gray. */
+/* complete turns the title brand-colored when hovered or open, same as .step-item -- unrelated to
+   whether the section is mandatory right now (accordion-title-dim below), which is the only thing
+   that dims a title at rest. */
 .accordion-title-complete {
   color: var(--content-high);
 }
 
-.accordion-title-incomplete {
+/* A section not currently required (AccordionSection's mandatory=false) -- dimmed regardless of
+   whether it happens to already be filled in. */
+.accordion-title-dim {
   color: var(--content-medium);
 }
 

@@ -166,9 +166,10 @@ def _only_self_guarantee(personal_guarantees):
 def compute_completion(payload, file_counts, mortgage_required=False):
     """The Completion tree (percent, tabs, sections) for one payload, per Architecture's
     'Completion'. mortgage_required (Codeudores recomendados' own Hipoteca case) swaps which
-    section Información del préstamo requires: Garantía - Bien Inmueble instead of Codeudores,
-    which a mortgage makes unnecessary to fill at all -- sections.property_guarantee is always
-    reported either way, same as the other two Garantía sections, which never count toward percent."""
+    section Información del préstamo requires: Garantía - Bien Inmueble instead of Codeudores
+    (personal_guarantees) and its own co_debtors file, both unnecessary to fill once a mortgage
+    applies -- sections.property_guarantee is always reported either way, same as the other two
+    Garantía sections, which never count toward percent."""
     payload = payload or {}
     co_debtor_financials_waived = _only_self_guarantee(payload.get("personal_guarantees"))
     sections = {
@@ -189,7 +190,9 @@ def compute_completion(payload, file_counts, mortgage_required=False):
     }
     weights = REQUIRED_SECTION_WEIGHTS
     if mortgage_required:
-        weights = {k: v for k, v in weights.items() if k != "personal_guarantees"}
+        # A mortgage replaces co-debtors entirely -- their own Información financiera de
+        # codeudores (the XLSX, co_debtors) stops being a real requirement right along with them.
+        weights = {k: v for k, v in weights.items() if k not in ("personal_guarantees", "co_debtors")}
         weights = {**weights, "property_guarantee": len(PROPERTY_GUARANTEE_FIELDS)}
     if co_debtor_financials_waived:
         weights = {k: v for k, v in weights.items() if k != "co_debtors"}

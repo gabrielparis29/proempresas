@@ -312,8 +312,8 @@ def missing_required_sections(process_instance_id, process_data_id, subprocess_i
     """Required section keys not yet satisfied, in order. Shares its completeness rule with
     completion.percent (compute_completion), so a section means the same thing in both places --
     when Codeudores recomendados' own Hipoteca case applies, Garantía - Bien Inmueble
-    (property_guarantee) replaces Codeudores (personal_guarantees) in the required set, since a
-    mortgage makes co-debtors unnecessary to fill at all."""
+    (property_guarantee) replaces Codeudores (personal_guarantees and its own co_debtors file) in
+    the required set, since a mortgage makes co-debtors unnecessary to fill at all."""
     with engine.connect() as connection:
         row = connection.execute(FIND_ENTRY_PAYLOAD, {
             "process_data_id": process_data_id, "subprocess_id": subprocess_id,
@@ -323,7 +323,7 @@ def missing_required_sections(process_instance_id, process_data_id, subprocess_i
     mortgage_required = requires_mortgage_for(payload, operation_number)
     sections = compute_completion(payload, file_counts_of(process_instance_id), mortgage_required)["sections"]
     if mortgage_required:
-        required = [section for section in REQUIRED_SECTIONS if section != "personal_guarantees"] + ["property_guarantee"]
+        required = [section for section in REQUIRED_SECTIONS if section not in ("personal_guarantees", "co_debtors")] + ["property_guarantee"]
     else:
         required = REQUIRED_SECTIONS
     return [section for section in required if not sections[section]]

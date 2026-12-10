@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { getOpenSections, setLastStep, setOpenSections } from '../../instance_nav.js'
-import { accordionKeyFor, findGenerarActaTarget } from '../../required_sections.js'
+import { findGenerarActaTarget } from '../../required_sections.js'
 import SingleFileField from '../../components/SingleFileField.jsx'
 import DropOverlay, { isXlsx, isImage, isPdf } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
@@ -92,8 +92,7 @@ export default function InformacionFinancieraScreen({
   // Generar Acta clicked before everything required is done: opens and briefly flashes the given
   // section, and leaves a momentary note when that's not the only thing still missing elsewhere.
   const [highlightedSection, setHighlightedSection] = useState(null)
-  function highlightSection(rawKey, moreLeft) {
-    const key = accordionKeyFor(rawKey)
+  function highlightSection(key, moreLeft) {
     setOpen({ [key]: true })
     setHighlightedSection(key)
     if (moreLeft) setError('Hay más secciones pendientes por completar.')

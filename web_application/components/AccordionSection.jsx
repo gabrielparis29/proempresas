@@ -16,7 +16,11 @@ import { collapseTransition, collapseVariants } from '../motion-presets.js'
 // highlighted is Generar Acta's own "here's what's still missing" cue, clicked before everything
 // required is done: scrolls itself into view and flashes its border red for a moment, the native
 // way (scrollIntoView, a plain CSS animation) rather than a bespoke overlay or toast.
-export default function AccordionSection({ title, complete, progress, count, open, onToggle, highlighted, children }) {
+// mandatory (default true) is unrelated to complete/count -- it's whether this section currently
+// counts toward completion.percent at all (Garantía - Bien Inmueble vs. Codeudores swap places
+// here depending on mortgageRequired). A non-mandatory title is dimmed regardless of whether it's
+// filled in; complete still drives the badge and the brand-colored hover/open look either way.
+export default function AccordionSection({ title, mandatory = true, complete, progress, count, open, onToggle, highlighted, children }) {
   const rootRef = useRef(null)
   useEffect(() => {
     if (highlighted) rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -32,7 +36,7 @@ export default function AccordionSection({ title, complete, progress, count, ope
             </span>
           )}
           <span
-            className={`text-body${complete === true ? ' accordion-title-complete' : complete === false ? ' accordion-title-incomplete' : ''}`}
+            className={`text-body${complete === true ? ' accordion-title-complete' : ''}${mandatory ? '' : ' accordion-title-dim'}`}
           >
             {title}
           </span>
