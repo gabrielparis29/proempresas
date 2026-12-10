@@ -1,11 +1,5 @@
 import { useEffect, useState } from 'react'
-
-// Red (0%) to green (100%) through yellow, darker-to-lighter so the fill itself reads as a
-// gradient instead of a flat color.
-function progressGradient(percent) {
-  const hue = Math.max(0, Math.min(100, percent)) * 1.2
-  return `linear-gradient(90deg, hsl(${hue}, 70%, 38%), hsl(${hue}, 85%, 55%))`
-}
+import { progressGradient } from '../completion_color.js'
 
 // A Pendientes/Historial row: process symbol + name + delete, the client, and completion +
 // Reanudar. onDelete is optional (Historial's finished visits can't be deleted); onResume/

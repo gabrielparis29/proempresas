@@ -1192,6 +1192,22 @@
   gap: var(--space-m);
 }
 
+/* One pill: the % segment and Generar Acta button sit flush against each other, clipped to this
+   wrapper's own radius regardless of .btn-primary's own (fully rounded) corners. */
+.data-header-generar {
+  display: flex;
+  align-items: stretch;
+  border-radius: var(--space-9xl);
+  overflow: hidden;
+}
+
+.data-header-percent {
+  display: flex;
+  align-items: center;
+  padding: var(--space-m) var(--space-l);
+  font-weight: var(--weight-bold);
+}
+
 .step-counter {
   display: flex;
   justify-content: space-between;

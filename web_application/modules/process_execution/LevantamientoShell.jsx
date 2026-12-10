@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import NavBar from '../../components/NavBar.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import SaveStatus from '../../components/SaveStatus.jsx'
+import { progressGradient, progressTextColor } from '../../completion_color.js'
 import InformacionClienteScreen from './InformacionClienteScreen.jsx'
 import InformacionPrestamoScreen from './InformacionPrestamoScreen.jsx'
 import InformacionFinancieraScreen from './InformacionFinancieraScreen.jsx'
@@ -68,14 +69,21 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
             <span className="text-body text-muted">{clientName || 'Desconocido'}</span>
           </div>
           <div className="data-header-actions">
-            <span className="text-body-small text-muted">{completionPercent}% completo</span>
-            <button
-              type="button"
-              className={`btn-primary${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
-              onClick={() => generarActaRef.current?.()}
-            >
-              Generar Acta
-            </button>
+            <div className="data-header-generar">
+              <span
+                className="text-body-small data-header-percent"
+                style={{ background: progressGradient(completionPercent), color: progressTextColor(completionPercent) }}
+              >
+                {completionPercent}%
+              </span>
+              <button
+                type="button"
+                className={`btn-primary${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
+                onClick={() => generarActaRef.current?.()}
+              >
+                Generar Acta
+              </button>
+            </div>
           </div>
         </div>
 
