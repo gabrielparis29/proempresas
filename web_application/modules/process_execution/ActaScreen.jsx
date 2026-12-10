@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { apiFetch } from '../../api.js'
 import { setLastStep } from '../../instance_nav.js'
 import NavBar from '../../components/NavBar.jsx'
+import BackButton from '../../components/BackButton.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import PINInput from '../../components/PINInput.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
@@ -223,9 +224,12 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
   if (loading) {
     return (
       <>
-        <NavBar onBack={canLeaveByArrow ? onBack : undefined} onHome={onHome} />
+        <NavBar onHome={onHome} />
         <div className="screen-xwide">
-          <Skeleton className="skeleton-line" style={{ width: '40%', height: 28 }} />
+          <div className="data-header-title">
+            <BackButton onBack={canLeaveByArrow ? onBack : undefined} />
+            <Skeleton className="skeleton-line" style={{ width: '40%', height: 28 }} />
+          </div>
           <div className="acta-viewer">
             <div className="acta-pdf-pane">
               <div className="acta-loading-frame" />
@@ -241,10 +245,11 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
 
   return (
     <>
-      <NavBar onBack={canLeaveByArrow ? onBack : undefined} onHome={onHome} />
+      <NavBar onHome={onHome} />
       <div className="screen-xwide">
         <div className="data-header">
           <div className="data-header-title">
+            <BackButton onBack={canLeaveByArrow ? onBack : undefined} />
             <span className="text-heading data-header-process">{instance.process.name}</span>
             <span className="text-body text-muted">{instance.client.client_name || 'Desconocido'}</span>
           </div>

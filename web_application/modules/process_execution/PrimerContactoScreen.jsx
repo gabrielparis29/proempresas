@@ -3,6 +3,7 @@ import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import { titleCase } from '../../text_format.js'
 import NavBar from '../../components/NavBar.jsx'
+import BackButton from '../../components/BackButton.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
 import DocumentNumberField from '../../components/DocumentNumberField.jsx'
@@ -152,9 +153,10 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
 
   return (
     <div className="primer-contacto-page">
-      <NavBar onBack={onBack} onHome={onHome} />
+      <NavBar onHome={onHome} />
       <div className="screen primer-contacto-screen">
         <div className="screen-header">
+          <BackButton onBack={onBack} />
           <i className="fi fi-rr-user-add" aria-hidden="true" />
           <h1 className="text-heading">Primer contacto</h1>
         </div>

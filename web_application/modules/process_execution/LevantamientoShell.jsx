@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import NavBar from '../../components/NavBar.jsx'
+import BackButton from '../../components/BackButton.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import SaveStatus from '../../components/SaveStatus.jsx'
 import { progressGradient, progressTextColor } from '../../completion_color.js'
@@ -61,10 +62,11 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
 
   return (
     <div className="data-entry-page">
-      <NavBar onBack={onBack} onHome={onHome} />
+      <NavBar onHome={onHome} />
       <div className="screen-wide data-entry-screen">
         <div className="data-header">
           <div className="data-header-title">
+            <BackButton onBack={onBack} />
             <span className="text-heading data-header-process">{instance.process.name}</span>
             <span className="text-body text-muted">{clientName || 'Desconocido'}</span>
           </div>

@@ -3,6 +3,7 @@ import { apiFetch } from '../../api.js'
 import { NATURAL_DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import { titleCase } from '../../text_format.js'
 import NavBar from '../../components/NavBar.jsx'
+import BackButton from '../../components/BackButton.jsx'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
 import DocumentNumberField from '../../components/DocumentNumberField.jsx'
@@ -63,9 +64,10 @@ export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
 
   return (
     <>
-      <NavBar onBack={onBack} onHome={onHome} />
+      <NavBar onHome={onHome} />
       <form onSubmit={handleSubmit} className="screen">
         <div className="screen-header screen-header-center">
+          <BackButton onBack={onBack} />
           <i className="fi fi-rr-book" aria-hidden="true" />
           <h1 className="text-heading">Crear usuario</h1>
         </div>

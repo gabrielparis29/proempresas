@@ -67,21 +67,26 @@
   transition: transform 0.15s ease, color 0.15s ease;
 }
 
-.nav-bar-menu:hover,
-.nav-bar-back:hover {
+.nav-bar-menu:hover {
   color: var(--color-brand-500);
   transform: scale(1.1);
 }
 
-.nav-bar-back {
+/* The way back out of a screen -- sits beside that screen's own title (.screen-header,
+   .data-header-title), not in NavBar. */
+.back-button {
   background: none;
   border: none;
-  font-size: 20px;
+  font-size: 24px;
   line-height: 1;
-  color: inherit;
+  color: var(--content-high);
   cursor: pointer;
   padding: 0;
-  transition: transform 0.15s ease, color 0.15s ease;
+  transition: color 0.15s ease;
+}
+
+.back-button:hover {
+  color: var(--content-full);
 }
 
 /* Crear / Pendientes / Historial switcher. Desktop-only sizing/spacing lives in the
@@ -1178,7 +1183,7 @@
 
 .data-header-title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-m);
 }
 
