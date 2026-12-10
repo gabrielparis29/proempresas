@@ -962,6 +962,11 @@
 
   .tab-bar {
     gap: var(--space-xl);
+    /* The base rule's margin-bottom is for phone, where .tab-bar stands alone above the rest of
+       the content below it -- here it's a .tab-bar-row flex item (that row has its own bottom
+       margin instead), and a bottom margin on a centered flex item pads only its own cross-axis
+       box, pushing .tab-bar visibly above the search field next to it instead of centering it. */
+    margin-bottom: 0;
   }
 
   .tab-bar-item {
