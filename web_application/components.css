@@ -822,7 +822,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-s);
-  padding: var(--space-xs) var(--space-l);
+  padding: var(--space-xs);
   border-radius: var(--space-m);
   border: 1px solid var(--color-neutral-100);
   -webkit-backdrop-filter: blur(14px);
@@ -1007,7 +1007,7 @@
   }
 
   .search-field {
-    padding: var(--space-s) var(--space-l);
+    padding: var(--space-xs) var(--space-l);
     border-radius: var(--space-m);
     box-shadow: 0 2px 8px rgba(23, 23, 23, 0.08);
   }
