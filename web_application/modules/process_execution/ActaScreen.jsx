@@ -328,10 +328,10 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
 
               <div className="acta-index-actions">
                 {status !== 5 && (
-                  <button type="button" className="btn-primary btn-danger" onClick={handleModificar}>Modificar</button>
+                  <button type="button" className="btn-primary btn-primary-danger" onClick={handleModificar}>Modificar</button>
                 )}
                 {status === 2 && (
-                  <button type="button" className="btn-primary btn-success" onClick={() => setApproving(true)}>Aprobar</button>
+                  <button type="button" className="btn-primary btn-primary-success" onClick={() => setApproving(true)}>Aprobar</button>
                 )}
                 {status === 5 && (
                   <p className="text-body-small">

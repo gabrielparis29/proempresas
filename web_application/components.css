@@ -714,22 +714,24 @@
 }
 
 /* Same shape as .btn-primary (combined with it, not instead of it) -- Modificar/Aprobar next to
-   each other on the Acta, red vs. green instead of both the same brand orange. */
-.btn-danger {
+   each other on the Acta, red vs. green instead of both the same brand orange. Named
+   .btn-primary-* rather than .btn-danger/.btn-success to avoid colliding with the pre-existing
+   standalone .btn-danger class below (SideMenu's own "Cerrar sesión" button). */
+.btn-primary-danger {
   background: var(--color-red-500);
 }
 
-.btn-danger:hover:not(:disabled) {
+.btn-primary-danger:hover:not(:disabled) {
   background: var(--color-red-600);
 }
 
 /* color-green-500/600 are pale, mint-tinted -- too light to read as a solid button next to
-   .btn-danger's own red, so this reaches further down the same scale to match its weight. */
-.btn-success {
+   .btn-primary-danger's own red, so this reaches further down the same scale to match its weight. */
+.btn-primary-success {
   background: var(--color-green-700);
 }
 
-.btn-success:hover:not(:disabled) {
+.btn-primary-success:hover:not(:disabled) {
   background: var(--color-green-800);
 }
 
@@ -1043,20 +1045,20 @@
 
   /* The .btn-primary rule above repaints the background brand-600 at the same specificity and
      (same source-order reason as .btn-primary-muted below) would otherwise win back over
-     .btn-danger/.btn-success on desktop -- restated here so they still hold. */
-  .btn-danger {
+     .btn-primary-danger/.btn-primary-success on desktop -- restated here so they still hold. */
+  .btn-primary-danger {
     background: var(--color-red-500);
   }
 
-  .btn-danger:hover:not(:disabled) {
+  .btn-primary-danger:hover:not(:disabled) {
     background: var(--color-red-600);
   }
 
-  .btn-success {
+  .btn-primary-success {
     background: var(--color-green-700);
   }
 
-  .btn-success:hover:not(:disabled) {
+  .btn-primary-success:hover:not(:disabled) {
     background: var(--color-green-800);
   }
 
