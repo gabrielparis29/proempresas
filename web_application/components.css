@@ -713,6 +713,26 @@
   cursor: not-allowed;
 }
 
+/* Same shape as .btn-primary (combined with it, not instead of it) -- Modificar/Aprobar next to
+   each other on the Acta, red vs. green instead of both the same brand orange. */
+.btn-danger {
+  background: var(--color-red-500);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--color-red-600);
+}
+
+/* color-green-500/600 are pale, mint-tinted -- too light to read as a solid button next to
+   .btn-danger's own red, so this reaches further down the same scale to match its weight. */
+.btn-success {
+  background: var(--color-green-700);
+}
+
+.btn-success:hover:not(:disabled) {
+  background: var(--color-green-800);
+}
+
 .foto-rapida {
   display: flex;
   flex-wrap: wrap;
@@ -1019,6 +1039,25 @@
 
   .btn-primary:hover:not(:disabled) {
     background: var(--color-brand-700);
+  }
+
+  /* The .btn-primary rule above repaints the background brand-600 at the same specificity and
+     (same source-order reason as .btn-primary-muted below) would otherwise win back over
+     .btn-danger/.btn-success on desktop -- restated here so they still hold. */
+  .btn-danger {
+    background: var(--color-red-500);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: var(--color-red-600);
+  }
+
+  .btn-success {
+    background: var(--color-green-700);
+  }
+
+  .btn-success:hover:not(:disabled) {
+    background: var(--color-green-800);
   }
 
   .btn-primary:disabled,
@@ -1800,16 +1839,28 @@
   border-radius: var(--space-l);
 }
 
+/* Capped to the same height as its sibling .acta-pdf-frame (and .acta-loading-index's own
+   placeholder for it) instead of growing past the screen with a long section list --
+   .acta-index-scroll below is what actually scrolls; .acta-index-actions stays put beneath it. */
 .acta-index {
   width: 280px;
   flex-shrink: 0;
+  height: 80vh;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
   padding: var(--space-l);
   background: var(--background-base-full);
   border-radius: var(--space-l);
   box-shadow: 0 2px 4px rgba(23, 23, 23, 0.08), inset 0 0 0 1px var(--color-neutral-100);
+}
+
+.acta-index-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
 }
 
 /* The same two-pane shape as the real viewer (acta-pdf-frame/acta-index), filled with empty

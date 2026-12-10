@@ -295,41 +295,43 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
               {pdfUrl && <iframe key={pdfUrl} className="acta-pdf-frame" src={pdfUrl} title="Acta de visita" />}
             </div>
             <div className="acta-index">
-              <h3 className="text-body-small-bold">Índice</h3>
-              {(doc.section_pages ?? []).map((section) => (
-                <div key={section.key}>
-                  <button
-                    type="button"
-                    className={`acta-index-item${section.start_page === activePage ? ' acta-index-item-active' : ''}`}
-                    onClick={() => {
-                      setActivePage(section.start_page)
-                      loadPage(section.start_page).catch(() => setError('No se pudo cargar el PDF.'))
-                    }}
-                  >
-                    <span className="acta-index-page">{section.start_page}</span> {section.label}
-                  </button>
-                  {(section.children ?? []).map((child) => (
+              <div className="acta-index-scroll">
+                <h3 className="text-body-small-bold">Índice</h3>
+                {(doc.section_pages ?? []).map((section) => (
+                  <div key={section.key}>
                     <button
-                      key={child.label}
                       type="button"
-                      className={`acta-index-subitem${child.start_page === activePage ? ' acta-index-item-active' : ''}`}
+                      className={`acta-index-item${section.start_page === activePage ? ' acta-index-item-active' : ''}`}
                       onClick={() => {
-                        setActivePage(child.start_page)
-                        loadPage(child.start_page).catch(() => setError('No se pudo cargar el PDF.'))
+                        setActivePage(section.start_page)
+                        loadPage(section.start_page).catch(() => setError('No se pudo cargar el PDF.'))
                       }}
                     >
-                      <span className="acta-index-page">{child.start_page}</span> {child.label}
+                      <span className="acta-index-page">{section.start_page}</span> {section.label}
                     </button>
-                  ))}
-                </div>
-              ))}
+                    {(section.children ?? []).map((child) => (
+                      <button
+                        key={child.label}
+                        type="button"
+                        className={`acta-index-subitem${child.start_page === activePage ? ' acta-index-item-active' : ''}`}
+                        onClick={() => {
+                          setActivePage(child.start_page)
+                          loadPage(child.start_page).catch(() => setError('No se pudo cargar el PDF.'))
+                        }}
+                      >
+                        <span className="acta-index-page">{child.start_page}</span> {child.label}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
 
               <div className="acta-index-actions">
                 {status !== 5 && (
-                  <button type="button" className="btn-secondary" onClick={handleModificar}>Modificar</button>
+                  <button type="button" className="btn-primary btn-danger" onClick={handleModificar}>Modificar</button>
                 )}
                 {status === 2 && (
-                  <button type="button" className="btn-primary" onClick={() => setApproving(true)}>Aprobar</button>
+                  <button type="button" className="btn-primary btn-success" onClick={() => setApproving(true)}>Aprobar</button>
                 )}
                 {status === 5 && (
                   <p className="text-body-small">
