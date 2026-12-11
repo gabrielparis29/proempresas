@@ -1378,13 +1378,12 @@
   box-shadow: 0px 0px 5px var(--content-medium);
 }
 
-/* top: 0 sticks the open section's header right at .subtabs-container's own padding edge (its
-   scrollport), so the container's existing top padding reads as the gap above it instead of the
-   header jamming flush against the scroll area's border. z-index keeps it above sections further
-   down the list as they scroll up underneath it. */
+/* A negative top pulls the sticky header past .subtabs-container's own top padding, flush with
+   the scroll area's edge instead of leaving that padding as a gap above it. z-index keeps it
+   above sections further down the list as they scroll up underneath it. */
 .accordion-open .accordion-header {
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--space-l));
   z-index: 1;
   background: var(--background-base-full);
 }
