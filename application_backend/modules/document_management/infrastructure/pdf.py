@@ -218,6 +218,14 @@ def render_photos_pdf(files, title="Fotos de la actividad"):
     return HTML(string=wrap_page(body)).write_pdf()
 
 
+def render_attachment_photos_pdf(files, title):
+    """Its own page of evidentiary photos, sized as small thumbnails (attachment_grid_html's own
+    CSS, the same as Garantía - Bien Inmueble's attachments) instead of render_photos_pdf's much
+    larger photo-grid, which read as one or two giant images per row."""
+    body = f"<h2>{escape(title)}</h2>{attachment_grid_html(files)}"
+    return HTML(string=wrap_page(body)).write_pdf()
+
+
 def pdf_pages_to_png(pdf_bytes, scale=2):
     """Rasterizes every page of an attached PDF (e.g. a Certificado de Tradición y Libertad) to
     PNG bytes, so it can sit inline as a small thumbnail next to a guarantee's own fields instead
@@ -624,7 +632,9 @@ def render_acta_pdf(context, payload, files, on_progress=None):
         financial_images = [f for f in by_type.get(9, []) if f["file_format_id"] != 0]
         financial_pdfs = [f for f in by_type.get(9, []) if f["file_format_id"] == 0]
         if financial_images:
-            blobs.append(render_photos_pdf(financial_images, title="Fotos Información Financiera"))
+            photos_title = "INFORMACIÓN FINANCIERA - FOTOS PROBATORIAS"
+            photos_pdf = render_attachment_photos_pdf(financial_images, photos_title)
+            blobs.append((photos_pdf, [{"label": photos_title, "start_page": 1}]))
         blobs.extend(fetch(f) for f in financial_pdfs)
         blobs.append(render_table_page("Información Financiera", fetch(by_type[8][0])))
         specs.append(("financial_information", "Información Financiera", blobs))
