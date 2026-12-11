@@ -376,7 +376,7 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
               <p className="text-body-small">Introduce tu PIN para aprobar el acta.</p>
               <PINInput value={pin} onChange={setPin} size="s" keepFocus />
               {approveError && <p className="field-error">{approveError}</p>}
-              <button type="button" className="text-body-link" onClick={() => { setApproving(false); setPin(''); setApproveError('') }}>
+              <button type="button" className="modal-cancel-link" onClick={() => { setApproving(false); setPin(''); setApproveError('') }}>
                 Cancelar
               </button>
             </motion.div>

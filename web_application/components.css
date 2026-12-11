@@ -1985,6 +1985,20 @@
   text-align: center;
 }
 
+/* Plain, not .text-body-link (shared with the real underlined Descargar link) -- index.css's
+   leftover global `button { background: ... }` reset otherwise paints every bare <button> solid
+   blue, which is what was showing through here since .text-body-link never set its own. */
+.modal-cancel-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-small-base);
+  color: var(--content-high);
+  text-decoration: none;
+  cursor: pointer;
+}
+
 .side-menu-overlay {
   position: fixed;
   inset: 0;
