@@ -422,12 +422,20 @@ export default function InformacionClienteScreen({
           highlighted={highlightedSection === 'basic_data'}
         >
           <div className="field-grid">
-            <SelectField
-              label="Tipo de cliente"
-              value={clientTypeId}
-              onChange={(event) => handleClientTypeChange(Number(event.target.value))}
-              options={CLIENT_TYPES}
-            />
+            <div className="field-grid-full">
+              <SelectField
+                label="Tipo de cliente"
+                value={clientTypeId}
+                onChange={(event) => handleClientTypeChange(Number(event.target.value))}
+                options={CLIENT_TYPES}
+              />
+            </div>
+          </div>
+
+          <div className="field-section-divider" />
+
+          <div className="field-group-label">Identificación</div>
+          <div className="field-grid">
             <TextField label="Nombre" value={client.client_name ?? ''} onChange={(event) => updateClient('client_name', titleCase(event.target.value))} />
             {isJuridico ? (
               <DocumentNumberField
@@ -473,6 +481,12 @@ export default function InformacionClienteScreen({
               onChange={(code) => updateClient('client_ciiu_code', code)}
               token={token}
             />
+          </div>
+
+          <div className="field-section-divider" />
+
+          <div className="field-group-label">Contacto y ubicación</div>
+          <div className="field-grid">
             <TextField
               label="Correo electrónico"
               type="email"
@@ -496,6 +510,12 @@ export default function InformacionClienteScreen({
               onChange={(id) => updateClient('main_address_city_id', id)}
               token={token}
             />
+          </div>
+
+          <div className="field-section-divider" />
+
+          <div className="field-group-label">Datos físicos</div>
+          <div className="field-grid">
             <TextField
               label={isJuridico ? 'Estatura R. Legal (cm)' : 'Estatura (cm)'}
               type="number"
@@ -516,11 +536,18 @@ export default function InformacionClienteScreen({
               readOnly
               onChange={() => {}}
             />
-            <BooleanField
-              label="¿Posee propiedad raíz?"
-              value={client.owns_real_estate ?? null}
-              onChange={(value) => updateClient('owns_real_estate', value)}
-            />
+          </div>
+
+          <div className="field-section-divider" />
+
+          <div className="field-grid">
+            <div className="field-grid-full">
+              <BooleanField
+                label="¿Posee propiedad raíz?"
+                value={client.owns_real_estate ?? null}
+                onChange={(value) => updateClient('owns_real_estate', value)}
+              />
+            </div>
           </div>
         </AccordionSection>
 

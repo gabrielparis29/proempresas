@@ -663,13 +663,27 @@ export default function InformacionPrestamoScreen({
           highlighted={highlightedSection === 'loan_conditions'}
         >
           <div className="field-grid">
-            <TextField
-              label="Número de Pagaré"
-              mandatory={false}
-              value={derived.external_loan_number ?? ''}
-              disabled
-              readOnly
-              onChange={() => {}}
+            <div className="field-grid-full">
+              <TextField
+                label="Número de Pagaré"
+                mandatory={false}
+                value={derived.external_loan_number ?? ''}
+                disabled
+                readOnly
+                onChange={() => {}}
+              />
+            </div>
+          </div>
+
+          <div className="field-section-divider" />
+
+          <div className="field-group-label">Clasificación del préstamo</div>
+          <div className="field-grid">
+            <SelectField
+              label="Portafolio"
+              value={loan.portfolio_id ?? ''}
+              onChange={(event) => updateLoan('portfolio_id', Number(event.target.value))}
+              options={catalogs.portfolios}
             />
             <SelectField
               label="Destino"
@@ -683,18 +697,12 @@ export default function InformacionPrestamoScreen({
               onChange={(code) => updateLoan('intended_ciiu_code', code)}
               token={token}
             />
-            <SelectField
-              label="Frecuencia de Pago"
-              value={loan.loan_payment_frequency_id ?? ''}
-              onChange={(event) => updateLoan('loan_payment_frequency_id', Number(event.target.value))}
-              options={LOAN_PAYMENT_FREQUENCIES}
-            />
-            <SelectField
-              label="Portafolio"
-              value={loan.portfolio_id ?? ''}
-              onChange={(event) => updateLoan('portfolio_id', Number(event.target.value))}
-              options={catalogs.portfolios}
-            />
+          </div>
+
+          <div className="field-section-divider" />
+
+          <div className="field-group-label">Condiciones financieras</div>
+          <div className="field-grid">
             <CurrencyField label="Monto" value={loan.loan_amount ?? ''} onChange={(value) => updateLoan('loan_amount', value)} />
             <TextField
               label="Plazo (meses)"
@@ -707,18 +715,37 @@ export default function InformacionPrestamoScreen({
               value={loan.loan_rate ?? ''}
               onChange={(value) => updateLoan('loan_rate', value)}
             />
+          </div>
+
+          <div className="field-section-divider" />
+
+          <div className="field-group-label">Condiciones de pago</div>
+          <div className="field-grid">
+            <SelectField
+              label="Frecuencia de Pago"
+              value={loan.loan_payment_frequency_id ?? ''}
+              onChange={(event) => updateLoan('loan_payment_frequency_id', Number(event.target.value))}
+              options={LOAN_PAYMENT_FREQUENCIES}
+            />
             <DateField
-              label="Día de pago"
+              label="Día mensual de pago"
               format="day"
               value={loan.payday ?? ''}
               onChange={(event) => updateLoan('payday', Number(event.target.value))}
             />
             <CurrencyField
-              label="Valor del seguro"
+              label="Valor del seguro de vida"
               value={loan.insurance_value ?? ''}
               onChange={(value) => updateLoan('insurance_value', value)}
             />
-            <CurrencyField label="Valor cuota" mandatory={false} value={derived.monthly_fee ?? ''} disabled readOnly onChange={() => {}} />
+          </div>
+
+          <div className="field-section-divider" />
+
+          <div className="field-grid">
+            <div className="field-grid-full">
+              <CurrencyField label="Valor cuota" mandatory={false} value={derived.monthly_fee ?? ''} disabled readOnly onChange={() => {}} />
+            </div>
           </div>
         </AccordionSection>
 

@@ -1492,6 +1492,22 @@
   grid-column: 1 / -1;
 }
 
+.field-group-label {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  font-weight: var(--weight-semi-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--content-low);
+  margin-bottom: var(--space-s);
+}
+
+.field-section-divider {
+  height: 1px;
+  background: var(--content-extra-light);
+  margin: var(--space-l) 0;
+}
+
 .date-field {
   width: 100%;
 }
