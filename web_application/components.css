@@ -707,7 +707,9 @@
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
-.btn-primary:hover:not(:disabled) {
+/* :not(.btn-primary-muted) so a muted-but-clickable button's own, lower-specificity
+   .btn-primary-muted:hover rule below isn't beaten by this higher-specificity one. */
+.btn-primary:hover:not(:disabled):not(.btn-primary-muted) {
   background: var(--color-brand-600);
 }
 
@@ -722,6 +724,10 @@
   background: var(--color-neutral-100);
   color: var(--content-medium);
   cursor: not-allowed;
+}
+
+.btn-primary-muted:hover {
+  background: rgba(0, 0, 0, 0.077);
 }
 
 /* Same shape as .btn-primary (combined with it, not instead of it) -- Modificar/Aprobar next to
@@ -1050,7 +1056,9 @@
     box-shadow: 0 4px 10px rgba(23, 23, 23, 0.25);
   }
 
-  .btn-primary:hover:not(:disabled) {
+  /* :not(.btn-primary-muted) so a muted-but-clickable button's own, lower-specificity
+     .btn-primary-muted:hover rule below isn't beaten by this higher-specificity one. */
+  .btn-primary:hover:not(:disabled):not(.btn-primary-muted) {
     background: var(--color-brand-700);
   }
 
@@ -1081,6 +1089,10 @@
        muted button still looks disabled on desktop, identically to mobile. */
     background: rgba(0, 0, 0, 0.037);
     box-shadow: none;
+  }
+
+  .btn-primary-muted:hover {
+    background: rgba(0, 0, 0, 0.077);
   }
 
   .search-field {
