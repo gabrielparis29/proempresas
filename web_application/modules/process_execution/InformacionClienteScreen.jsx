@@ -537,8 +537,14 @@ export default function InformacionClienteScreen({
               <Label>
                 {index + 1}. {field.title} {field.hint && <span className="text-muted">{field.hint}</span>}
               </Label>
-              <input
-                className="field-input"
+              <textarea
+                ref={(el) => {
+                  if (!el) return
+                  el.style.height = 'auto'
+                  el.style.height = `${el.scrollHeight}px`
+                }}
+                className="field-input field-input-textarea"
+                rows={1}
                 value={qualitativeReport[field.key] ?? ''}
                 onChange={(event) => updateQualitative(field.key, event.target.value)}
               />

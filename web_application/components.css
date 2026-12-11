@@ -445,6 +445,17 @@
   border-color: var(--color-red-500);
 }
 
+/* Informe cualitativo's own textarea -- grows with its content (height set inline from
+   scrollHeight) instead of .field-input's fixed 50px, but never wider than the field. */
+.field-input-textarea {
+  height: auto;
+  min-height: 50px;
+  resize: none;
+  overflow: hidden;
+  width: 100%;
+  overflow-wrap: break-word;
+}
+
 /* iOS Safari zooms the whole page in on focus for any text input under 16px -- --fs-base drops
    to 15px on mobile (see the type-token media query in tokens.css), which would trigger it on
    every field. Pinned back to 16px here, independently of the mobile type scale. */
