@@ -4,7 +4,7 @@ import NavBar from '../../components/NavBar.jsx'
 import BackButton from '../../components/BackButton.jsx'
 import StepCounter from '../../components/StepCounter.jsx'
 import SaveStatus from '../../components/SaveStatus.jsx'
-import { progressGradient, progressTextColor } from '../../completion_color.js'
+import { progressColor } from '../../completion_color.js'
 import InformacionClienteScreen from './InformacionClienteScreen.jsx'
 import InformacionPrestamoScreen from './InformacionPrestamoScreen.jsx'
 import InformacionFinancieraScreen from './InformacionFinancieraScreen.jsx'
@@ -74,7 +74,7 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
             <div className="data-header-generar">
               <span
                 className="text-body-small data-header-percent"
-                style={{ background: progressGradient(completionPercent), color: progressTextColor(completionPercent) }}
+                style={{ color: progressColor(completionPercent) }}
               >
                 {completionPercent}%
               </span>
