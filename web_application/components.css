@@ -1378,6 +1378,17 @@
   box-shadow: 0px 0px 5px var(--content-medium);
 }
 
+/* top: 0 sticks the open section's header right at .subtabs-container's own padding edge (its
+   scrollport), so the container's existing top padding reads as the gap above it instead of the
+   header jamming flush against the scroll area's border. z-index keeps it above sections further
+   down the list as they scroll up underneath it. */
+.accordion-open .accordion-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--background-base-full);
+}
+
 .accordion-header {
   display: flex;
   align-items: center;
