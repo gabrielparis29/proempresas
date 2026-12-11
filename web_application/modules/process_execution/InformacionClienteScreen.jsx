@@ -508,6 +508,14 @@ export default function InformacionClienteScreen({
               value={client.client_weight ?? ''}
               onChange={(event) => updateClient('client_weight', Number(event.target.value))}
             />
+            <TextField
+              label={isJuridico ? 'IMC R. Legal' : 'IMC'}
+              mandatory={false}
+              value={client.client_height && client.client_weight ? (client.client_weight / (client.client_height / 100) ** 2).toFixed(1) : ''}
+              disabled
+              readOnly
+              onChange={() => {}}
+            />
             <BooleanField
               label="¿Posee propiedad raíz?"
               value={client.owns_real_estate ?? null}
