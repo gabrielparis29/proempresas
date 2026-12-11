@@ -1077,8 +1077,9 @@
   .btn-primary-muted {
     /* The .btn-primary rule right above repaints the background brand-600 at the same
        specificity, and (same source-order reason) wins over the base rule's gray for disabled/
-       muted -- restated here so a disabled/muted button still looks disabled on desktop. */
-    background: var(--color-neutral-100);
+       muted -- restated here (same rgba as the base rule, not a different token) so a disabled/
+       muted button still looks disabled on desktop, identically to mobile. */
+    background: rgba(0, 0, 0, 0.037);
     box-shadow: none;
   }
 
