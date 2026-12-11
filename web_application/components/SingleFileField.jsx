@@ -5,6 +5,18 @@ import PdfThumbnail from './PdfThumbnail.jsx'
 
 const PDF_CONTENT_TYPE = 'application/pdf'
 
+function extensionLabel(contentType) {
+  if (contentType === PDF_CONTENT_TYPE) return 'PDF'
+  if (contentType.includes('spreadsheet')) return 'XLSX'
+  return (contentType.split('/').pop() || '').toUpperCase()
+}
+
+function formatSize(bytes) {
+  if (!bytes) return ''
+  const mb = bytes / (1024 * 1024)
+  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
 // A single-slot file upload (Certificado de Tradición y Libertad, Información Codeudores) --
 // stages via POST /uploads + PUT like FotoRapida, but for one PDF/XLSX instead of many photos.
 // Picking a new file doesn't need its own replace step: attach_file already deletes the previous
@@ -14,9 +26,10 @@ const PDF_CONTENT_TYPE = 'application/pdf'
 // attached one is the parent's to delete, via onDelete, since that's the only side that knows the
 // instance this field belongs to.
 //
-// PDFs (not XLSX -- a spreadsheet has no "first page" to show) get a small preview underneath:
-// a local object URL for a just-picked file (instant, no need to wait on the upload), or the
-// existing file's presigned URL once a saved one comes back from the caller.
+// Every file gets a local object URL the moment it's picked (no need to wait on the upload) so the
+// eye button can open it right away; once a saved one comes back from the caller it's the
+// presigned URL instead. PDFs additionally get a small first-page thumbnail (PdfThumbnail) --
+// anything else (XLSX has no "first page" to show) falls back to a generic file icon.
 const SingleFileField = forwardRef(function SingleFileField(
   { label, mandatory = false, token, fileTypeId, accept, contentType, existingFile, onChange, onDelete },
   ref,
@@ -44,9 +57,9 @@ const SingleFileField = forwardRef(function SingleFileField(
     if (!file) return
     if (staged?.status === 'uploading') return
     revokeStagedPreview()
-    const previewUrl = contentType === PDF_CONTENT_TYPE ? URL.createObjectURL(file) : null
+    const previewUrl = URL.createObjectURL(file)
     previewUrlRef.current = previewUrl
-    setStaged({ name: file.name, uploadId: null, status: 'uploading', reason: '', previewUrl })
+    setStaged({ name: file.name, uploadId: null, status: 'uploading', reason: '', previewUrl, size: file.size })
     try {
       const upload = await apiFetch('/uploads', {
         method: 'POST',
@@ -79,27 +92,47 @@ const SingleFileField = forwardRef(function SingleFileField(
   // if it had been picked with "Seleccionar archivo" -- the field doesn't need its own drop zone.
   useImperativeHandle(ref, () => ({ acceptFile: processFile }))
 
-  const current = staged ?? (existingFile ? { name: existingFile.original_name, status: 'existing', previewUrl: existingFile.url } : null)
-  const showPreview = contentType === PDF_CONTENT_TYPE && Boolean(current?.previewUrl)
+  const current = staged
+    ?? (existingFile ? { name: existingFile.original_name, status: 'existing', previewUrl: existingFile.url, size: existingFile.size_bytes } : null)
+  const showThumbPreview = contentType === PDF_CONTENT_TYPE && Boolean(current?.previewUrl)
 
   return (
     <div className="field">
       {label && <Label mandatory={mandatory}>{label}</Label>}
-      <div className="single-file-field">
-        <span className="text-body-small text-muted">
-          {current ? `${current.name}${current.status === 'uploading' ? '…' : ''}` : 'Sin archivo.'}
-        </span>
-        <label className="single-file-button">
-          Seleccionar archivo
+      {current ? (
+        <div className="file-upload-field file-upload-field-filled">
+          {showThumbPreview ? (
+            <PdfThumbnail url={current.previewUrl} className="file-upload-thumb" />
+          ) : (
+            <span className="file-upload-thumb file-upload-thumb-generic">
+              <i className={`fi fi-rr-file-${contentType === PDF_CONTENT_TYPE ? 'pdf' : 'spreadsheet'}`} aria-hidden="true" />
+            </span>
+          )}
+          <div className="file-upload-info">
+            <span className="file-upload-name">{current.name}{current.status === 'uploading' ? '…' : ''}</span>
+            <span className="text-body-small text-muted">
+              {extensionLabel(contentType)}{current.size ? ` · ${formatSize(current.size)}` : ''}
+            </span>
+          </div>
+          {current.previewUrl && (
+            <a className="file-upload-action" href={current.previewUrl} target="_blank" rel="noreferrer" aria-label="Ver archivo">
+              <i className="fi fi-rr-eye" aria-hidden="true" />
+            </a>
+          )}
+          {current.status !== 'uploading' && (
+            <button type="button" className="file-upload-action file-upload-action-danger" onClick={handleRemove} aria-label="Quitar archivo">
+              <i className="fi fi-rr-trash" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      ) : (
+        <label className="file-upload-field">
+          <i className="fi fi-rr-upload file-upload-icon" aria-hidden="true" />
+          <span className="file-upload-placeholder">Seleccionar archivo</span>
+          <span className="file-upload-badge">{extensionLabel(contentType)}</span>
           <input type="file" accept={accept} className="foto-rapida-input" onChange={handleFile} />
         </label>
-        {current && current.status !== 'uploading' && (
-          <button type="button" className="single-file-remove" onClick={handleRemove} aria-label="Quitar archivo">
-            <i className="fi fi-rr-trash" aria-hidden="true" />
-          </button>
-        )}
-      </div>
-      {showPreview && <PdfThumbnail url={current.previewUrl} />}
+      )}
       {staged?.status === 'error' && <p className="field-error">{staged.reason}</p>}
     </div>
   )

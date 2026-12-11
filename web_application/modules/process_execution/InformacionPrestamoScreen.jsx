@@ -119,8 +119,8 @@ async function withDownloadUrls(files, token) {
   ))
 }
 
-// 7 is a PDF (Cert. Tradición y Libertad) -- fetched for SingleFileField's preview. 10 is XLSX,
-// which has no "first page" to preview, so it's left without a download URL.
+// Fetched for SingleFileField's eye-preview link/thumbnail. 10 is XLSX -- no "first page" to show
+// a thumbnail for, but the download URL still lets its eye button open the file.
 async function withDownloadUrl(file, token) {
   if (!file) return null
   const { url } = await apiFetch(`/files/${file.file_id}/download-url`, { token })
@@ -202,11 +202,12 @@ export default function InformacionPrestamoScreen({
         })
 
         const byType = groupFiles(filesPage.items)
-        const [property, vehicular, extra, certificate] = await Promise.all([
+        const [property, vehicular, extra, certificate, codeudores] = await Promise.all([
           ...[2, 3, 4].map((type) => withDownloadUrls(byType[type], token)),
           withDownloadUrl(byType[7], token),
+          withDownloadUrl(byType[10], token),
         ])
-        if (!cancelled) setFiles({ 2: property, 3: vehicular, 4: extra, 7: certificate, 10: byType[10] })
+        if (!cancelled) setFiles({ 2: property, 3: vehicular, 4: extra, 7: certificate, 10: codeudores })
       })
       .catch(() => { if (!cancelled) setError('No se pudo cargar la información guardada.') })
       .finally(() => { if (!cancelled) setLoading(false) })
@@ -380,11 +381,12 @@ export default function InformacionPrestamoScreen({
       if (toAttach.length > 0) {
         const { items } = await apiFetch(`/process-instances/${instance.process_instance_id}/files`, { token })
         const byType = groupFiles(items)
-        const [property, vehicular, extra, certificate] = await Promise.all([
+        const [property, vehicular, extra, certificate, codeudores] = await Promise.all([
           ...[2, 3, 4].map((type) => withDownloadUrls(byType[type], token)),
           withDownloadUrl(byType[7], token),
+          withDownloadUrl(byType[10], token),
         ])
-        setFiles({ 2: property, 3: vehicular, 4: extra, 7: certificate, 10: byType[10] })
+        setFiles({ 2: property, 3: vehicular, 4: extra, 7: certificate, 10: codeudores })
         setNewImageUploadIds({ 2: [], 3: [], 4: [] })
         setNewSingleUploadIds({ 7: null, 10: null })
       }

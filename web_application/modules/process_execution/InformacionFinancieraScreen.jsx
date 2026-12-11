@@ -23,8 +23,8 @@ function groupFiles(items) {
   return byType
 }
 
-// 5 and 6 are PDFs (Cédula + Autorización, Consulta) -- fetched for SingleFileField's preview.
-// 8 is XLSX, which has no "first page" to preview, so it's left without a download URL.
+// Fetched for SingleFileField's eye-preview link/thumbnail. 8 is XLSX -- no "first page" to show
+// a thumbnail for, but the download URL still lets its eye button open the file.
 async function withDownloadUrl(file, token) {
   if (!file) return null
   const { url } = await apiFetch(`/files/${file.file_id}/download-url`, { token })
@@ -70,6 +70,7 @@ export default function InformacionFinancieraScreen({
     ))
     byType[5] = await withDownloadUrl(byType[5], token)
     byType[6] = await withDownloadUrl(byType[6], token)
+    byType[8] = await withDownloadUrl(byType[8], token)
     setFiles(byType)
   }
 
