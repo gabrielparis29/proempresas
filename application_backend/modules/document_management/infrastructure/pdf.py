@@ -93,8 +93,11 @@ table.fields td.label { font-weight: bold; width: 38%; }
 .photo-grid { display: flex; flex-wrap: wrap; gap: 10px; }
 .photo-item { width: 47%; }
 .photo-item img { width: 100%; max-height: 7cm; object-fit: contain; border: 1px solid #ddd; }
-.attachment-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 0.1cm 0 0.6cm; }
-.attachment-item img { max-width: 5cm; max-height: 7cm; object-fit: contain; border: 1px solid #ddd; }
+/* A table (see attachment_grid_html) so weasyprint can break between rows instead of moving the
+   whole grid onto the next page whenever it doesn't fit where it is. */
+.attachment-grid { width: 100%; border-collapse: collapse; margin: 0.1cm 0 0.6cm; }
+.attachment-item { width: 50%; padding: 0 10px 10px 0; vertical-align: top; }
+.attachment-item img { max-width: 8cm; max-height: 9cm; object-fit: contain; border: 1px solid #ddd; }
 .cover-grid { display: flex; flex-wrap: wrap; gap: 0.5cm; margin-top: 0.5cm; }
 .cover-grid-item { flex: 1 1 45%; }
 .cover-grid-item img { width: 100%; max-height: 20cm; object-fit: contain; border: 1px solid #ddd; }
@@ -240,9 +243,16 @@ def pdf_pages_to_png(pdf_bytes, scale=2):
 
 
 def attachment_grid_html(files):
-    """Small inline thumbnails for a guarantee's attached files -- photos embed as-is, a PDF (the
-    Certificado de Tradición y Libertad) is rasterized first since there's no other way to place
-    it inline next to the guarantee's own data."""
+    """Small thumbnails for a guarantee's attached files, two per row -- photos embed as-is, a PDF
+    (the Certificado de Tradición y Libertad) is rasterized first since there's no other way to
+    place it inline next to the guarantee's own data.
+
+    A table, not a flex/inline-block div: weasyprint only breaks a block box across pages by
+    moving it whole onto the next one if it doesn't fit where it is, even when its content is
+    inline-level and would otherwise wrap -- confirmed by rendering a 6-item div both ways with
+    filler text pushed to where only two rows' worth of page space was left: the div version still
+    jumped all 6 images to the next page, leaving the rest of the current one blank, while a table
+    of the same items split cleanly at the row boundary, filling the remaining space."""
     if not files:
         return ""
     items = []
@@ -254,8 +264,11 @@ def attachment_grid_html(files):
             pages = [(data, FORMAT_TO_CONTENT_TYPE.get(file["file_format_id"], "image/jpeg"))]
         for page_bytes, mime in pages:
             b64 = base64.b64encode(page_bytes).decode()
-            items.append(f"<div class='attachment-item'><img src='data:{mime};base64,{b64}'></div>")
-    return f"<div class='attachment-grid'>{''.join(items)}</div>"
+            items.append(f"<td class='attachment-item'><img src='data:{mime};base64,{b64}'></td>")
+    if len(items) % 2:
+        items.append("<td class='attachment-item'></td>")
+    rows = "".join(f"<tr>{items[i]}{items[i + 1]}</tr>" for i in range(0, len(items), 2))
+    return f"<table class='attachment-grid'>{rows}</table>"
 
 
 def render_references_pdf(payload, catalogs):
@@ -633,7 +646,7 @@ def render_acta_pdf(context, payload, files, on_progress=None):
         # so both are passed through it together instead of merging PDF pages in full-size and unindexed.
         financial_photos = by_type.get(9, [])
         if financial_photos:
-            photos_title = "INFORMACIÓN FINANCIERA - FOTOS PROBATORIAS"
+            photos_title = "Fotos probatorias"
             photos_pdf = render_attachment_photos_pdf(financial_photos, photos_title)
             blobs.append((photos_pdf, [{"label": photos_title, "start_page": 1}]))
         blobs.append(render_table_page("Información Financiera", fetch(by_type[8][0])))
