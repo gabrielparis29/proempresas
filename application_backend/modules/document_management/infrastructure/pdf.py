@@ -179,6 +179,9 @@ def render_basic_data_pdf(payload, catalogs):
     client["client_document_number"] = format_document_number(
         client.get("user_document_type"), client.get("client_document_number")
     )
+    height, weight = client.get("client_height"), client.get("client_weight")
+    if height and weight:
+        client["imc"] = weight / (height / 100) ** 2
     body = "<h2>Datos básicos</h2>" + fields_table(client, [
         ("client_type_id", "Tipo de cliente", catalogs["client-types"]),
         ("client_name", "Nombre"),
@@ -188,6 +191,7 @@ def render_basic_data_pdf(payload, catalogs):
         ("client_email", "Correo"),
         ("client_contact_number", "Teléfono"), ("client_main_address", "Dirección"),
         ("client_height", "Estatura (cm)"), ("client_weight", "Peso (kg)"),
+        ("imc", "IMC", lambda v: f"{v:.1f}"),
         ("owns_real_estate", "Propiedad raíz"),
     ])
     return HTML(string=wrap_page(body)).write_pdf()
