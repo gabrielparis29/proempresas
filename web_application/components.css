@@ -1265,6 +1265,12 @@
 .data-header-generar .btn-primary {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
+  /* .btn-primary's own desktop box-shadow still peeks out above the button (its blur reaches
+     further than its downward offset), which .data-header-generar's own overflow: hidden (needed
+     to clip the pill's two segments to one shared radius) then cuts off flat right at the top
+     edge. Dropped in favor of the wrapper's own box-shadow, which isn't clipped by its own
+     overflow and already reads as one unified shadow around the whole pill. */
+  box-shadow: none;
 }
 
 .data-header-percent {
