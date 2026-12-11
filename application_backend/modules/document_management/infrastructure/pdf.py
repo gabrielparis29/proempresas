@@ -626,16 +626,16 @@ def render_acta_pdf(context, payload, files, on_progress=None):
 
     if has_financial:
         blobs = []
-        # Fotos Información Financiera (9) accepts PDF alongside JPG/PNG (FotoRapida's acceptPdf) --
-        # a PDF embedded as <img src="data:application/pdf..."> never renders, so its own pages are
-        # merged in directly here instead, the same way an attached Centrales de Riesgo/CTL PDF is.
-        financial_images = [f for f in by_type.get(9, []) if f["file_format_id"] != 0]
-        financial_pdfs = [f for f in by_type.get(9, []) if f["file_format_id"] == 0]
-        if financial_images:
+        # Fotos Información Financiera (9) accepts PDF alongside JPG/PNG (FotoRapida's acceptPdf),
+        # and in practice most of these come in as PDF scans rather than photos -- attachment_grid_html
+        # already rasterizes a PDF's own pages into the same small thumbnails as its image files (the
+        # same helper Garantía - Bien Inmueble's own attachments use for its Certificado de Tradición),
+        # so both are passed through it together instead of merging PDF pages in full-size and unindexed.
+        financial_photos = by_type.get(9, [])
+        if financial_photos:
             photos_title = "INFORMACIÓN FINANCIERA - FOTOS PROBATORIAS"
-            photos_pdf = render_attachment_photos_pdf(financial_images, photos_title)
+            photos_pdf = render_attachment_photos_pdf(financial_photos, photos_title)
             blobs.append((photos_pdf, [{"label": photos_title, "start_page": 1}]))
-        blobs.extend(fetch(f) for f in financial_pdfs)
         blobs.append(render_table_page("Información Financiera", fetch(by_type[8][0])))
         specs.append(("financial_information", "Información Financiera", blobs))
         section_done()
