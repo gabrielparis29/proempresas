@@ -1946,8 +1946,27 @@
 .acta-pdf-frame {
   width: 100%;
   height: 80vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-m);
+  padding: var(--space-m) 0;
+  background: var(--color-neutral-100);
   border: 1px solid var(--color-neutral-100);
   border-radius: var(--space-l);
+}
+
+.pdf-page {
+  flex-shrink: 0;
+}
+
+.pdf-page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--background-base-full);
+  box-shadow: 0 1px 4px rgba(23, 23, 23, 0.2);
 }
 
 /* Capped to the same height as its sibling .acta-pdf-frame (and .acta-loading-index's own
