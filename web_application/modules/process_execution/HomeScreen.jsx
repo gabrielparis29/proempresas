@@ -30,16 +30,18 @@ const EMPTY_MESSAGES = {
 
 // Crear tab only: ?creatable=true already restricts this to the caller's tier, but says
 // nothing about viewport -- a process's own first subprocess can require phone (LEVANTAMIENTO
-// does), so each creatable process is fetched in full to read its viewport_rules before
-// deciding whether it belongs on the current viewport. The list is short, so one request per
-// item is cheap; this also means a process that opens up to desktop later needs no frontend change.
+// does), so each creatable process is fetched in full to read its viewport_rules. Every process
+// of the caller's tier still shows up here even on the wrong viewport -- the card itself is what
+// shows disabled with a disclaimer -- so the user always sees the full first-tier list. The list
+// is short, so one request per item is cheap; this also means a process that opens up to desktop
+// later needs no frontend change.
 async function fetchCreatableProcesses(token, tierCode, viewport) {
   const { items } = await apiFetch('/processes?creatable=true', { token })
   const ownTier = items.filter((process) => process.first_tier_required_code === tierCode)
   const detailed = await Promise.all(ownTier.map((process) => apiFetch(`/processes/${process.process_id}`, { token })))
-  return detailed.filter((process) => {
+  return detailed.map((process) => {
     const rule = process.subprocesses[0]?.viewport_rules.code
-    return rule !== 1 || viewport === 'phone'
+    return { ...process, requiresPhone: rule === 1 && viewport !== 'phone' }
   })
 }
 
@@ -207,7 +209,8 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
               <ProcessCard
                 symbolIcon="fi-rr-plus-small"
                 title={process.name}
-                subtitle={process.description}
+                subtitle={process.requiresPhone ? 'Disponible solo desde el teléfono.' : process.description}
+                disabled={process.requiresPhone}
                 onClick={
                   process.name === CREAR_USUARIO ? onCreateUser :
                   process.name === LEVANTAMIENTO ? () => onPrimerContacto(process.process_id) :
