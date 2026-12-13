@@ -77,8 +77,7 @@ export default function LoginScreen({ onLogin, idleLoggedOut }) {
       <div className="screen-center">
         <div className="screen">
           <div className="screen-header">
-            <i className="fi fi-rr-user" aria-hidden="true" />
-            <h1 className="text-heading">Iniciar sesión</h1>
+            <h1 className="text-body-bold">Iniciar sesión</h1>
           </div>
 
           <div className="divider" />
