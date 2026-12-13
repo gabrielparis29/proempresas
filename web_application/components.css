@@ -108,10 +108,12 @@
   padding: var(--space-m) 0;
   background: none;
   border: none;
-  /* Without this, Safari keeps its native button chrome -- a faint rounded-bottom highlight --
-     even with border/background removed above. */
+  /* appearance:none alone doesn't clear it -- Safari's UA stylesheet sets border-radius on
+     <button> directly, which survives appearance:none since that only suppresses native widget
+     painting, not plain CSS properties like this one. */
   appearance: none;
   -webkit-appearance: none;
+  border-radius: 0;
   border-bottom: 1px solid var(--color-neutral-200);
   font-family: var(--font-body);
   font-size: var(--fs-caption);
