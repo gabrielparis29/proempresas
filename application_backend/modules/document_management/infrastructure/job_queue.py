@@ -40,6 +40,11 @@ GIVE_UP_JOB = text("""
     WHERE job_id = :job_id
 """)
 
+TOUCH_HEARTBEAT = text("""
+    INSERT INTO worker_heartbeat (worker_name, last_seen_at) VALUES (:worker_name, now())
+    ON CONFLICT (worker_name) DO UPDATE SET last_seen_at = now()
+""")
+
 
 def claim_job():
     with engine.begin() as connection:
@@ -67,3 +72,8 @@ def queue_activation_email(user_id):
 def queue_document_generation(document_id):
     with engine.begin() as connection:
         connection.execute(QUEUE_DOCUMENT_GENERATION, {"document_id": document_id})
+
+
+def touch_heartbeat(worker_name):
+    with engine.begin() as connection:
+        connection.execute(TOUCH_HEARTBEAT, {"worker_name": worker_name})
