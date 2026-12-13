@@ -296,10 +296,6 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
               {pdfUrl && <iframe key={pdfUrl} className="acta-pdf-frame" src={pdfUrl} title="Acta de visita" />}
             </div>
             <div className="acta-index">
-              <div className="acta-index-header">
-                <h3 className="acta-index-title">Índice</h3>
-                <div className="acta-index-header-rule" />
-              </div>
               <div className="acta-index-scroll">
                 {(doc.section_pages ?? []).map((section) => (
                   <div key={section.key}>

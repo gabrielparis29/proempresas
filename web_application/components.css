@@ -1965,29 +1965,6 @@
   box-shadow: 0 2px 4px rgba(23, 23, 23, 0.08), inset 0 0 0 1px var(--color-neutral-100);
 }
 
-.acta-index-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-m);
-  padding: var(--space-l) var(--space-xl);
-  background: var(--color-blue-900);
-}
-
-.acta-index-title {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: var(--fs-small-base);
-  font-weight: var(--weight-regular);
-  color: var(--background-base-full);
-  white-space: nowrap;
-}
-
-.acta-index-header-rule {
-  flex: 1;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.3);
-}
-
 .acta-index-scroll {
   flex: 1;
   min-height: 0;
