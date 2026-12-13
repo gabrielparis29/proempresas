@@ -1,0 +1,86 @@
+from sqlalchemy import text
+
+from database import engine
+
+JOB_COUNTS = text("""
+    SELECT job_status_id, count(*) AS count FROM job
+    WHERE job_status_id IN (0, 1, 3)
+    GROUP BY job_status_id
+""")
+
+OLDEST_PENDING_JOB_AGE = text("""
+    SELECT EXTRACT(EPOCH FROM (now() - created_at))::int AS age_seconds
+    FROM job WHERE job_status_id = 0
+    ORDER BY created_at LIMIT 1
+""")
+
+WORKER_HEARTBEAT_AGE = text("""
+    SELECT EXTRACT(EPOCH FROM (now() - last_seen_at))::int AS age_seconds
+    FROM worker_heartbeat WHERE worker_name = :worker_name
+""")
+
+STORAGE_USAGE_BY_TYPE = text("""
+    SELECT ft.description, sum(sfr.size_bytes) AS bytes
+    FROM supporting_file_reference sfr
+    JOIN file_type ft USING (file_type_id)
+    GROUP BY ft.description
+    ORDER BY bytes DESC
+""")
+
+LOCKED_ACCOUNTS = text("""
+    SELECT u.user_id, u.name FROM credential c
+    JOIN users u USING (user_id)
+    WHERE c.locked_until > now()
+    ORDER BY u.name
+""")
+
+# Rotation leaves the old, pre-rotation row live (not revoked) until it expires on its own --
+# counting rows would double-count a session every time it rotates, so this counts sessions
+# (families) instead.
+ACTIVE_SESSION_COUNT = text("""
+    SELECT count(DISTINCT family_id) AS count FROM refresh_token
+    WHERE revoked_at IS NULL AND expires_at > now()
+""")
+
+USERS_BY_STATUS = text("SELECT user_status_id, count(*) AS count FROM users GROUP BY user_status_id")
+
+ADMIN_COUNT = text("SELECT count(*) AS count FROM users WHERE tier_code = 0 AND user_status_id = 1")
+
+
+def job_queue_summary():
+    with engine.connect() as connection:
+        counts = {row.job_status_id: row.count for row in connection.execute(JOB_COUNTS)}
+        oldest_pending_seconds = connection.execute(OLDEST_PENDING_JOB_AGE).scalar()
+    return {
+        "pending": counts.get(0, 0),
+        "running": counts.get(1, 0),
+        "failed": counts.get(3, 0),
+        "oldest_pending_seconds": oldest_pending_seconds,
+    }
+
+
+def worker_heartbeat_age_seconds(worker_name="default"):
+    with engine.connect() as connection:
+        return connection.execute(WORKER_HEARTBEAT_AGE, {"worker_name": worker_name}).scalar()
+
+
+def storage_usage():
+    with engine.connect() as connection:
+        rows = connection.execute(STORAGE_USAGE_BY_TYPE).mappings().all()
+    return [{"file_type": row["description"], "bytes": int(row["bytes"])} for row in rows]
+
+
+def security_summary():
+    with engine.connect() as connection:
+        locked = connection.execute(LOCKED_ACCOUNTS).mappings().all()
+        active_sessions = connection.execute(ACTIVE_SESSION_COUNT).scalar()
+        by_status = {row.user_status_id: row.count for row in connection.execute(USERS_BY_STATUS)}
+        admin_count = connection.execute(ADMIN_COUNT).scalar()
+    return {
+        "locked_accounts": [{"user_id": row["user_id"], "name": row["name"]} for row in locked],
+        "active_sessions": active_sessions,
+        "users_pending": by_status.get(0, 0),
+        "users_active": by_status.get(1, 0),
+        "users_deactivated": by_status.get(2, 0),
+        "admin_count": admin_count,
+    }

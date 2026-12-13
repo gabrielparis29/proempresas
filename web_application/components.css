@@ -2466,3 +2466,119 @@
   border: 4px dashed var(--content-inverse);
   border-radius: var(--space-l);
 }
+.ops-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+.ops-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+.ops-status-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-s) var(--space-m);
+  border-radius: var(--space-9xl);
+  font-size: var(--fs-caption);
+  font-weight: var(--weight-semi-bold);
+}
+
+.ops-status-up {
+  background: var(--color-green-100);
+  color: var(--color-green-800);
+}
+
+.ops-status-down {
+  background: var(--color-red-100);
+  color: var(--color-red-800);
+}
+
+.ops-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-l);
+}
+
+.ops-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  padding: var(--space-l);
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-radius: var(--space-l);
+  box-shadow: 0 2px 6px rgba(23, 23, 23, 0.1);
+}
+
+.ops-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  font-size: var(--fs-small-bold);
+  font-weight: var(--weight-bold);
+  margin: 0;
+}
+
+.ops-stat-row {
+  display: flex;
+  gap: var(--space-s);
+}
+
+.ops-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-m);
+  background: var(--background-base-high);
+  border-radius: var(--space-m);
+}
+
+.ops-stat-warning {
+  background: var(--color-red-100);
+}
+
+.ops-stat-warning .ops-stat-value {
+  color: var(--color-red-800);
+}
+
+.ops-stat-label {
+  font-size: var(--fs-caption);
+  color: var(--content-medium);
+}
+
+.ops-stat-value {
+  font-size: var(--fs-subheading);
+  font-weight: var(--weight-bold);
+}
+
+.ops-storage-total {
+  font-size: var(--fs-heading);
+  font-weight: var(--weight-bold);
+  margin: 0;
+}
+
+.ops-stat-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ops-stat-list-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-caption);
+}

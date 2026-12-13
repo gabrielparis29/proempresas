@@ -61,3 +61,13 @@ def copy_object(source_key, destination_key):
 
 def delete_object(key):
     _client.delete_object(Bucket=_bucket, Key=key)
+
+
+def bucket_reachable():
+    """For the admin dashboard's service-status check -- any failure (network, credentials,
+    missing bucket) just means storage reads as down, not a 500."""
+    try:
+        _client.head_bucket(Bucket=_bucket)
+        return True
+    except Exception:
+        return False

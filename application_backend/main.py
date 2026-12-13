@@ -14,6 +14,7 @@ from modules.history.application.process_history.routes import router as history
 from modules.document_management.application.document_generation.routes import router as document_generation_router
 from modules.document_management.application.document_access.routes import router as document_access_router
 from modules.document_management.application.document_review_approval.routes import router as document_review_approval_router
+from modules.operations.application.admin_dashboard.routes import router as admin_dashboard_router
 
 app = FastAPI(title="ProEmpresas API", description="API for ProEmpresas application", version="0.1.0")
 app.include_router(auth_router, prefix="/api/v1", tags=["identity-and-access"])
@@ -28,6 +29,7 @@ app.include_router(history_router, prefix="/api/v1", tags=["history"])
 app.include_router(document_generation_router, prefix="/api/v1", tags=["document-management"])
 app.include_router(document_access_router, prefix="/api/v1", tags=["document-management"])
 app.include_router(document_review_approval_router, prefix="/api/v1", tags=["document-management"])
+app.include_router(admin_dashboard_router, prefix="/api/v1", tags=["operations"])
 app.add_exception_handler(APIError, api_error)
 app.add_exception_handler(RequestValidationError, validation_error)
 app.add_exception_handler(404, not_found)

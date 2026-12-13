@@ -11,17 +11,20 @@ import InstanceCard from '../../components/InstanceCard.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
 import { revealProps } from '../../motion-presets.js'
 import HistorialTab from './HistorialTab.jsx'
+import OperacionTab from './OperacionTab.jsx'
 
 // The processes with an existing screen to jump to -- matched by name since nothing else
 // in a ProcessSummary identifies them. Everything else in Crear is display-only for now.
 const CREAR_USUARIO = 'CREAR USUARIO'
 const LEVANTAMIENTO = 'LEVANTAMIENTO'
 
-const TABS = [
+const BASE_TABS = [
   { key: 'crear', label: 'Crear', icon: 'fi-rr-plus-small' },
   { key: 'pendientes', label: 'Pendientes', icon: 'fi-rr-star' },
   { key: 'historial', label: 'Historial', icon: 'fi-rr-layers' },
 ]
+
+const OPERACION_TAB = { key: 'operacion', label: 'Operación', icon: 'fi-rr-shield-check' }
 
 const EMPTY_MESSAGES = {
   crear: 'No tienes procesos disponibles para crear.',
@@ -56,6 +59,10 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
 
+  // Operación shows on both viewports (it's a status check, not a form someone fills from
+  // a phone) -- Administrador-only, same tier that creates users.
+  const tabs = session.user.tier.tier_code === 0 ? [...BASE_TABS, OPERACION_TAB] : BASE_TABS
+
   useEffect(() => {
     function onResize() {
       setViewport(getViewport())
@@ -71,8 +78,8 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
   }, [searchInput])
 
   useEffect(() => {
-    // Historial manages its own fetching (year/month/search filters) in HistorialTab.
-    if (activeTab === 'historial') return
+    // Historial and Operación each manage their own fetching in their own tab component.
+    if (activeTab === 'historial' || activeTab === 'operacion') return
     let cancelled = false
     setError('')
     setActionError('')
@@ -140,6 +147,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
   }
 
   const tabReady = !loading && data.tab === activeTab
+  const selfManagedTab = activeTab === 'historial' || activeTab === 'operacion'
   // Desktop shows a progress bar per card, so the highest ones read better sorted to the top --
   // phone keeps the API's own order since it still shows the plain percent badge.
   const pendientesItems =
@@ -165,7 +173,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
         <NavBar onMenuClick={() => setMenuOpen(true)} />
         <div className="tab-bar-row">
           <TabBar
-            tabs={TABS}
+            tabs={tabs}
             active={activeTab}
             onChange={(key) => {
               // Without this, the tab switches before its fetch resolves and briefly re-renders
@@ -183,9 +191,9 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
       <div className="screen-wide">
         {activeTab === 'pendientes' && searchField('search-field-standalone')}
 
-        {activeTab !== 'historial' && error && <p className="field-error">{error}</p>}
+        {!selfManagedTab && error && <p className="field-error">{error}</p>}
         {actionError && <p className="field-error">{actionError}</p>}
-        {activeTab !== 'historial' && loading && (
+        {!selfManagedTab && loading && (
           <div className="skeleton-row">
             <Skeleton className="skeleton-card" />
             <Skeleton className="skeleton-card" />
@@ -193,8 +201,10 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
           </div>
         )}
 
-        {tabReady && activeTab !== 'historial' && !error && data.items.length === 0 && (
-          <p className="text-body-small text-muted">{EMPTY_MESSAGES[activeTab]}</p>
+        {tabReady && !selfManagedTab && !error && data.items.length === 0 && (
+          <div className={`screen-wide tall`}>
+            <p className="text-body-small text-muted">{EMPTY_MESSAGES[activeTab]}</p>
+          </div>
         )}
 
         {tabReady && activeTab === 'crear' &&
@@ -250,6 +260,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
         )}
 
         {activeTab === 'historial' && <HistorialTab token={session.access_token} onViewActa={onViewActa} />}
+        {activeTab === 'operacion' && <OperacionTab token={session.access_token} />}
       </div>
     </>
   )
