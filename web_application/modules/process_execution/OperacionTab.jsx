@@ -89,9 +89,13 @@ export default function OperacionTab({ token }) {
             <div className={`ops-stat${data.security.locked_accounts.length > 0 ? ' ops-stat-warning' : ''}`}>
               <span className="ops-stat-label">Bloqueadas</span><span className="ops-stat-value">{data.security.locked_accounts.length}</span>
             </div>
-            <div className="ops-stat"><span className="ops-stat-label">Sesiones activas</span><span className="ops-stat-value">{data.security.active_sessions}</span></div>
+            {/* "Active" here means seen in the last 30 min, not merely not-yet-expired -- a
+                refresh token stays valid for 7 days, so that count alone reads as far too high
+                to mean "in use right now". */}
+            <div className="ops-stat"><span className="ops-stat-label">Sesiones activas</span><span className="ops-stat-value">{data.security.recently_active_sessions}</span></div>
             <div className="ops-stat"><span className="ops-stat-label">Administradores</span><span className="ops-stat-value">{data.security.admin_count}</span></div>
           </div>
+          <p className="text-caption text-muted">Con sesión válida (hasta 7 días): {data.security.active_sessions}</p>
           {data.security.locked_accounts.length > 0 && (
             <div className="ops-stat-list">
               {data.security.locked_accounts.map((account) => (

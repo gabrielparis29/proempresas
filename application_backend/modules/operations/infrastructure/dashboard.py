@@ -42,6 +42,18 @@ ACTIVE_SESSION_COUNT = text("""
     WHERE revoked_at IS NULL AND expires_at > now()
 """)
 
+# A session only gets a fresh row when it actually renews its (15-minute) access token, so the
+# newest row's created_at is the closest thing to a "last seen" we have without new infra --
+# counting those from the last half hour is a reasonable proxy for "in use right now".
+RECENTLY_ACTIVE_SESSION_COUNT = text("""
+    SELECT count(*) FROM (
+        SELECT family_id, max(created_at) AS last_seen FROM refresh_token
+        WHERE revoked_at IS NULL AND expires_at > now()
+        GROUP BY family_id
+        HAVING max(created_at) > now() - interval '30 minutes'
+    ) t
+""")
+
 USERS_BY_STATUS = text("SELECT user_status_id, count(*) AS count FROM users GROUP BY user_status_id")
 
 ADMIN_COUNT = text("SELECT count(*) AS count FROM users WHERE tier_code = 0 AND user_status_id = 1")
@@ -89,11 +101,13 @@ def security_summary():
     with engine.connect() as connection:
         locked = connection.execute(LOCKED_ACCOUNTS).mappings().all()
         active_sessions = connection.execute(ACTIVE_SESSION_COUNT).scalar()
+        recently_active_sessions = connection.execute(RECENTLY_ACTIVE_SESSION_COUNT).scalar()
         by_status = {row.user_status_id: row.count for row in connection.execute(USERS_BY_STATUS)}
         admin_count = connection.execute(ADMIN_COUNT).scalar()
     return {
         "locked_accounts": [{"user_id": row["user_id"], "name": row["name"]} for row in locked],
         "active_sessions": active_sessions,
+        "recently_active_sessions": recently_active_sessions,
         "users_pending": by_status.get(0, 0),
         "users_active": by_status.get(1, 0),
         "users_deactivated": by_status.get(2, 0),

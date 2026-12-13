@@ -50,6 +50,7 @@ class LockedAccount(BaseModel):
 class Security(BaseModel):
     locked_accounts: list[LockedAccount]
     active_sessions: int
+    recently_active_sessions: int
     users_pending: int
     users_active: int
     users_deactivated: int
