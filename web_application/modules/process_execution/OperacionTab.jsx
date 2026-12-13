@@ -104,6 +104,19 @@ export default function OperacionTab({ token }) {
         </div>
 
         <div className="ops-card ops-card-wide">
+          <p className="ops-card-title"><i className="fi fi-rr-briefcase" aria-hidden="true" />Procesos abiertos</p>
+          <p className="ops-storage-total">{data.open_processes.reduce((sum, row) => sum + row.open_count, 0)}</p>
+          <div className="ops-stat-list">
+            {data.open_processes.map((row) => (
+              <div key={row.user_id} className="ops-stat-list-row">
+                <span className="text-muted">{row.name}</span>
+                <span>{row.open_count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="ops-card ops-card-wide">
           <p className="ops-card-title"><i className="fi fi-rr-cloud-check" aria-hidden="true" />Almacenamiento</p>
           <p className="ops-storage-total">{formatBytes(totalStorageBytes)}</p>
           <div className="ops-stat-list">

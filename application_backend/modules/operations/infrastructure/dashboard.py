@@ -46,6 +46,15 @@ USERS_BY_STATUS = text("SELECT user_status_id, count(*) AS count FROM users GROU
 
 ADMIN_COUNT = text("SELECT count(*) AS count FROM users WHERE tier_code = 0 AND user_status_id = 1")
 
+OPEN_PROCESSES_BY_EXECUTIVE = text("""
+    SELECT u.user_id, u.name, count(*) AS open_count
+    FROM process_instance pi
+    JOIN users u ON u.user_id = pi.current_responsible_user_id
+    WHERE pi.process_instance_status_id = 0
+    GROUP BY u.user_id, u.name
+    ORDER BY open_count DESC, u.name
+""")
+
 
 def job_queue_summary():
     with engine.connect() as connection:
@@ -68,6 +77,12 @@ def storage_usage():
     with engine.connect() as connection:
         rows = connection.execute(STORAGE_USAGE_BY_TYPE).mappings().all()
     return [{"file_type": row["description"], "bytes": int(row["bytes"])} for row in rows]
+
+
+def open_processes_by_executive():
+    with engine.connect() as connection:
+        rows = connection.execute(OPEN_PROCESSES_BY_EXECUTIVE).mappings().all()
+    return [{"user_id": row["user_id"], "name": row["name"], "open_count": row["open_count"]} for row in rows]
 
 
 def security_summary():

@@ -7,7 +7,13 @@ from database import database_reachable
 from mailer import smtp_reachable
 from modules.client_process_data.infrastructure.object_storage import bucket_reachable
 from modules.identity_access.application.authentication_access_control.current_user import admin_user
-from modules.operations.infrastructure.dashboard import job_queue_summary, security_summary, storage_usage, worker_heartbeat_age_seconds
+from modules.operations.infrastructure.dashboard import (
+    job_queue_summary,
+    open_processes_by_executive,
+    security_summary,
+    storage_usage,
+    worker_heartbeat_age_seconds,
+)
 
 router = APIRouter()
 
@@ -50,11 +56,18 @@ class Security(BaseModel):
     admin_count: int
 
 
+class OpenProcessesByExecutive(BaseModel):
+    user_id: UUID
+    name: str
+    open_count: int
+
+
 class AdminDashboard(BaseModel):
     services: ServiceStatus
     jobs: JobQueue
     storage: list[StorageByType]
     security: Security
+    open_processes: list[OpenProcessesByExecutive]
 
 
 @router.get("/admin/dashboard", response_model=AdminDashboard)
@@ -72,4 +85,5 @@ def get_admin_dashboard(admin=Depends(admin_user)):
         "jobs": jobs,
         "storage": storage_usage(),
         "security": security_summary(),
+        "open_processes": open_processes_by_executive(),
     }
