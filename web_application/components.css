@@ -1406,6 +1406,11 @@
   text-align: left;
 }
 
+.accordion-header:hover,
+.accordion-open .accordion-header:hover {
+  background-color: var(--background-base-light);
+}
+
 .accordion-title {
   display: flex;
   align-items: center;
