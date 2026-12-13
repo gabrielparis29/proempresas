@@ -70,7 +70,9 @@ export default function OperacionTab({ token }) {
         <div className="ops-card">
           <p className="ops-card-title"><i className="fi fi-rr-list-check" aria-hidden="true" />Cola de trabajos</p>
           <div className="ops-stat-row">
-            <div className="ops-stat"><span className="ops-stat-label">Pendientes</span><span className="ops-stat-value">{data.jobs.pending}</span></div>
+            {/* "En cola" on purpose, not "Pendientes" -- that word already names the Pendientes tab
+                (an executive's open processes), a different thing from a queued background job. */}
+            <div className="ops-stat"><span className="ops-stat-label">En cola</span><span className="ops-stat-value">{data.jobs.pending}</span></div>
             <div className="ops-stat"><span className="ops-stat-label">En proceso</span><span className="ops-stat-value">{data.jobs.running}</span></div>
             <div className={`ops-stat${data.jobs.failed > 0 ? ' ops-stat-warning' : ''}`}>
               <span className="ops-stat-label">Fallidos</span><span className="ops-stat-value">{data.jobs.failed}</span>
@@ -79,19 +81,6 @@ export default function OperacionTab({ token }) {
           {data.jobs.oldest_pending_seconds != null && (
             <p className="text-caption text-muted">Pendiente más antiguo: {formatAge(data.jobs.oldest_pending_seconds)}</p>
           )}
-        </div>
-
-        <div className="ops-card">
-          <p className="ops-card-title"><i className="fi fi-rr-cloud-check" aria-hidden="true" />Almacenamiento</p>
-          <p className="ops-storage-total">{formatBytes(totalStorageBytes)}</p>
-          <div className="ops-stat-list">
-            {data.storage.map((row) => (
-              <div key={row.file_type} className="ops-stat-list-row">
-                <span className="text-muted">{row.file_type}</span>
-                <span>{formatBytes(row.bytes)}</span>
-              </div>
-            ))}
-          </div>
         </div>
 
         <div className="ops-card">
@@ -112,6 +101,19 @@ export default function OperacionTab({ token }) {
               ))}
             </div>
           )}
+        </div>
+
+        <div className="ops-card ops-card-wide">
+          <p className="ops-card-title"><i className="fi fi-rr-cloud-check" aria-hidden="true" />Almacenamiento</p>
+          <p className="ops-storage-total">{formatBytes(totalStorageBytes)}</p>
+          <div className="ops-stat-list">
+            {data.storage.map((row) => (
+              <div key={row.file_type} className="ops-stat-list-row">
+                <span className="text-muted">{row.file_type}</span>
+                <span>{formatBytes(row.bytes)}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
