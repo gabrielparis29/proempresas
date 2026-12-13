@@ -16,7 +16,7 @@ export default function ProcessCard({ symbolIcon, symbolNumber, title, subtitle,
       </span>
       <div className="process-card-text">
         <span className="text-body-bold process-card-title">{title}</span>
-        <span className="text-body-small text-muted">{subtitle}</span>
+        <span className="text-body-small text-muted process-card-subtitle">{subtitle}</span>
       </div>
     </Tag>
   )
