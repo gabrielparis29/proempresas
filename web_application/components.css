@@ -1385,7 +1385,9 @@
   position: sticky;
   top: calc(-1 * var(--space-l));
   z-index: 1;
-  background: var(--background-base-full);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .accordion-header {
