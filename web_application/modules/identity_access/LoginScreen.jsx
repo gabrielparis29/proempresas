@@ -77,7 +77,7 @@ export default function LoginScreen({ onLogin, idleLoggedOut }) {
       <div className="screen-center">
         <div className="screen">
           <div className="screen-header">
-            <h1 className="text-body-bold">Iniciar sesión</h1>
+            <h1 className="text-body">Iniciar sesión</h1>
           </div>
 
           <div className="divider" />
