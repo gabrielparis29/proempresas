@@ -1385,7 +1385,7 @@
   position: sticky;
   top: calc(-1 * var(--space-l));
   z-index: 1;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.6);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
