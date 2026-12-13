@@ -2071,6 +2071,23 @@
   border-top: 1px solid var(--color-neutral-100);
 }
 
+/* Plain icon link, same weight as .back-button -- the approved acta's only remaining action. */
+.acta-download-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--content-high);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.acta-download-button:hover {
+  color: var(--content-full);
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;
