@@ -292,6 +292,14 @@ export default function App() {
           instance, subprocessId, step: nextStep, redirectError: nextRedirectError,
           autoGenerate: nextAutoGenerate, pendingHighlight: nextPendingHighlight,
         }),
+      // A process started straight from desktop has no real instance yet -- this is how
+      // InformacionClienteScreen's own lazy create (its first autosave) reports the real one back
+      // up once it exists, so every other step/StepCounter stops treating it as a draft.
+      onInstanceCreated: (newInstanceId) =>
+        setLevantamiento((current) => ({
+          ...current,
+          instance: { ...current.instance, process_instance_id: newInstanceId },
+        })),
     }
     if (step === 'acta') return <ActaScreen {...shared} autoGenerate={autoGenerate} />
     return <LevantamientoShell {...shared} step={step} redirectError={redirectError} pendingHighlight={pendingHighlight} />
@@ -308,6 +316,20 @@ export default function App() {
       }}
       onInformacionCliente={(instance, subprocessId) =>
         setLevantamiento({ instance, subprocessId, step: getLastStep(instance.process_instance_id) ?? 'cliente' })
+      }
+      // Desktop skips Primer contacto entirely for a process whose first step is phone/desktop
+      // split (Crear only offers this for Levantamiento) -- straight into Información del
+      // cliente, same shape InformacionClienteScreen always expects, just with no instance yet.
+      onCreateLevantamiento={(processId, processName, subprocessId) =>
+        setLevantamiento({
+          instance: {
+            process_instance_id: null,
+            process: { process_id: processId, name: processName },
+            client: { client_name: '', user_document_type: 1, client_document_number: '' },
+          },
+          subprocessId,
+          step: 'cliente',
+        })
       }
       onViewActa={setHistoricalActa}
     />

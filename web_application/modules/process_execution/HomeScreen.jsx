@@ -28,24 +28,18 @@ const EMPTY_MESSAGES = {
   pendientes: 'No tienes procesos pendientes.',
 }
 
-// Crear tab only: ?creatable=true already restricts this to the caller's tier, but says
-// nothing about viewport -- a process's own first subprocess can require phone (LEVANTAMIENTO
-// does), so each creatable process is fetched in full to read its viewport_rules. Every process
-// of the caller's tier still shows up here even on the wrong viewport -- the card itself is what
-// shows disabled with a disclaimer -- so the user always sees the full first-tier list. The list
-// is short, so one request per item is cheap; this also means a process that opens up to desktop
-// later needs no frontend change.
-async function fetchCreatableProcesses(token, tierCode, viewport) {
+// Crear tab only: ?creatable=true already restricts this to the caller's tier -- each creatable
+// process is still fetched in full for its first subprocess_id, which Levantamiento's own
+// desktop-direct creation needs to jump straight into Información del cliente (see
+// onCreateLevantamiento below). The list is short, so one request per item is cheap; this also
+// means a process that opens up to desktop later needs no frontend change.
+async function fetchCreatableProcesses(token, tierCode) {
   const { items } = await apiFetch('/processes?creatable=true', { token })
   const ownTier = items.filter((process) => process.first_tier_required_code === tierCode)
-  const detailed = await Promise.all(ownTier.map((process) => apiFetch(`/processes/${process.process_id}`, { token })))
-  return detailed.map((process) => {
-    const rule = process.subprocesses[0]?.viewport_rules.code
-    return { ...process, requiresPhone: rule === 1 && viewport !== 'phone' }
-  })
+  return Promise.all(ownTier.map((process) => apiFetch(`/processes/${process.process_id}`, { token })))
 }
 
-export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerContacto, onInformacionCliente, onViewActa }) {
+export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerContacto, onInformacionCliente, onCreateLevantamiento, onViewActa }) {
   const [viewport, setViewport] = useState(getViewport())
   // Pendientes is always where this screen opens -- on a reload and on every return from
   // elsewhere in the app (Home remounts fresh each time), never whichever tab was last open.
@@ -86,7 +80,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
     const token = session.access_token
     const request =
       activeTab === 'crear'
-        ? fetchCreatableProcesses(token, session.user.tier.tier_code, viewport)
+        ? fetchCreatableProcesses(token, session.user.tier.tier_code)
         : apiFetch(`/process-instances?status=0&q=${encodeURIComponent(query)}`, { token }).then((response) => response.items)
     request
       .then((items) => {
@@ -101,7 +95,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
     return () => {
       cancelled = true
     }
-  }, [activeTab, viewport, query, session.access_token, session.user.tier.tier_code])
+  }, [activeTab, query, session.access_token, session.user.tier.tier_code])
 
   async function handleDelete(item) {
     if (!window.confirm('¿Eliminar esta visita? Esta acción no se puede deshacer.')) return
@@ -209,12 +203,17 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
               <ProcessCard
                 symbolIcon="fi-rr-plus-small"
                 title={process.name}
-                subtitle={process.requiresPhone ? 'Disponible solo desde el teléfono.' : process.description}
-                disabled={process.requiresPhone}
+                subtitle={process.description}
                 onClick={
                   process.name === CREAR_USUARIO ? onCreateUser :
-                  process.name === LEVANTAMIENTO ? () => onPrimerContacto(process.process_id) :
-                  undefined
+                    // Phone still starts at Primer contacto, same as always; desktop skips it and
+                    // opens Información del cliente directly (see onCreateLevantamiento in app.jsx).
+                    process.name === LEVANTAMIENTO ? (
+                      viewport === 'desktop'
+                        ? () => onCreateLevantamiento(process.process_id, process.name, process.subprocesses[0].subprocess_id)
+                        : () => onPrimerContacto(process.process_id)
+                    ) :
+                      undefined
                 }
               />
             </motion.div>

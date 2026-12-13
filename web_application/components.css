@@ -179,10 +179,6 @@
   transform: translateY(-2px);
 }
 
-.process-card-disabled {
-  opacity: 0.6;
-}
-
 .process-symbol {
   display: flex;
   align-items: center;

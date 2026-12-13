@@ -162,10 +162,13 @@ def post_process_instance(
     if process["first_tier_required_code"] != user["tier_code"]:
         raise APIError(403, "Forbidden", "forbidden_tier", "Your tier cannot start this process.")
     first_step = find_process_steps(request.process_id)[0]
-    if first_step["viewport_rules_code"] == 1 and x_client_viewport != "phone":
-        raise APIError(403, "Forbidden", "viewport_rule", "Primer contacto is phone-only.",
-                       allowed_viewports=["phone"])
-    require_some_client_data(request.client, bool(request.upload_ids))
+    # Primer contacto (phone) still needs name, document or a photo -- recollecting the rest on
+    # desktop only works if there's already something to show in Pendientes. Creating straight
+    # from desktop skips Primer contacto entirely, so Información Cliente's own fields are what
+    # the caller is expected to have filled in instead -- nothing here can tell them apart from an
+    # empty POST, so this route can't require any one of them.
+    if x_client_viewport == "phone":
+        require_some_client_data(request.client, bool(request.upload_ids))
 
     outcome = start_process_instance(
         user["user_id"], request.process_id, request.client.user_document_type,
@@ -176,6 +179,12 @@ def post_process_instance(
         extra = {"process_instance_id": str(outcome["process_instance_id"])} if outcome["process_instance_id"] else {}
         raise APIError(409, "Conflict", "client_exists", "This document already belongs to a client.",
                        client_id=str(outcome["client_id"]), **extra)
+
+    # Desktop skips Primer contacto for good on this instance -- if it's ever opened from a phone
+    # anyway (Reanudar), that step must already show locked/read-only, the same as resume() locks
+    # it the first time desktop opens an existing instance's Información Cliente.
+    if first_step["viewport_rules_code"] == 1 and x_client_viewport == "desktop":
+        lock_first_contact(outcome["process_data_id"], first_step["subprocess_id"])
 
     response.headers["Location"] = f"/api/v1/process-instances/{outcome['process_instance_id']}"
     # {} payload: no process_data_entry exists yet. Real file_counts, though -- any Foto rápida

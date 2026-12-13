@@ -31,7 +31,7 @@ const stepTransition = { duration: 0.32, ease: [0.4, 0, 0.2, 1] }
 // row (.action-zone) is kept out of the crossfaded area the same way the header is: it's own
 // internal fade (SaveStatus) would otherwise replay every time a step remounts, reading as the
 // save state itself resetting rather than just the accordions changing underneath it.
-export default function LevantamientoShell({ instance, subprocessId, step, token, onBack, onHome, onSelectStep, redirectError, pendingHighlight }) {
+export default function LevantamientoShell({ instance, subprocessId, step, token, onBack, onHome, onSelectStep, onInstanceCreated, redirectError, pendingHighlight }) {
   const [completionSections, setCompletionSections] = useState({})
   const [completionPercent, setCompletionPercent] = useState(0)
   const [mortgageRequired, setMortgageRequired] = useState(false)
@@ -45,10 +45,21 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
     setCompletionPercent(percent)
   }
 
+  // A process created straight from desktop (no Primer contacto) doesn't exist yet until
+  // Información del cliente's first autosave -- Información financiera/préstamo both assume an
+  // instance already exists, so they stay out of reach until onInstanceCreated reports the real
+  // one back up and this flips to false.
+  const isDraft = !instance.process_instance_id
+  const disabledSteps = isDraft ? ['prestamo', 'financiera'] : []
+  function handleStepSelect(nextStep) {
+    if (disabledSteps.includes(nextStep)) return
+    onSelectStep(nextStep)
+  }
+
   const bodyProps = {
     instance, subprocessId, token, onSelectStep, completionSections,
     onCompletionChange: handleCompletionChange, generarActaRef,
-    onSaveStatusChange: setSaveStatus, saveRef,
+    onSaveStatusChange: setSaveStatus, saveRef, onInstanceCreated,
   }
 
   let body
@@ -89,7 +100,13 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
           </div>
         </div>
 
-        <StepCounter active={step} onSelect={onSelectStep} completionSections={completionSections} mortgageRequired={mortgageRequired} />
+        <StepCounter
+          active={step}
+          onSelect={handleStepSelect}
+          completionSections={completionSections}
+          mortgageRequired={mortgageRequired}
+          disabledSteps={disabledSteps}
+        />
 
         <div className="subtabs-transition">
           <AnimatePresence initial={false}>

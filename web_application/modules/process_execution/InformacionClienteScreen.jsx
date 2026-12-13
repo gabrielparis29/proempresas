@@ -109,20 +109,27 @@ const COMMERCIAL_FIELDS = (paymentMethods) => [
   { key: 'observations', label: 'Observaciones', type: 'text', fullWidth: true },
 ]
 
-// instance is the PendingItem Reanudar already has (process, client, process_instance_id);
-// subprocessId comes from the resume() call HomeScreen made to get here (Levantamiento's own
-// subprocess_id), since the PATCH route needs it.
+// instance is the PendingItem Reanudar already has (process, client, process_instance_id) --
+// or, for a process started straight from desktop, a process_instance_id of null and nothing
+// recollected yet (see HomeScreen's onCreateLevantamiento). subprocessId comes from the resume()
+// call HomeScreen made to get here (Levantamiento's own subprocess_id), since the PATCH route
+// needs it either way.
 export default function InformacionClienteScreen({
   instance, subprocessId, token, onSelectStep, redirectError, pendingHighlight,
   completionSections, onCompletionChange, onClientNameChange, generarActaRef,
-  onSaveStatusChange, saveRef,
+  onSaveStatusChange, saveRef, onInstanceCreated,
 }) {
+  // A brand-new instance (desktop, no Primer contacto) is only actually created once there's
+  // something worth saving -- handleSave's own create-then-save branch below -- the same pattern
+  // Primer Contacto itself uses. From then on this is what every fetch/save below keys off of,
+  // not the (possibly still null) instance.process_instance_id prop.
+  const [instanceId, setInstanceId] = useState(instance.process_instance_id)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(redirectError || '')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const [dirty, setDirty] = useState(false)
-  const [open, setOpen] = useState(() => getOpenSections(instance.process_instance_id, 'cliente') ?? { basic_data: true })
+  const [open, setOpen] = useState(() => getOpenSections(instanceId, 'cliente') ?? { basic_data: true })
 
   const [client, setClient] = useState({})
   const [qualitativeReport, setQualitativeReport] = useState({})
@@ -136,17 +143,39 @@ export default function InformacionClienteScreen({
   const activityPhotosRef = useRef(null)
   const [catalogs, setCatalogs] = useState({ kinships: [], paymentMethods: [] })
 
+  // Catalogs don't belong to any one instance -- fetched either way, draft or not.
   useEffect(() => {
     let cancelled = false
+    apiFetch('/catalogs', { token })
+      .then(({ catalogs: allCatalogs }) => {
+        if (cancelled) return
+        setCatalogs({
+          kinships: allCatalogs.kinships.map((item) => ({ value: item.id, label: item.description })),
+          paymentMethods: allCatalogs['payment-methods'].map((item) => ({ value: item.id, label: item.description })),
+        })
+      })
+      .catch(() => { if (!cancelled) setError('No se pudo cargar la información guardada.') })
+    return () => { cancelled = true }
+  }, [token])
+
+  useEffect(() => {
+    // A draft (no instanceId yet) has nothing saved to fetch -- just Tipo de cliente/documento's
+    // own default, the same one a saved entry missing both keys gets backfilled below.
+    if (!instanceId) {
+      const defaultClientTypeId = CLIENT_TYPE_OF_DOCUMENT[instance.client.user_document_type] ?? 0
+      setClient({ client_type_id: defaultClientTypeId, user_document_type: defaultClientTypeId === 1 ? 0 : 1 })
+      setLoading(false)
+      return undefined
+    }
+    let cancelled = false
     Promise.all([
-      apiFetch(`/process-instances/${instance.process_instance_id}/data`, { token }),
-      apiFetch('/catalogs', { token }),
-      apiFetch(`/process-instances/${instance.process_instance_id}/files?file_type_id=${ACTIVITY_PHOTO_FILE_TYPE}`, { token })
+      apiFetch(`/process-instances/${instanceId}/data`, { token }),
+      apiFetch(`/process-instances/${instanceId}/files?file_type_id=${ACTIVITY_PHOTO_FILE_TYPE}`, { token })
         .then(({ items }) => Promise.all(items.map((file) =>
           apiFetch(`/files/${file.file_id}/download-url`, { token }).then(({ url }) => ({ file_id: file.file_id, url })),
         ))),
     ])
-      .then(([data, { catalogs: allCatalogs }, photos]) => {
+      .then(([data, photos]) => {
         if (cancelled) return
         const entry = data.entries.find((item) => item.subprocess_id === subprocessId)
         const payload = entry?.payload ?? {}
@@ -178,17 +207,13 @@ export default function InformacionClienteScreen({
         setSectorReferences(payload.sector_references ?? {})
         setCommercialReferences(payload.commercial_references ?? {})
         onCompletionChange(data.completion.sections, data.completion.percent)
-        setCatalogs({
-          kinships: allCatalogs.kinships.map((item) => ({ value: item.id, label: item.description })),
-          paymentMethods: allCatalogs['payment-methods'].map((item) => ({ value: item.id, label: item.description })),
-        })
         setExistingPhotos(photos)
       })
       .catch(() => { if (!cancelled) setError('No se pudo cargar la información guardada.') })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [instance.process_instance_id, subprocessId, token])
+  }, [instanceId, subprocessId, token])
 
   // Only one of these 6 accordions is ever open at a time -- opening one closes whichever else
   // was open, the same as every other Levantamiento screen.
@@ -251,19 +276,20 @@ export default function InformacionClienteScreen({
   }, [loading, client.client_name, onClientNameChange])
 
   // Remembers this instance's last-visited step and, on it, which accordion sections were open --
-  // so reopening it from Pendientes lands exactly where it was left, per instance.
+  // so reopening it from Pendientes lands exactly where it was left, per instance. Nothing to key
+  // this by yet for a draft -- it starts being remembered once it's actually created.
   useEffect(() => {
-    setLastStep(instance.process_instance_id, 'cliente')
-  }, [instance.process_instance_id])
+    if (instanceId) setLastStep(instanceId, 'cliente')
+  }, [instanceId])
 
   useEffect(() => {
-    setOpenSections(instance.process_instance_id, 'cliente', open)
-  }, [instance.process_instance_id, open])
+    if (instanceId) setOpenSections(instanceId, 'cliente', open)
+  }, [instanceId, open])
 
   async function handleDeletePhoto(fileId) {
     if (!window.confirm('¿Eliminar esta foto? Esta acción no se puede deshacer.')) return
     try {
-      const { completion } = await apiFetch(`/process-instances/${instance.process_instance_id}/files/${fileId}`, { method: 'DELETE', token })
+      const { completion } = await apiFetch(`/process-instances/${instanceId}/files/${fileId}`, { method: 'DELETE', token })
       setExistingPhotos((current) => current.filter((photo) => photo.file_id !== fileId))
       onCompletionChange(completion.sections, completion.percent)
     } catch {
@@ -303,7 +329,33 @@ export default function InformacionClienteScreen({
     setError('')
     setSaving(true)
     try {
-      const response = await apiFetch(`/process-instances/${instance.process_instance_id}/data/entries/${subprocessId}`, {
+      let id = instanceId
+      let pendingUploadIds = newUploadIds
+      const justCreated = !id
+      if (!id) {
+        // The first save of a draft is what actually creates it -- whatever's filled in so far
+        // (client fields, qualitative/references data, or just a staged photo) is reason enough;
+        // Información del cliente, unlike Primer contacto, never requires name/document/a photo
+        // specifically, so this can and often will create a client with nothing identifying yet.
+        const created = await apiFetch('/process-instances', {
+          method: 'POST',
+          token,
+          body: {
+            process_id: instance.process.process_id,
+            client: {
+              client_name: client.client_name || '',
+              user_document_type: client.user_document_type ?? 1,
+              client_document_number: client.client_document_number || '',
+            },
+            upload_ids: newUploadIds,
+          },
+        })
+        id = created.process_instance_id
+        setInstanceId(id)
+        onInstanceCreated?.(id)
+        pendingUploadIds = [] // already attached by the create call above
+      }
+      const response = await apiFetch(`/process-instances/${id}/data/entries/${subprocessId}`, {
         method: 'PATCH',
         token,
         body: {
@@ -319,8 +371,9 @@ export default function InformacionClienteScreen({
       // not just its own process_data_entries copy -- or they're left showing Primer Contacto's
       // (often blank) original values forever. Skipped when both are still blank: the /client
       // endpoint rejects an entirely empty client the same way Primer Contacto's own save does.
-      if (client.client_name || client.client_document_number) {
-        await apiFetch(`/process-instances/${instance.process_instance_id}/client`, {
+      // Also skipped right after creating it above, which already set the same two fields.
+      if (!justCreated && (client.client_name || client.client_document_number)) {
+        await apiFetch(`/process-instances/${id}/client`, {
           method: 'PATCH',
           token,
           body: {
@@ -335,8 +388,8 @@ export default function InformacionClienteScreen({
       // attach response carries its own up-to-date completion instead, same as this route always
       // returns; the last one attached is the one that reflects all of them.
       let completion = response.completion
-      for (const uploadId of newUploadIds) {
-        const attached = await apiFetch(`/process-instances/${instance.process_instance_id}/files`, {
+      for (const uploadId of pendingUploadIds) {
+        const attached = await apiFetch(`/process-instances/${id}/files`, {
           method: 'POST',
           token,
           body: { upload_id: uploadId, file_type_id: ACTIVITY_PHOTO_FILE_TYPE },
@@ -344,7 +397,7 @@ export default function InformacionClienteScreen({
         completion = attached.completion
       }
       if (newUploadIds.length > 0) {
-        const { items } = await apiFetch(`/process-instances/${instance.process_instance_id}/files?file_type_id=${ACTIVITY_PHOTO_FILE_TYPE}`, { token })
+        const { items } = await apiFetch(`/process-instances/${id}/files?file_type_id=${ACTIVITY_PHOTO_FILE_TYPE}`, { token })
         const photos = await Promise.all(items.map((file) =>
           apiFetch(`/files/${file.file_id}/download-url`, { token }).then(({ url }) => ({ file_id: file.file_id, url })),
         ))

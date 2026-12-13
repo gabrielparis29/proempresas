@@ -174,7 +174,8 @@ def start_process_instance(user_id, process_id, user_document_type, client_docum
     simply skipped -- Guardar must succeed with or without photos.
 
     Returns {"outcome": "duplicate", "client_id", "process_instance_id" (or None)}, or
-    {"outcome": "started", "process_instance_id", "client_id", "loan_id", "started_at", "completion_percent"}.
+    {"outcome": "started", "process_instance_id", "process_data_id", "client_id", "loan_id",
+    "started_at", "completion_percent"}.
     """
     with engine.begin() as connection:
         existing_client_id = find_client_by_document(connection, user_document_type, client_document_number)
@@ -207,6 +208,7 @@ def start_process_instance(user_id, process_id, user_document_type, client_docum
     return {
         "outcome": "started",
         "process_instance_id": instance.process_instance_id,
+        "process_data_id": process_data_id,
         "client_id": client_id,
         "loan_id": loan_id,
         "started_at": instance.started_at,
