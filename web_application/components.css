@@ -1976,8 +1976,8 @@
 .acta-index-title {
   margin: 0;
   font-family: var(--font-title);
-  font-size: var(--fs-subheading);
-  font-weight: var(--weight-bold);
+  font-size: var(--fs-small-base);
+  font-weight: var(--weight-regular);
   color: var(--background-base-full);
   white-space: nowrap;
 }
@@ -2135,7 +2135,7 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--color-blue-100);
+  background: none;
   color: var(--color-blue-900);
   font-size: 20px;
   cursor: pointer;
@@ -2143,7 +2143,7 @@
 }
 
 .acta-download-button:hover {
-  background: var(--color-blue-200);
+  background: var(--color-blue-100);
 }
 
 .modal-overlay {
