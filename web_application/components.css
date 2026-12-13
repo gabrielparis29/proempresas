@@ -1943,6 +1943,12 @@
   gap: var(--space-s);
 }
 
+.acta-pdf-page-indicator {
+  align-self: center;
+  font-size: var(--fs-caption);
+  color: var(--content-medium);
+}
+
 .acta-pdf-frame {
   width: 100%;
   height: 80vh;

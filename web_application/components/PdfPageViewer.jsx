@@ -8,7 +8,7 @@ const PAGE_MARGIN = 32
 // way to read its scroll position or current page from here. Rendering pages ourselves is what
 // lets ActaScreen's index highlight the section the user has actually scrolled to, not only the
 // one they last clicked, and exposes scrollToPage so clicking an index item still jumps there.
-const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisiblePageChange, onError }, ref) {
+const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisiblePageChange, onPageCountChange, onError }, ref) {
   const containerRef = useRef(null)
   const pageElsRef = useRef([])
   const pdfRef = useRef(null)
@@ -49,6 +49,7 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
         if (cancelled) return
         viewportsRef.current = viewports
         setPageCount(pdf.numPages)
+        onPageCountChange?.(pdf.numPages)
       })
       .catch(() => { if (!cancelled) onError?.() })
     return () => { cancelled = true }
@@ -68,9 +69,14 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
       if (!canvas || !viewportInfo) return
       pdf.getPage(index + 1).then((page) => {
         const viewport = page.getViewport({ scale: viewportInfo.scale })
-        canvas.width = Math.ceil(viewport.width)
-        canvas.height = Math.ceil(viewport.height)
-        page.render({ canvasContext: canvas.getContext('2d'), viewport })
+        // Rendered at the screen's actual pixel density, not just its CSS pixel size -- without
+        // this a canvas sized for a 1x screen gets upscaled by the browser on any Retina/HiDPI
+        // display, which is the blur.
+        const outputScale = window.devicePixelRatio || 1
+        canvas.width = Math.ceil(viewport.width * outputScale)
+        canvas.height = Math.ceil(viewport.height * outputScale)
+        const transform = outputScale === 1 ? null : [outputScale, 0, 0, outputScale, 0, 0]
+        page.render({ canvasContext: canvas.getContext('2d'), viewport, transform })
       })
     }
     const observer = new IntersectionObserver(
