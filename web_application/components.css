@@ -1959,10 +1959,33 @@
   height: 80vh;
   display: flex;
   flex-direction: column;
-  padding: var(--space-l);
   background: var(--background-base-full);
   border-radius: var(--space-l);
+  overflow: hidden;
   box-shadow: 0 2px 4px rgba(23, 23, 23, 0.08), inset 0 0 0 1px var(--color-neutral-100);
+}
+
+.acta-index-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  padding: var(--space-l) var(--space-xl);
+  background: var(--color-blue-900);
+}
+
+.acta-index-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-subheading);
+  font-weight: var(--weight-bold);
+  color: var(--background-base-full);
+  white-space: nowrap;
+}
+
+.acta-index-header-rule {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.3);
 }
 
 .acta-index-scroll {
@@ -1972,6 +1995,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
+  padding: var(--space-l);
 }
 
 /* The same two-pane shape as the real viewer (acta-pdf-frame/acta-index), filled with empty
@@ -2023,8 +2047,8 @@
 
 .acta-index-item {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-s);
+  align-items: center;
+  gap: var(--space-m);
   padding: var(--space-s) var(--space-m);
   border: none;
   border-radius: var(--space-s);
@@ -2032,18 +2056,33 @@
   text-align: left;
   font-family: var(--font-body);
   font-size: var(--fs-small-base);
-  color: var(--content-info);
+  font-weight: var(--weight-semi-bold);
+  color: var(--color-blue-900);
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
 .acta-index-item:hover {
-  background: var(--color-neutral-100);
+  background: var(--color-blue-100);
+}
+
+.acta-index-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-blue-100);
+  color: var(--color-blue-900);
+  font-size: var(--fs-caption);
+  font-weight: var(--weight-bold);
 }
 
 .acta-index-subitem {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-s);
   padding: var(--space-2xs) var(--space-m) var(--space-2xs) var(--space-xl);
   border: none;
@@ -2057,14 +2096,22 @@
   transition: background-color 0.15s ease;
 }
 
+.acta-index-subitem::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-neutral-300);
+}
+
 .acta-index-subitem:hover {
-  background: var(--color-neutral-100);
+  background: var(--color-blue-100);
 }
 
 .acta-index-item-active {
-  background: var(--color-neutral-100);
-  color: var(--content-full);
-  font-weight: var(--weight-semi-bold);
+  background: var(--color-blue-100);
+  color: var(--color-blue-900);
 }
 
 .acta-index-page {
@@ -2076,25 +2123,27 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
-  margin-top: var(--space-l);
-  padding-top: var(--space-l);
+  padding: var(--space-l);
   border-top: 1px solid var(--color-neutral-100);
 }
 
-/* Plain icon link, same weight as .back-button -- the approved acta's only remaining action. */
+/* The approved acta's only remaining action -- a round pill matching the index's badges. */
 .acta-download-button {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-blue-100);
+  color: var(--color-blue-900);
   font-size: 20px;
-  line-height: 1;
-  color: var(--content-high);
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .acta-download-button:hover {
-  color: var(--content-full);
+  background: var(--color-blue-200);
 }
 
 .modal-overlay {

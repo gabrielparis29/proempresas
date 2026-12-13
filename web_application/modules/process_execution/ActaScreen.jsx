@@ -296,8 +296,11 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
               {pdfUrl && <iframe key={pdfUrl} className="acta-pdf-frame" src={pdfUrl} title="Acta de visita" />}
             </div>
             <div className="acta-index">
+              <div className="acta-index-header">
+                <h3 className="acta-index-title">Índice</h3>
+                <div className="acta-index-header-rule" />
+              </div>
               <div className="acta-index-scroll">
-                <h3 className="text-body-small-bold">Índice</h3>
                 {(doc.section_pages ?? []).map((section) => (
                   <div key={section.key}>
                     <button
@@ -308,7 +311,7 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
                         loadPage(section.start_page).catch(() => setError('No se pudo cargar el PDF.'))
                       }}
                     >
-                      <span className="acta-index-page">{section.start_page}</span> {section.label}
+                      <span className="acta-index-badge">{section.start_page}</span> {section.label}
                     </button>
                     {(section.children ?? []).map((child) => (
                       <button
