@@ -629,6 +629,21 @@ export default function InformacionPrestamoScreen({
               value={propertyGuarantee.property_cadastral_value ?? ''}
               onChange={(value) => updateProperty('property_cadastral_value', value)}
             />
+            <CurrencyField
+              label="Valor seguro contra incendios"
+              value={propertyGuarantee.fire_insurance_value ?? ''}
+              onChange={(value) => updateProperty('fire_insurance_value', value)}
+            />
+            <div className="field-grid-full">
+              <TextField
+                label="Descripción"
+                value={propertyGuarantee.description ?? ''}
+                onChange={(event) => updateProperty('description', event.target.value)}
+              />
+            </div>
+          </div>
+          <div className="field-group-label">Documentos</div>
+          <div className="field-grid">
             <SingleFileField
               ref={propertyFileRef}
               label="Cert. Tradición y Libertad"
@@ -639,11 +654,6 @@ export default function InformacionPrestamoScreen({
               existingFile={files[7]}
               onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 7: uploadId }))}
               onDelete={() => handleDeleteSingleFile(7)}
-            />
-            <CurrencyField
-              label="Valor seguro contra incendios"
-              value={propertyGuarantee.fire_insurance_value ?? ''}
-              onChange={(value) => updateProperty('fire_insurance_value', value)}
             />
             <SingleFileField
               ref={fireInsuranceFileRef}
@@ -656,13 +666,6 @@ export default function InformacionPrestamoScreen({
               onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 11: uploadId }))}
               onDelete={() => handleDeleteSingleFile(11)}
             />
-            <div className="field-grid-full">
-              <TextField
-                label="Descripción"
-                value={propertyGuarantee.description ?? ''}
-                onChange={(event) => updateProperty('description', event.target.value)}
-              />
-            </div>
           </div>
           <FotoRapida
             ref={propertyPhotosRef}
