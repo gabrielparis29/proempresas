@@ -128,9 +128,10 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
   // GENERATED -> IN_REVIEW happens the moment the responsible user looks at it.
   useEffect(() => {
     if (!doc || doc.document_status_id !== 1) return
+    console.log('[ActaScreen] auto-transitioning document to IN_REVIEW', doc.document_id)
     apiFetch(`/documents/${doc.document_id}/review`, { method: 'POST', token })
-      .then(setDocument)
-      .catch(() => {})
+      .then((updated) => { console.log('[ActaScreen] review transition done, status', updated.document_status_id); setDocument(updated) })
+      .catch((err) => console.error('[ActaScreen] review transition failed', err))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc?.document_id, doc?.document_status_id])
 
@@ -141,9 +142,13 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
     if (!doc || !VIEWABLE_STATUSES.includes(doc.document_status_id)) return
     if (pdfUrlDocumentIdRef.current === doc.document_id) return
     pdfUrlDocumentIdRef.current = doc.document_id
+    console.log('[ActaScreen] fetching signed file-url for document', doc.document_id, 'status', doc.document_status_id)
     apiFetch(`/documents/${doc.document_id}/file-url`, { token })
-      .then(({ url }) => setPdfUrl(url))
-      .catch(() => setError('No se pudo cargar el PDF.'))
+      .then(({ url }) => { console.log('[ActaScreen] got signed file-url', url); setPdfUrl(url) })
+      .catch((err) => {
+        console.error('[ActaScreen] failed to fetch file-url', err)
+        setError('No se pudo cargar el PDF.')
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc?.document_id, doc?.document_status_id])
 

@@ -31,6 +31,7 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
     setPageCount(0)
     pageElsRef.current = []
     viewportsRef.current = []
+    console.log('[PdfPageViewer] loading document', url)
     import('pdfjs-dist')
       .then(({ getDocument, GlobalWorkerOptions }) => {
         GlobalWorkerOptions.workerSrc = pdfWorkerUrl
@@ -48,10 +49,15 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
         }
         if (cancelled) return
         viewportsRef.current = viewports
+        console.log(`[PdfPageViewer] document metadata loaded: ${pdf.numPages} pages`)
         setPageCount(pdf.numPages)
         onPageCountChange?.(pdf.numPages)
       })
-      .catch(() => { if (!cancelled) onError?.() })
+      .catch((err) => {
+        if (cancelled) return
+        console.error('[PdfPageViewer] failed to load the document (getDocument/metadata phase)', err)
+        onError?.()
+      })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url])
@@ -77,10 +83,18 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
         canvas.height = Math.ceil(viewport.height * outputScale)
         const transform = outputScale === 1 ? null : [outputScale, 0, 0, outputScale, 0, 0]
         return page.render({ canvasContext: canvas.getContext('2d'), viewport, transform }).promise
-        // shortcut: retries a transient failure (a dropped range request, an expired signed URL
-        // mid-session) exactly once instead of leaving the canvas permanently blank with no sign
-        // anything went wrong; escalate to a visible per-page error state if this isn't enough.
-      }).catch(() => { if (!isRetry) renderPage(index, true) })
+      }).catch((err) => {
+        // Retries a transient failure (a dropped range request, an expired signed URL mid-session)
+        // exactly once instead of leaving the canvas permanently blank with no sign anything went
+        // wrong; a failure that survives the retry is rare enough to surface instead of hide.
+        if (!isRetry) {
+          console.warn(`[PdfPageViewer] page ${index + 1} failed to render, retrying`, err)
+          renderPage(index, true)
+        } else {
+          console.error(`[PdfPageViewer] page ${index + 1} failed to render after retry`, err)
+          onError?.()
+        }
+      })
     }
     const observer = new IntersectionObserver(
       (entries) => entries.forEach((entry) => {
