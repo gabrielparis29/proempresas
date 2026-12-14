@@ -61,8 +61,8 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
     if (!pageCount) return undefined
     const pdf = pdfRef.current
     const rendered = new Set()
-    function renderPage(index) {
-      if (rendered.has(index) || !pdf) return
+    function renderPage(index, isRetry = false) {
+      if ((!isRetry && rendered.has(index)) || !pdf) return
       rendered.add(index)
       const canvas = pageElsRef.current[index]?.querySelector('canvas')
       const viewportInfo = viewportsRef.current[index]
@@ -76,8 +76,11 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
         canvas.width = Math.ceil(viewport.width * outputScale)
         canvas.height = Math.ceil(viewport.height * outputScale)
         const transform = outputScale === 1 ? null : [outputScale, 0, 0, outputScale, 0, 0]
-        page.render({ canvasContext: canvas.getContext('2d'), viewport, transform })
-      })
+        return page.render({ canvasContext: canvas.getContext('2d'), viewport, transform }).promise
+        // shortcut: retries a transient failure (a dropped range request, an expired signed URL
+        // mid-session) exactly once instead of leaving the canvas permanently blank with no sign
+        // anything went wrong; escalate to a visible per-page error state if this isn't enough.
+      }).catch(() => { if (!isRetry) renderPage(index, true) })
     }
     const observer = new IntersectionObserver(
       (entries) => entries.forEach((entry) => {
