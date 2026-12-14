@@ -152,6 +152,21 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc?.document_id, doc?.document_status_id])
 
+  // A fresh signed URL is a genuinely different string even for the same file, so setting it is
+  // enough to make PdfPageViewer's own load effect re-run -- no need to touch pdfUrlDocumentIdRef
+  // or reload the page just to retry a PDF that failed to load.
+  function retryPdfLoad() {
+    if (!doc) return
+    setError('')
+    console.log('[ActaScreen] retrying PDF load for document', doc.document_id)
+    apiFetch(`/documents/${doc.document_id}/file-url`, { token })
+      .then(({ url }) => { console.log('[ActaScreen] got signed file-url (retry)', url); setPdfUrl(url) })
+      .catch((err) => {
+        console.error('[ActaScreen] retry: failed to fetch file-url', err)
+        setError('No se pudo cargar el PDF.')
+      })
+  }
+
   async function handleGenerate() {
     setError('')
     setGenerating(true)
@@ -387,7 +402,14 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
           </motion.div>
         )}
 
-        {error && <p className="field-error">{error}</p>}
+        {error && (
+          <p className="field-error">
+            {error}
+            {error === 'No se pudo cargar el PDF.' && (
+              <button type="button" className="field-error-retry" onClick={retryPdfLoad}>Reintentar</button>
+            )}
+          </p>
+        )}
       </div>
 
       <AnimatePresence>
