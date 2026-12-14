@@ -86,6 +86,10 @@ class LoanConditionsPatch(BaseModel):
     loan_term: int | None = Field(default=None, ge=1)
     loan_rate: float | None = Field(default=None, ge=0, le=100)
     payday: int | None = Field(default=None, ge=1, le=31)
+    # No longer read anywhere (compute_insurance_value always derives it from loan_amount instead) --
+    # kept only so a draft saved before that change, or a client still holding its old payload in
+    # state, doesn't get its whole save rejected by extra="forbid" over one now-ignored field.
+    insurance_value: float | None = None
 
 
 class PersonalGuaranteePatch(BaseModel):
