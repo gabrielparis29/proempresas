@@ -667,6 +667,7 @@ export default function InformacionPrestamoScreen({
               onDelete={() => handleDeleteSingleFile(11)}
             />
           </div>
+          <div className="field-group-label">Fotos del inmueble</div>
           <FotoRapida
             ref={propertyPhotosRef}
             key={files[2].length}
