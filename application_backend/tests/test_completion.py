@@ -90,9 +90,11 @@ def test_monthly_fee_is_none_until_all_four_inputs_are_set():
     assert compute_monthly_fee({}) is None
 
 
-def test_monthly_fee_matches_the_architecture_worked_example_plus_auto_life_insurance():
-    fee = compute_monthly_fee({"loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1})
-    assert fee == 1401788 + 19800  # 19800 = 15000000 * LIFE_INSURANCE_RATE (0.132%)
+def test_monthly_fee_uses_loan_rate_as_the_periodic_rate_directly():
+    # Verified against a real Plan de pagos (FGF01A00016): 100M/60 months/2.8% gives a 3,459,897.26
+    # cuota -- loan_rate is already the periodic (here monthly) rate, not an annual rate to convert down.
+    fee = compute_monthly_fee({"loan_amount": 100000000, "loan_term": 60, "loan_rate": 2.8, "loan_payment_frequency_id": 1})
+    assert fee == 3459897 + 132000  # 132000 = 100000000 * LIFE_INSURANCE_RATE (0.132%)
 
 
 def test_monthly_fee_at_zero_rate_is_a_flat_division_plus_auto_life_insurance():

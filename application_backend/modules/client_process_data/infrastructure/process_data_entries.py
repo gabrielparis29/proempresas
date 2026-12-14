@@ -285,7 +285,12 @@ def compute_monthly_fee(loan, property_guarantee=None):
     """Valor cuota: French amortization plus Valor del seguro de vida added flat on top (it isn't
     amortized, just carried alongside each installment) plus Seguro contra incendios' own per-cuota
     share, or None until amount, term, rate and frequency are all set -- insurance alone, with
-    nothing to add it to, isn't a fee either."""
+    nothing to add it to, isn't a fee either.
+
+    loan_rate is already the periodic rate for loan_payment_frequency_id (e.g. 2.8 means 2.8% per
+    month for a Mensual loan, M.V. -- Mes Vencido -- in the business's own convention), confirmed
+    against a real Plan de pagos: its own effective annual rate is a *derived* display figure,
+    (1 + loan_rate/100) ** k - 1, not an input to amortize with."""
     loan = loan or {}
     amount, term, rate = loan.get("loan_amount"), loan.get("loan_term"), loan.get("loan_rate")
     frequency = loan.get("loan_payment_frequency_id")
@@ -296,7 +301,7 @@ def compute_monthly_fee(loan, property_guarantee=None):
     insurance = (compute_insurance_value(loan) or 0) + (compute_fire_insurance_fee(property_guarantee, loan) or 0)
     if rate == 0:
         return round(amount / n) + insurance
-    i = (1 + rate / 100) ** (1 / k) - 1
+    i = rate / 100
     return round(amount * i / (1 - (1 + i) ** -n)) + insurance
 
 
