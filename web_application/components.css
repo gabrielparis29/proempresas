@@ -1982,6 +1982,33 @@
   border-radius: var(--space-l);
 }
 
+/* Same shape as .acta-pdf-frame -- takes its place when the PDF fails to load instead of
+   leaving the pane blank with the only sign of trouble buried below the whole layout. */
+.acta-pdf-error {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-l);
+  text-align: center;
+  padding: var(--space-xl);
+  background: var(--color-neutral-100);
+  border: 1px solid var(--color-neutral-100);
+  border-radius: var(--space-l);
+}
+
+.acta-pdf-error i {
+  font-size: 40px;
+  color: var(--content-negative);
+}
+
+.acta-pdf-error p {
+  max-width: 320px;
+}
+
 .pdf-page {
   flex-shrink: 0;
 }
@@ -2201,18 +2228,6 @@
   font-size: var(--fs-small-base);
   color: var(--content-medium);
   text-decoration: none;
-  cursor: pointer;
-}
-
-.field-error-retry {
-  background: none;
-  border: none;
-  padding: 0;
-  margin-left: var(--space-s);
-  font-family: var(--font-body);
-  font-size: inherit;
-  color: var(--content-info);
-  text-decoration: underline;
   cursor: pointer;
 }
 

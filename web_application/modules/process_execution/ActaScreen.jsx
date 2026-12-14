@@ -157,10 +157,13 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
   // or reload the page just to retry a PDF that failed to load.
   function retryPdfLoad() {
     if (!doc) return
-    setError('')
     console.log('[ActaScreen] retrying PDF load for document', doc.document_id)
     apiFetch(`/documents/${doc.document_id}/file-url`, { token })
-      .then(({ url }) => { console.log('[ActaScreen] got signed file-url (retry)', url); setPdfUrl(url) })
+      .then(({ url }) => {
+        console.log('[ActaScreen] got signed file-url (retry)', url)
+        setPdfUrl(url)
+        setError('')
+      })
       .catch((err) => {
         console.error('[ActaScreen] retry: failed to fetch file-url', err)
         setError('No se pudo cargar el PDF.')
@@ -343,7 +346,14 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
               {pdfUrl && pageCount > 0 && (
                 <div className="acta-pdf-page-indicator">{activePage} de {pageCount}</div>
               )}
-              {pdfUrl && (
+              {pdfUrl && error === 'No se pudo cargar el PDF.' && (
+                <div className="acta-pdf-error">
+                  <i className="fi fi-rr-exclamation" aria-hidden="true" />
+                  <p className="text-body">No se pudo cargar el PDF.</p>
+                  <button type="button" className="btn-primary" onClick={retryPdfLoad}>Reintentar</button>
+                </div>
+              )}
+              {pdfUrl && error !== 'No se pudo cargar el PDF.' && (
                 <PdfPageViewer
                   ref={viewerRef}
                   url={pdfUrl}
@@ -402,14 +412,7 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
           </motion.div>
         )}
 
-        {error && (
-          <p className="field-error">
-            {error}
-            {error === 'No se pudo cargar el PDF.' && (
-              <button type="button" className="field-error-retry" onClick={retryPdfLoad}>Reintentar</button>
-            )}
-          </p>
-        )}
+        {error && error !== 'No se pudo cargar el PDF.' && <p className="field-error">{error}</p>}
       </div>
 
       <AnimatePresence>
