@@ -28,6 +28,7 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
   useEffect(() => {
     if (!url) return undefined
     let cancelled = false
+    let loadingTask = null
     setPageCount(0)
     pageElsRef.current = []
     viewportsRef.current = []
@@ -35,7 +36,8 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
     import('pdfjs-dist')
       .then(({ getDocument, GlobalWorkerOptions }) => {
         GlobalWorkerOptions.workerSrc = pdfWorkerUrl
-        return getDocument({ url }).promise
+        loadingTask = getDocument({ url })
+        return loadingTask.promise
       })
       .then(async (pdf) => {
         if (cancelled) return
@@ -58,7 +60,15 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
         console.error('[PdfPageViewer] failed to load the document (getDocument/metadata phase)', err)
         onError?.()
       })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      // Actually cancels the abandoned load's in-flight requests instead of merely ignoring its
+      // result -- without this, React StrictMode's dev-only double-invoke (and any other case
+      // where `url` changes before the first load finishes) leaves two concurrent loads of the
+      // same file racing each other, which can corrupt the first one's stream ("Error in input
+      // stream" / UnknownErrorException from pdf.js) instead of cleanly no-opping.
+      loadingTask?.destroy()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url])
 
