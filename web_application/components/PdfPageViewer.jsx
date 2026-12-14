@@ -33,6 +33,16 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
     pageElsRef.current = []
     viewportsRef.current = []
     console.log('[PdfPageViewer] loading document', url)
+    // shortcut: a stalled connection (a network blip, a dead TCP connection) can leave fetch()
+    // neither resolving nor rejecting, hanging the viewer forever with zero feedback -- this
+    // guarantees a visible failure instead of silence. 20s is generous for a local/LAN fetch.
+    const timeoutId = setTimeout(() => {
+      if (cancelled) return
+      cancelled = true
+      console.error('[PdfPageViewer] document load timed out after 20s, aborting')
+      loadingTask?.destroy()
+      onError?.()
+    }, 20000)
     import('pdfjs-dist')
       .then(({ getDocument, GlobalWorkerOptions }) => {
         GlobalWorkerOptions.workerSrc = pdfWorkerUrl
@@ -52,16 +62,20 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
         if (cancelled) return
         viewportsRef.current = viewports
         console.log(`[PdfPageViewer] document metadata loaded: ${pdf.numPages} pages`)
+        clearTimeout(timeoutId)
         setPageCount(pdf.numPages)
         onPageCountChange?.(pdf.numPages)
       })
       .catch((err) => {
         if (cancelled) return
+        cancelled = true
+        clearTimeout(timeoutId)
         console.error('[PdfPageViewer] failed to load the document (getDocument/metadata phase)', err)
         onError?.()
       })
     return () => {
       cancelled = true
+      clearTimeout(timeoutId)
       // Actually cancels the abandoned load's in-flight requests instead of merely ignoring its
       // result -- without this, React StrictMode's dev-only double-invoke (and any other case
       // where `url` changes before the first load finishes) leaves two concurrent loads of the
