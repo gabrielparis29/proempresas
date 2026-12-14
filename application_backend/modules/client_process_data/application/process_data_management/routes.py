@@ -27,6 +27,8 @@ from modules.client_process_data.infrastructure.consolidated_records import (
 )
 from modules.client_process_data.infrastructure.process_data_entries import (
     compute_completion,
+    compute_fire_insurance_fee,
+    compute_insurance_value,
     compute_monthly_fee,
     compute_recommended_co_debtors,
     count_client_operations,
@@ -200,8 +202,11 @@ def get_catalog(catalog_name: str, q: str | None = None, user=Depends(current_us
 
 def derived_of(payload, operation_number, responsible_user_id, consecutive_number):
     loan = payload.get("loan")
+    property_guarantee = payload.get("property_guarantee")
     return {
-        "monthly_fee": compute_monthly_fee(loan, payload.get("property_guarantee")),
+        "monthly_fee": compute_monthly_fee(loan, property_guarantee),
+        "insurance_value": compute_insurance_value(loan),
+        "fire_insurance_fee": compute_fire_insurance_fee(property_guarantee, loan),
         "recommended_co_debtors": compute_recommended_co_debtors(payload.get("client"), loan, operation_number),
         "external_loan_number": external_loan_number((loan or {}).get("portfolio_id"), responsible_user_id, consecutive_number),
     }

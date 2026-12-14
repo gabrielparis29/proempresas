@@ -13,7 +13,7 @@ from weasyprint import HTML
 
 from modules.client_process_data.infrastructure import object_storage
 from modules.client_process_data.infrastructure.catalogs import find_catalog, find_portfolio_entities
-from modules.client_process_data.infrastructure.process_data_entries import compute_monthly_fee
+from modules.client_process_data.infrastructure.process_data_entries import compute_insurance_value, compute_monthly_fee
 from modules.client_process_data.infrastructure.uploads import CONTENT_TYPE_TO_FORMAT
 
 FORMAT_TO_CONTENT_TYPE = {value: key for key, value in CONTENT_TYPE_TO_FORMAT.items()}
@@ -288,6 +288,7 @@ def render_references_pdf(payload, catalogs):
 
 def render_loan_pdf(payload, catalogs):
     loan = dict(payload.get("loan") or {})
+    loan["insurance_value"] = compute_insurance_value(loan)
     loan["monthly_fee"] = compute_monthly_fee(loan, payload.get("property_guarantee"))
     body = "<h2>Condiciones comerciales</h2>" + fields_table(loan, [
         ("loan_destination_id", "Destino", catalogs["loan-destinations"]),

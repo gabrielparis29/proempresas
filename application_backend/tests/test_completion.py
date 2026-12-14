@@ -1,6 +1,7 @@
 from modules.client_process_data.infrastructure.process_data_entries import (
     SELF_GUARANTEE_KINSHIP_ID,
     compute_completion,
+    compute_insurance_value,
     compute_monthly_fee,
     requires_mortgage_for,
 )
@@ -18,7 +19,7 @@ COMPLETE_QUALITATIVE_REPORT = {
 }
 COMPLETE_LOAN = {
     "loan_destination_id": 0, "intended_ciiu_code": "4711", "loan_payment_frequency_id": 1, "portfolio_id": 0,
-    "loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "payday": 5, "insurance_value": 50000,
+    "loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "payday": 5,
 }
 COMPLETE_GUARANTEE = {
     "personal_guarantee_kinship_id": 0, "name": "x", "personal_guarantee_type_id": 0,
@@ -89,23 +90,19 @@ def test_monthly_fee_is_none_until_all_four_inputs_are_set():
     assert compute_monthly_fee({}) is None
 
 
-def test_monthly_fee_matches_the_architecture_worked_example():
+def test_monthly_fee_matches_the_architecture_worked_example_plus_auto_life_insurance():
     fee = compute_monthly_fee({"loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1})
-    assert fee == 1401788
+    assert fee == 1401788 + 19800  # 19800 = 15000000 * LIFE_INSURANCE_RATE (0.132%)
 
 
-def test_monthly_fee_at_zero_rate_is_a_flat_division():
+def test_monthly_fee_at_zero_rate_is_a_flat_division_plus_auto_life_insurance():
     fee = compute_monthly_fee({"loan_amount": 12000, "loan_term": 12, "loan_rate": 0, "loan_payment_frequency_id": 1})
-    assert fee == 1000
+    assert fee == 1000 + 15.84  # 15.84 = 12000 * LIFE_INSURANCE_RATE (0.132%)
 
 
-def test_monthly_fee_adds_insurance_value_flat_on_top():
-    base = compute_monthly_fee({"loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1})
-    with_insurance = compute_monthly_fee({
-        "loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1,
-        "insurance_value": 50000,
-    })
-    assert with_insurance == base + 50000
+def test_compute_insurance_value_is_0_132_percent_of_the_loan_amount():
+    assert compute_insurance_value({"loan_amount": 15000000}) == 19800
+    assert compute_insurance_value({}) is None
 
 
 def test_monthly_fee_adds_fire_insurance_value_divided_by_the_term():

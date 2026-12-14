@@ -35,7 +35,7 @@ const DEFAULT_LOAN_RATE = 2.8
 // Mirrors process_data_entries.LOAN_CONDITIONS_FIELDS -- Condiciones comerciales' own "X/9".
 const LOAN_CONDITIONS_KEYS = [
   'loan_destination_id', 'intended_ciiu_code', 'loan_payment_frequency_id', 'portfolio_id',
-  'loan_amount', 'loan_term', 'loan_rate', 'payday', 'insurance_value',
+  'loan_amount', 'loan_term', 'loan_rate', 'payday',
 ]
 
 function countFilled(values, keys) {
@@ -113,6 +113,15 @@ function groupFiles(items) {
   return byType
 }
 
+// insurance_value used to be a manual loan field; now it's auto-calculated (derived.insurance_value)
+// and no longer part of the patch schema -- a draft saved before that change can still have it in
+// its stored payload, so strip it on load instead of echoing it back into a PATCH that would now be
+// rejected as an unknown field.
+function withoutLegacyInsuranceValue(loan) {
+  const { insurance_value, ...rest } = loan ?? {}
+  return rest
+}
+
 async function withDownloadUrls(files, token) {
   return Promise.all(files.map((file) =>
     apiFetch(`/files/${file.file_id}/download-url`, { token }).then(({ url }) => ({ file_id: file.file_id, url })),
@@ -181,7 +190,7 @@ export default function InformacionPrestamoScreen({
         const payload = entry?.payload ?? {}
         // 2.8 is just the starting point for a brand-new loan, not a fixed value -- a loan_rate
         // already on the payload (including one explicitly cleared to null) always wins.
-        setLoan({ loan_rate: DEFAULT_LOAN_RATE, ...(payload.loan ?? {}) })
+        setLoan({ loan_rate: DEFAULT_LOAN_RATE, ...withoutLegacyInsuranceValue(payload.loan) })
         setClient(payload.client ?? {})
         setPersonalGuarantees(payload.personal_guarantees ?? {})
         setPropertyGuarantee(payload.property_guarantee ?? {})
@@ -354,7 +363,7 @@ export default function InformacionPrestamoScreen({
       // Datos básicos, and personal_guarantees regenerated to match Codeudores recomendados as
       // Condiciones comerciales changes -- so the response's own payload replaces what was just
       // sent rather than leaving the screen showing what it looked like a moment ago.
-      setLoan(response.payload.loan ?? {})
+      setLoan(withoutLegacyInsuranceValue(response.payload.loan))
       setPersonalGuarantees(response.payload.personal_guarantees ?? {})
       setPropertyGuarantee(response.payload.property_guarantee ?? {})
       setVehicularGuarantee(response.payload.vehicular_guarantee ?? {})
@@ -745,6 +754,21 @@ export default function InformacionPrestamoScreen({
               value={loan.loan_rate ?? ''}
               onChange={(value) => updateLoan('loan_rate', value)}
             />
+            <CurrencyField
+              label="Valor del seguro de vida"
+              value={derived.insurance_value ?? ''}
+              disabled
+              readOnly
+              onChange={() => {}}
+            />
+            <CurrencyField
+              label="Seguro contra incendios por cuota"
+              mandatory={false}
+              value={derived.fire_insurance_fee ?? ''}
+              disabled
+              readOnly
+              onChange={() => {}}
+            />
           </div>
 
           <div className="field-section-divider" />
@@ -763,18 +787,13 @@ export default function InformacionPrestamoScreen({
               value={loan.payday ?? ''}
               onChange={(event) => updateLoan('payday', Number(event.target.value))}
             />
-            <CurrencyField
-              label="Valor del seguro de vida"
-              value={loan.insurance_value ?? ''}
-              onChange={(value) => updateLoan('insurance_value', value)}
-            />
           </div>
 
           <div className="field-section-divider" />
 
           <div className="field-grid">
             <div className="field-grid-full">
-              <CurrencyField label="Valor cuota" mandatory={false} value={derived.monthly_fee ?? ''} disabled readOnly onChange={() => {}} />
+              <CurrencyField label="Valor primera cuota" mandatory={false} value={derived.monthly_fee ?? ''} disabled readOnly onChange={() => {}} />
             </div>
           </div>
         </AccordionSection>

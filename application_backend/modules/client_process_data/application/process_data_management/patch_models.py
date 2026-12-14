@@ -86,7 +86,6 @@ class LoanConditionsPatch(BaseModel):
     loan_term: int | None = Field(default=None, ge=1)
     loan_rate: float | None = Field(default=None, ge=0, le=100)
     payday: int | None = Field(default=None, ge=1, le=31)
-    insurance_value: float | None = Field(default=None, gt=0)
 
 
 class PersonalGuaranteePatch(BaseModel):

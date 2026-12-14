@@ -3,7 +3,7 @@ from sqlalchemy import text
 from modules.client_process_data.infrastructure.process_data_entries import (
     BASIC_DATA_FIELDS, COMMERCIAL_REFERENCE_FIELDS, EXTRA_GUARANTEE_FIELDS, FAMILY_REFERENCE_FIELDS,
     LOAN_CONDITIONS_FIELDS, PERSONAL_GUARANTEE_FIELDS, PROPERTY_GUARANTEE_FIELDS, QUALITATIVE_REPORT_FIELDS,
-    SECTOR_REFERENCE_FIELDS, VEHICULAR_GUARANTEE_FIELDS, compute_monthly_fee,
+    SECTOR_REFERENCE_FIELDS, VEHICULAR_GUARANTEE_FIELDS, compute_insurance_value, compute_monthly_fee,
 )
 
 # field names in the payload are exactly the persistence model's column names (LevantamientoPayload's
@@ -49,8 +49,14 @@ def consolidate(connection, client_id, loan_id, payload):
 
     loan = payload.get("loan") or {}
     _update(connection, "loan_data", "loan_id", loan_id, LOAN_CONDITIONS_FIELDS, loan)
-    connection.execute(text("UPDATE loan_data SET monthly_fee = :v WHERE loan_id = :pk"),
-                        {"v": compute_monthly_fee(loan, payload.get("property_guarantee")), "pk": loan_id})
+    connection.execute(
+        text("UPDATE loan_data SET insurance_value = :insurance_value, monthly_fee = :monthly_fee WHERE loan_id = :pk"),
+        {
+            "insurance_value": compute_insurance_value(loan),
+            "monthly_fee": compute_monthly_fee(loan, payload.get("property_guarantee")),
+            "pk": loan_id,
+        },
+    )
 
     for card in (payload.get("family_references") or {}).values():
         _insert(connection, "family_references", {"client_id": client_id}, FAMILY_REFERENCE_FIELDS, card or {})

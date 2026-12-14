@@ -96,7 +96,7 @@ QUALITATIVE_REPORT_FIELDS = [
 ]
 LOAN_CONDITIONS_FIELDS = [
     "loan_destination_id", "intended_ciiu_code", "loan_payment_frequency_id", "portfolio_id",
-    "loan_amount", "loan_term", "loan_rate", "payday", "insurance_value",
+    "loan_amount", "loan_term", "loan_rate", "payday",
 ]
 PERSONAL_GUARANTEE_FIELDS = [
     "personal_guarantee_kinship_id", "name", "personal_guarantee_type_id", "user_document_type",
@@ -259,12 +259,33 @@ def external_loan_number(portfolio_id, responsible_user_id, _consecutive_number)
     return f"{executive}{city}{consecutive}"
 
 
+LIFE_INSURANCE_RATE = 0.00132  # Valor del seguro de vida: 0.132% of loan_amount (Condiciones financieras).
+
+
+def compute_insurance_value(loan):
+    """Valor del seguro de vida: 0.132% of loan_amount, auto-calculated -- never a manual input --
+    or None until loan_amount is set."""
+    amount = (loan or {}).get("loan_amount")
+    return amount * LIFE_INSURANCE_RATE if amount is not None else None
+
+
+def compute_fire_insurance_fee(property_guarantee, loan):
+    """Garantía - Bien Inmueble's own Seguro contra incendios, divided across loan_term's months --
+    the per-cuota share Condiciones financieras shows and compute_monthly_fee folds into Valor
+    cuota. None until both the fire insurance value and loan_term are set (one alone, with nothing
+    to divide by or add to, isn't a fee)."""
+    fire_insurance = (property_guarantee or {}).get("fire_insurance_value")
+    term = (loan or {}).get("loan_term")
+    if fire_insurance is None or term is None:
+        return None
+    return fire_insurance / term
+
+
 def compute_monthly_fee(loan, property_guarantee=None):
-    """Valor cuota: French amortization plus insurance_value added flat on top (it isn't amortized,
-    just carried alongside each installment) plus property_guarantee.fire_insurance_value divided
-    across loan_term's months first (Garantía - Bien Inmueble's own Seguro contra incendios covers
-    the whole term, not one installment), or None until amount, term, rate and frequency are all
-    set -- insurance alone, with nothing to add it to, isn't a fee either."""
+    """Valor cuota: French amortization plus Valor del seguro de vida added flat on top (it isn't
+    amortized, just carried alongside each installment) plus Seguro contra incendios' own per-cuota
+    share, or None until amount, term, rate and frequency are all set -- insurance alone, with
+    nothing to add it to, isn't a fee either."""
     loan = loan or {}
     amount, term, rate = loan.get("loan_amount"), loan.get("loan_term"), loan.get("loan_rate")
     frequency = loan.get("loan_payment_frequency_id")
@@ -272,8 +293,7 @@ def compute_monthly_fee(loan, property_guarantee=None):
         return None
     k = PAYMENTS_PER_YEAR[frequency]
     n = math.ceil(term * k / 12)
-    fire_insurance = (property_guarantee or {}).get("fire_insurance_value") or 0
-    insurance = (loan.get("insurance_value") or 0) + fire_insurance / term
+    insurance = (compute_insurance_value(loan) or 0) + (compute_fire_insurance_fee(property_guarantee, loan) or 0)
     if rate == 0:
         return round(amount / n) + insurance
     i = (1 + rate / 100) ** (1 / k) - 1
