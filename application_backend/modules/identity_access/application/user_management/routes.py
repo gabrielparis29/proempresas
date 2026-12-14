@@ -23,7 +23,13 @@ class CreateUserRequest(BaseModel):
     tier_code: Literal[1]
     email: Annotated[str, StringConstraints(to_lower=True, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
     contact_number: str = Field(min_length=1)
-    
+    # Estructura Numeración Pagarés y Créditos: one shared letter for Finnet/Finance, a separate
+    # two-digit code each for Promociones and Oscorp (relational_database migration 0027).
+    # pattern is checked before to_upper is applied, so it has to accept either case itself.
+    finnet_finance_code: Annotated[str, StringConstraints(to_upper=True, pattern=r"^[A-Za-z]$")]
+    promociones_code: Annotated[str, StringConstraints(pattern=r"^[0-9]{2}$")]
+    oscorp_code: Annotated[str, StringConstraints(pattern=r"^[0-9]{2}$")]
+
     @model_validator(mode="after")
     def check_document_number(self):
         if not document_number_is_valid(self.user_document_type, self.document_number):

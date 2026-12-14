@@ -17,6 +17,9 @@ const DUPLICATE_FIELD_LABELS = {
   email: 'correo electrónico',
   contact_number: 'número de celular',
   document_number: 'número de identificación',
+  finnet_finance_code: 'código Finnet/Finance',
+  promociones_code: 'código Promociones',
+  oscorp_code: 'código Oscorp',
 }
 
 export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
@@ -25,11 +28,15 @@ export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
   const [documentNumber, setDocumentNumber] = useState('')
   const [email, setEmail] = useState('')
   const [contactNumber, setContactNumber] = useState('')
+  const [finnetFinanceCode, setFinnetFinanceCode] = useState('')
+  const [promocionesCode, setPromocionesCode] = useState('')
+  const [oscorpCode, setOscorpCode] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   const docError = documentNumberError(userDocumentType, documentNumber)
   const canSubmit = name.trim() && documentNumber && !docError && email && contactNumber
+    && finnetFinanceCode.length === 1 && promocionesCode.length === 2 && oscorpCode.length === 2
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -46,6 +53,9 @@ export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
           tier_code: 1,
           email,
           contact_number: contactNumber,
+          finnet_finance_code: finnetFinanceCode,
+          promociones_code: promocionesCode,
+          oscorp_code: oscorpCode,
         },
       })
       onSent?.()
@@ -94,6 +104,21 @@ export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
           onChange={(event) => setEmail(event.target.value)}
         />
         <PhoneField label="Número de celular" value={contactNumber} onChange={setContactNumber} />
+        <TextField
+          label="Código Finnet/Finance"
+          value={finnetFinanceCode}
+          onChange={(event) => setFinnetFinanceCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1))}
+        />
+        <TextField
+          label="Código Promociones"
+          value={promocionesCode}
+          onChange={(event) => setPromocionesCode(event.target.value.replace(/\D/g, '').slice(0, 2))}
+        />
+        <TextField
+          label="Código Oscorp"
+          value={oscorpCode}
+          onChange={(event) => setOscorpCode(event.target.value.replace(/\D/g, '').slice(0, 2))}
+        />
 
         {error && <p className="field-error">{error}</p>}
 

@@ -198,12 +198,12 @@ def get_catalog(catalog_name: str, q: str | None = None, user=Depends(current_us
     return cached_json({"items": items}, if_none_match)
 
 
-def derived_of(payload, operation_number, consecutive_number):
+def derived_of(payload, operation_number, responsible_user_id, consecutive_number):
     loan = payload.get("loan")
     return {
         "monthly_fee": compute_monthly_fee(loan),
         "recommended_co_debtors": compute_recommended_co_debtors(payload.get("client"), loan, operation_number),
-        "external_loan_number": external_loan_number((loan or {}).get("portfolio_id"), consecutive_number),
+        "external_loan_number": external_loan_number((loan or {}).get("portfolio_id"), responsible_user_id, consecutive_number),
     }
     
 
@@ -239,7 +239,7 @@ def get_process_data(process_instance_id: str, user=Depends(current_user)):
         "entries": [entry_of(row) for row in entries],
         "files": find_files(parse_id(process_instance_id)),
         "completion": compute_completion(payload, file_counts, mortgage_required),
-        "derived": derived_of(payload, operation_number, header["consecutive_number"]),
+        "derived": derived_of(payload, operation_number, header["current_responsible_user_id"], header["consecutive_number"]),
     }
 
 
@@ -295,7 +295,7 @@ def save_process_data_entry(
         "version": str(version),
         "completion": completion,
         "payload": merged,
-        "derived": derived_of(merged, operation_number, header["consecutive_number"]),
+        "derived": derived_of(merged, operation_number, header["current_responsible_user_id"], header["consecutive_number"]),
     })
     response.headers["ETag"] = f'"{version}"'
     return response

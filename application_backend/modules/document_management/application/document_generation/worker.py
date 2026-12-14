@@ -30,7 +30,7 @@ def generate_document_pdf(job):
         files = find_files_for_generation(context["process_instance_id"])
         context = dict(context)
         context["credit_number"] = external_loan_number(
-            (payload.get("loan") or {}).get("portfolio_id"), context["consecutive_number"]
+            (payload.get("loan") or {}).get("portfolio_id"), context["responsible_user_id"], context["consecutive_number"]
         )
         pdf_bytes, section_pages, page_count = render_acta_pdf(
             context, payload, files,

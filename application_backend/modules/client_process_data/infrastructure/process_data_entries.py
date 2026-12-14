@@ -9,6 +9,7 @@ from sqlalchemy import text
 from database import engine
 from document_numbers import document_number_is_valid
 from merge_patch import merge_patch
+from modules.identity_access.infrastructure.users import find_executive_code
 
 # The two catalog values (relational_database migration 0021) reserved for a codeudor placeholder
 # that stands for the client themselves, not a third party -- "Firma el cliente"'s own recommended
@@ -215,16 +216,14 @@ def requires_mortgage_for(payload, operation_number):
     return bool(recommendation and recommendation["requires_mortgage"])
 
 
-# Sample pagaré/crédito numbering scheme (Estructura Numeración Pagarés y Créditos). Only one
-# placeholder executive and city exist right now -- there's no per-user executive code or cities
-# catalog yet -- so every loan reuses the same codes (all keyed to "Aldemar", the one name common
-# to all three code tables) until those exist. Promociones/Oscorp prefix with a portfolio code and
-# use that portfolio's own 2-digit executive code; Finnet/Finance (DSH) skip the portfolio prefix
-# and use a 1-letter executive code instead.
+# Pagaré/crédito numbering scheme (Estructura Numeración Pagarés y Créditos). Finnet/Finance
+# prefix with their own fund code and use their shared executive letter (one executive_portfolio_code
+# row covers both); Promociones/Oscorp skip the fund prefix and use their own two-digit executive
+# code instead -- each executive's own codes live in executive_portfolio_code (relational_database
+# migration 0027), assigned at user creation.
 CITY_CODES = {1: "01"}  # 1 = Bogotá; add more cities here as they're supported
-PORTFOLIO_CODES = {0: "PRO", 3: "OSC"}  # Promociones, Oscorp
-EXECUTIVE_CODE_BY_PORTFOLIO = {0: "10", 1: "A", 2: "A", 3: "54"}  # Promociones, Finnet, Finance, Oscorp
-PORTFOLIOS_WITH_PREFIX = {0, 3}  # Promociones, Oscorp
+PORTFOLIO_PREFIX = {1: "FGF", 2: "FP"}  # Finnet, Finance (DSH)
+CODE_GROUP_BY_PORTFOLIO = {0: "promociones", 1: "finnet_finance", 2: "finnet_finance", 3: "oscorp"}
 
 
 # shortcut: loan_data.consecutive_number (what this function receives) is only the order a loan
@@ -241,19 +240,19 @@ PORTFOLIOS_WITH_PREFIX = {0, 3}  # Promociones, Oscorp
 UNDETERMINED_CONSECUTIVE = "-----"
 
 
-def external_loan_number(portfolio_id, _consecutive_number):
-    """Portafolio-Ciudad-Ejecutivo-Consecutivo for Promociones/Oscorp, Ejecutivo-Ciudad-Consecutivo
-    for Finnet/Finance -- None until a portfolio is chosen, since the format itself depends on it.
+def external_loan_number(portfolio_id, responsible_user_id, _consecutive_number):
+    """Fondo-Ciudad-Ejecutivo-Consecutivo for Finnet/Finance, Ejecutivo-Ciudad-Consecutivo for
+    Promociones/Oscorp -- None until a portfolio is chosen, since the format itself depends on it.
     _consecutive_number is unused for now (see UNDETERMINED_CONSECUTIVE above); kept as a parameter
     since every caller already has loan_data.consecutive_number at hand for whichever loan it's
     computing this for, the same thing the future, approval-aware version of this will still need."""
     if portfolio_id is None:
         return None
     city = CITY_CODES[1]
-    executive = EXECUTIVE_CODE_BY_PORTFOLIO[portfolio_id]
+    executive = find_executive_code(responsible_user_id, CODE_GROUP_BY_PORTFOLIO[portfolio_id])
     consecutive = UNDETERMINED_CONSECUTIVE
-    if portfolio_id in PORTFOLIOS_WITH_PREFIX:
-        return f"{PORTFOLIO_CODES[portfolio_id]}{city}{executive}{consecutive}"
+    if portfolio_id in PORTFOLIO_PREFIX:
+        return f"{PORTFOLIO_PREFIX[portfolio_id]}{city}{executive}{consecutive}"
     return f"{executive}{city}{consecutive}"
 
 
