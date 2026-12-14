@@ -74,3 +74,10 @@ def search_ciiu_codes(q):
 def search_cities(q):
     with engine.connect() as connection:
         return [dict(row) for row in connection.execute(SEARCH_CITIES, {"q": q}).mappings()]
+
+
+# portfolio_id -> (legal_name, nit), for the Acta cover's lender identification line.
+def find_portfolio_entities():
+    with engine.connect() as connection:
+        rows = connection.execute(text("SELECT portfolio_id, legal_name, nit FROM portfolio"))
+        return {row.portfolio_id: (row.legal_name, row.nit) for row in rows}

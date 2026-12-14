@@ -12,7 +12,7 @@ from pypdf import PdfReader, PdfWriter
 from weasyprint import HTML
 
 from modules.client_process_data.infrastructure import object_storage
-from modules.client_process_data.infrastructure.catalogs import find_catalog
+from modules.client_process_data.infrastructure.catalogs import find_catalog, find_portfolio_entities
 from modules.client_process_data.infrastructure.process_data_entries import compute_monthly_fee
 from modules.client_process_data.infrastructure.uploads import CONTENT_TYPE_TO_FORMAT
 
@@ -69,15 +69,6 @@ def format_matricula(value):
 def money(value):
     return "$ " + f"{round(float(value)):,}".replace(",", ".")
 
-
-# shortcut: fictional placeholder NITs, one per portfolio, until the real entity data is defined.
-PORTFOLIO_ENTITIES = {
-    0: ("Promociones Empresariales S.A.S", "900.591.007-0"),
-    1: ("Finnet S.A.S", "901.234.561-7"),
-    2: ("Finance S.A.S", "901.345.672-4"),
-    3: ("Oscorp S.A.S", "901.456.783-9"),
-}
-DEFAULT_ENTITY = PORTFOLIO_ENTITIES[0]
 
 BASE_STYLE = """
 body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #222; }
@@ -594,8 +585,9 @@ def render_acta_pdf(context, payload, files, on_progress=None):
     for file in files:
         by_type[file["file_type_id"]].append(file)
 
+    portfolio_entities = find_portfolio_entities()
     portfolio_id = (payload.get("loan") or {}).get("portfolio_id")
-    entity_name, entity_nit = PORTFOLIO_ENTITIES.get(portfolio_id, DEFAULT_ENTITY)
+    entity_name, entity_nit = portfolio_entities.get(portfolio_id) or portfolio_entities[0]
 
     def fetch(file):
         return object_storage.get_object(file["storage_key"])
