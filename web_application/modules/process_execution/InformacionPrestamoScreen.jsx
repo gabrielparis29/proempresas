@@ -102,12 +102,12 @@ const GUARANTOR_FIELDS = (kinships, types, machineRequiresSelfGuarantee) => [
 ]
 
 // Groups a /files listing by file_type_id the way this screen needs it: 2/3/4 (Garantía images,
-// many each) as arrays, 7/10 (Certificado de Tradición, Información Codeudores -- one-slot types
-// per uploads.SINGLE_FILE_TYPES) as a single file or null.
+// many each) as arrays, 7/10/11 (Certificado de Tradición, Información Codeudores, Seguro contra
+// incendios -- one-slot types per uploads.SINGLE_FILE_TYPES) as a single file or null.
 function groupFiles(items) {
-  const byType = { 2: [], 3: [], 4: [], 7: null, 10: null }
+  const byType = { 2: [], 3: [], 4: [], 7: null, 10: null, 11: null }
   for (const file of items) {
-    if (file.file_type_id === 7 || file.file_type_id === 10) byType[file.file_type_id] = file
+    if (file.file_type_id === 7 || file.file_type_id === 10 || file.file_type_id === 11) byType[file.file_type_id] = file
     else if (byType[file.file_type_id]) byType[file.file_type_id].push(file)
   }
   return byType
@@ -156,16 +156,17 @@ export default function InformacionPrestamoScreen({
   const [catalogs, setCatalogs] = useState({
     loanDestinations: [], portfolios: [], personalGuaranteeKinships: [], personalGuaranteeTypes: [], propertyTypes: [], vehicleTypes: [],
   })
-  const [files, setFiles] = useState({ 2: [], 3: [], 4: [], 7: null, 10: null })
+  const [files, setFiles] = useState({ 2: [], 3: [], 4: [], 7: null, 10: null, 11: null })
   const [newImageUploadIds, setNewImageUploadIds] = useState({ 2: [], 3: [], 4: [] })
   // Let a screen-wide drop (DropOverlay) feed a file straight into whichever of these is the
   // one relevant right now, without it having to land exactly on that field's own small box.
   const codeudoresFileRef = useRef(null)
   const propertyFileRef = useRef(null)
   const propertyPhotosRef = useRef(null)
+  const fireInsuranceFileRef = useRef(null)
   const vehicularPhotosRef = useRef(null)
   const extraPhotosRef = useRef(null)
-  const [newSingleUploadIds, setNewSingleUploadIds] = useState({ 7: null, 10: null })
+  const [newSingleUploadIds, setNewSingleUploadIds] = useState({ 7: null, 10: null, 11: null })
 
   useEffect(() => {
     let cancelled = false
@@ -202,12 +203,13 @@ export default function InformacionPrestamoScreen({
         })
 
         const byType = groupFiles(filesPage.items)
-        const [property, vehicular, extra, certificate, codeudores] = await Promise.all([
+        const [property, vehicular, extra, certificate, codeudores, fireInsurance] = await Promise.all([
           ...[2, 3, 4].map((type) => withDownloadUrls(byType[type], token)),
           withDownloadUrl(byType[7], token),
           withDownloadUrl(byType[10], token),
+          withDownloadUrl(byType[11], token),
         ])
-        if (!cancelled) setFiles({ 2: property, 3: vehicular, 4: extra, 7: certificate, 10: codeudores })
+        if (!cancelled) setFiles({ 2: property, 3: vehicular, 4: extra, 7: certificate, 10: codeudores, 11: fireInsurance })
       })
       .catch(() => { if (!cancelled) setError('No se pudo cargar la información guardada.') })
       .finally(() => { if (!cancelled) setLoading(false) })
@@ -364,6 +366,7 @@ export default function InformacionPrestamoScreen({
         ...newImageUploadIds[4].map((uploadId) => ({ uploadId, fileTypeId: 4 })),
         ...(newSingleUploadIds[7] ? [{ uploadId: newSingleUploadIds[7], fileTypeId: 7 }] : []),
         ...(newSingleUploadIds[10] ? [{ uploadId: newSingleUploadIds[10], fileTypeId: 10 }] : []),
+        ...(newSingleUploadIds[11] ? [{ uploadId: newSingleUploadIds[11], fileTypeId: 11 }] : []),
       ]
       // The PATCH's own completion is already stale for co_debtors the moment file type 10 is
       // attached below -- it reflects file_counts as of the PATCH, before this loop existed. Each
@@ -381,14 +384,15 @@ export default function InformacionPrestamoScreen({
       if (toAttach.length > 0) {
         const { items } = await apiFetch(`/process-instances/${instance.process_instance_id}/files`, { token })
         const byType = groupFiles(items)
-        const [property, vehicular, extra, certificate, codeudores] = await Promise.all([
+        const [property, vehicular, extra, certificate, codeudores, fireInsurance] = await Promise.all([
           ...[2, 3, 4].map((type) => withDownloadUrls(byType[type], token)),
           withDownloadUrl(byType[7], token),
           withDownloadUrl(byType[10], token),
+          withDownloadUrl(byType[11], token),
         ])
-        setFiles({ 2: property, 3: vehicular, 4: extra, 7: certificate, 10: codeudores })
+        setFiles({ 2: property, 3: vehicular, 4: extra, 7: certificate, 10: codeudores, 11: fireInsurance })
         setNewImageUploadIds({ 2: [], 3: [], 4: [] })
-        setNewSingleUploadIds({ 7: null, 10: null })
+        setNewSingleUploadIds({ 7: null, 10: null, 11: null })
       }
 
       setDerived(response.derived)
@@ -412,7 +416,7 @@ export default function InformacionPrestamoScreen({
   // don't mark `dirty` -- FotoRapida also fires once on mount with an empty list, which would
   // otherwise autosave nothing the moment the screen opens.
   const hasNewFiles = newImageUploadIds[2].length > 0 || newImageUploadIds[3].length > 0 || newImageUploadIds[4].length > 0
-    || Boolean(newSingleUploadIds[7]) || Boolean(newSingleUploadIds[10])
+    || Boolean(newSingleUploadIds[7]) || Boolean(newSingleUploadIds[10]) || Boolean(newSingleUploadIds[11])
 
   // Autosaves a short pause after the last change instead of waiting for a Guardar click --
   // depending on the fields themselves (not just `dirty`) so a burst of edits keeps resetting the
@@ -479,6 +483,12 @@ export default function InformacionPrestamoScreen({
           label: 'Certificado de Tradición y Libertad',
           accept: isPdf,
           onDrop: (files) => propertyFileRef.current?.acceptFile(files[0]),
+        },
+        {
+          key: 'property_fire_insurance',
+          label: 'Seguro contra incendios',
+          accept: isPdf,
+          onDrop: (files) => fireInsuranceFileRef.current?.acceptFile(files[0]),
         },
         {
           key: 'property_photos',
@@ -629,6 +639,22 @@ export default function InformacionPrestamoScreen({
               existingFile={files[7]}
               onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 7: uploadId }))}
               onDelete={() => handleDeleteSingleFile(7)}
+            />
+            <CurrencyField
+              label="Valor seguro contra incendios"
+              value={propertyGuarantee.fire_insurance_value ?? ''}
+              onChange={(value) => updateProperty('fire_insurance_value', value)}
+            />
+            <SingleFileField
+              ref={fireInsuranceFileRef}
+              label="Seguro contra incendios"
+              token={token}
+              fileTypeId={11}
+              accept="application/pdf"
+              contentType="application/pdf"
+              existingFile={files[11]}
+              onChange={(uploadId) => setNewSingleUploadIds((current) => ({ ...current, 11: uploadId }))}
+              onDelete={() => handleDeleteSingleFile(11)}
             />
             <div className="field-grid-full">
               <TextField

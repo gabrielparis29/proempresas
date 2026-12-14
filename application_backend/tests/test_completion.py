@@ -26,7 +26,8 @@ COMPLETE_GUARANTEE = {
 }
 COMPLETE_PROPERTY_GUARANTEE = {
     "property_type_id": 0, "property_registration_number": "050-1234567",
-    "property_commercial_value": 100000000, "property_cadastral_value": 90000000, "description": "x",
+    "property_commercial_value": 100000000, "property_cadastral_value": 90000000,
+    "fire_insurance_value": 1200000, "description": "x",
 }
 ALL_REQUIRED_FILES = {1: 1, 5: 1, 6: 1, 8: 1, 10: 1}
 
@@ -105,6 +106,15 @@ def test_monthly_fee_adds_insurance_value_flat_on_top():
         "insurance_value": 50000,
     })
     assert with_insurance == base + 50000
+
+
+def test_monthly_fee_adds_fire_insurance_value_divided_by_the_term():
+    base = compute_monthly_fee({"loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1})
+    with_fire_insurance = compute_monthly_fee(
+        {"loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1},
+        {"fire_insurance_value": 1200000},
+    )
+    assert with_fire_insurance == base + 100000
 
 
 def test_mortgage_required_adds_property_guarantee_to_the_weighting():

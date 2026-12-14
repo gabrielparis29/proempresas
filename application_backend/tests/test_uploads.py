@@ -38,5 +38,5 @@ def test_generated_only_slot_accepts_nothing():
 
 
 def test_single_vs_multi_file_slots_match_the_architecture_table():
-    assert SINGLE_FILE_TYPES == {5, 6, 7, 8, 10}
-    assert set(ALLOWED_FORMATS_BY_TYPE) == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+    assert SINGLE_FILE_TYPES == {5, 6, 7, 8, 10, 11}
+    assert set(ALLOWED_FORMATS_BY_TYPE) == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}

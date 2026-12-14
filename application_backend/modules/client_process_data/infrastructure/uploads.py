@@ -15,13 +15,13 @@ CONTENT_TYPE_TO_FORMAT = {
 
 # Formats each slot accepts, per Architecture's "File types" table: 1 (Image, many), 2-4
 # (Image, many, one per guarantee), 5-7 (PDF, one), 8 (XLSX, one), 9 (Image or PDF, many,
-# optional), 10 (XLSX, one).
+# optional), 10 (XLSX, one), 11 (PDF, one -- Garantía Bien Inmueble's own Seguro contra incendios).
 ALLOWED_FORMATS_BY_TYPE = {
     1: {2, 3}, 2: {2, 3}, 3: {2, 3}, 4: {2, 3}, 9: {0, 2, 3},
-    5: {0}, 6: {0}, 7: {0},
+    5: {0}, 6: {0}, 7: {0}, 11: {0},
     8: {1}, 10: {1},
 }
-SINGLE_FILE_TYPES = {5, 6, 7, 8, 10}
+SINGLE_FILE_TYPES = {5, 6, 7, 8, 10, 11}
 
 # shortcut: no file size limit is documented anywhere in Architecture or the contract; 25MB
 # comfortably covers a scanned financial-statement PDF, confirmed against a real one that a 10MB

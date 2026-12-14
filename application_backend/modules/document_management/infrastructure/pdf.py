@@ -26,6 +26,7 @@ FILE_TYPE_LABELS = {
     1: "Negocio e Inventario", 2: "Garantía Inmueble", 3: "Garantía Vehicular", 4: "Garantía - Otras Prendas",
     5: "Consulta CR - Cédula + Autorización", 6: "Consulta CR", 7: "Certificado de Tradición y Libertad",
     8: "Información Financiera", 9: "Imágenes Información Financiera", 10: "Información Codeudores",
+    11: "Seguro Contra Incendios",
 }
 
 # Catalog labels come straight from each catalog's own DB table (load_catalogs), the same source
@@ -287,7 +288,7 @@ def render_references_pdf(payload, catalogs):
 
 def render_loan_pdf(payload, catalogs):
     loan = dict(payload.get("loan") or {})
-    loan["monthly_fee"] = compute_monthly_fee(loan)
+    loan["monthly_fee"] = compute_monthly_fee(loan, payload.get("property_guarantee"))
     body = "<h2>Condiciones comerciales</h2>" + fields_table(loan, [
         ("loan_destination_id", "Destino", catalogs["loan-destinations"]),
         ("intended_ciiu_code", "Actividad comercial", lambda code: ciiu_label(code, catalogs["ciiu-codes"])),
@@ -323,9 +324,10 @@ def render_guarantees_pdf(payload, catalogs, by_type):
             ("property_type_id", "Tipo", catalogs["property-types"]),
             ("property_registration_number", "No. matrícula", format_matricula),
             ("property_commercial_value", "Valor comercial", money), ("property_cadastral_value", "Valor catastral", money),
+            ("fire_insurance_value", "Valor seguro contra incendios", money),
             ("description", "Descripción"),
         ])
-        body += attachment_grid_html(by_type.get(2, []) + by_type.get(7, []))
+        body += attachment_grid_html(by_type.get(2, []) + by_type.get(7, []) + by_type.get(11, []))
     else:
         body += "<p class='muted'>Sin garantía inmueble</p>"
 

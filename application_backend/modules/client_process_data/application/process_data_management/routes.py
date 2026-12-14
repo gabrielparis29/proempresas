@@ -128,7 +128,7 @@ CONTENT_TYPES = Literal[
 
 class CreateUploadRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    file_type_id: int = Field(ge=1, le=10)
+    file_type_id: int = Field(ge=1, le=11)
     content_type: CONTENT_TYPES
     size_bytes: int = Field(ge=1)
     original_name: str = Field(min_length=1)
@@ -147,7 +147,7 @@ class UploadResponse(BaseModel):
 class AttachFileRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     upload_id: str
-    file_type_id: int = Field(ge=1, le=10)
+    file_type_id: int = Field(ge=1, le=11)
 
 
 class AttachFileResponse(BaseModel):
@@ -201,7 +201,7 @@ def get_catalog(catalog_name: str, q: str | None = None, user=Depends(current_us
 def derived_of(payload, operation_number, responsible_user_id, consecutive_number):
     loan = payload.get("loan")
     return {
-        "monthly_fee": compute_monthly_fee(loan),
+        "monthly_fee": compute_monthly_fee(loan, payload.get("property_guarantee")),
         "recommended_co_debtors": compute_recommended_co_debtors(payload.get("client"), loan, operation_number),
         "external_loan_number": external_loan_number((loan or {}).get("portfolio_id"), responsible_user_id, consecutive_number),
     }
@@ -384,7 +384,7 @@ def post_attach_file(
 
 
 @router.get("/process-instances/{process_instance_id}/files", response_model=FilesPage)
-def get_files(process_instance_id: str, file_type_id: int | None = Query(default=None, ge=0, le=10), user=Depends(current_user)):
+def get_files(process_instance_id: str, file_type_id: int | None = Query(default=None, ge=0, le=11), user=Depends(current_user)):
     header = responsible_header(parse_id(process_instance_id), user)
     return {"items": find_files(parse_id(process_instance_id), file_type_id)}
 
@@ -502,6 +502,7 @@ class PropertyGuaranteeOut(BaseModel):
     property_registration_number: str | None
     property_commercial_value: float | None
     property_cadastral_value: float | None
+    fire_insurance_value: float | None
     description: str | None
 
 

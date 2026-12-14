@@ -64,7 +64,7 @@ FIND_PERSONAL_GUARANTEES = text("""
 
 FIND_PROPERTY_GUARANTEE = text("""
     SELECT property_guarantee_id, property_type_id, property_registration_number,
-           property_commercial_value, property_cadastral_value, description
+           property_commercial_value, property_cadastral_value, fire_insurance_value, description
     FROM property_guarantee WHERE loan_id = :loan_id
 """)
 

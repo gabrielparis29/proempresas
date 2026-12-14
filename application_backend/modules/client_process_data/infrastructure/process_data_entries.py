@@ -108,7 +108,10 @@ COMMERCIAL_REFERENCE_FIELDS = [
     "name", "reference_address", "reference_contact_number", "reference_business_relation",
     "reference_birth_date", "payment_method_id", "reference_amount", "observations",
 ]
-PROPERTY_GUARANTEE_FIELDS = ["property_type_id", "property_registration_number", "property_commercial_value", "property_cadastral_value", "description"]
+PROPERTY_GUARANTEE_FIELDS = [
+    "property_type_id", "property_registration_number", "property_commercial_value", "property_cadastral_value",
+    "fire_insurance_value", "description",
+]
 VEHICULAR_GUARANTEE_FIELDS = ["vehicle_type_id", "license_plate", "market_value", "real_value", "description"]
 EXTRA_GUARANTEE_FIELDS = ["identification_number", "market_value", "real_value", "description"]
 
@@ -256,10 +259,12 @@ def external_loan_number(portfolio_id, responsible_user_id, _consecutive_number)
     return f"{executive}{city}{consecutive}"
 
 
-def compute_monthly_fee(loan):
+def compute_monthly_fee(loan, property_guarantee=None):
     """Valor cuota: French amortization plus insurance_value added flat on top (it isn't amortized,
-    just carried alongside each installment), or None until amount, term, rate and frequency are
-    all set -- insurance_value alone, with nothing to add it to, isn't a fee either."""
+    just carried alongside each installment) plus property_guarantee.fire_insurance_value divided
+    across loan_term's months first (Garantía - Bien Inmueble's own Seguro contra incendios covers
+    the whole term, not one installment), or None until amount, term, rate and frequency are all
+    set -- insurance alone, with nothing to add it to, isn't a fee either."""
     loan = loan or {}
     amount, term, rate = loan.get("loan_amount"), loan.get("loan_term"), loan.get("loan_rate")
     frequency = loan.get("loan_payment_frequency_id")
@@ -267,7 +272,8 @@ def compute_monthly_fee(loan):
         return None
     k = PAYMENTS_PER_YEAR[frequency]
     n = math.ceil(term * k / 12)
-    insurance = loan.get("insurance_value") or 0
+    fire_insurance = (property_guarantee or {}).get("fire_insurance_value") or 0
+    insurance = (loan.get("insurance_value") or 0) + fire_insurance / term
     if rate == 0:
         return round(amount / n) + insurance
     i = (1 + rate / 100) ** (1 / k) - 1

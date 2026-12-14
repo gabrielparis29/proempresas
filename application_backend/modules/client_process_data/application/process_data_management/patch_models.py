@@ -107,6 +107,7 @@ class PropertyGuaranteePatch(BaseModel):
     property_registration_number: str | None = None
     property_commercial_value: float | None = Field(default=None, gt=0)
     property_cadastral_value: float | None = Field(default=None, gt=0)
+    fire_insurance_value: float | None = Field(default=None, gt=0)
     description: str | None = None
 
 

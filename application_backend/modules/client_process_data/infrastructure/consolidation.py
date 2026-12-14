@@ -50,7 +50,7 @@ def consolidate(connection, client_id, loan_id, payload):
     loan = payload.get("loan") or {}
     _update(connection, "loan_data", "loan_id", loan_id, LOAN_CONDITIONS_FIELDS, loan)
     connection.execute(text("UPDATE loan_data SET monthly_fee = :v WHERE loan_id = :pk"),
-                        {"v": compute_monthly_fee(loan), "pk": loan_id})
+                        {"v": compute_monthly_fee(loan, payload.get("property_guarantee")), "pk": loan_id})
 
     for card in (payload.get("family_references") or {}).values():
         _insert(connection, "family_references", {"client_id": client_id}, FAMILY_REFERENCE_FIELDS, card or {})
