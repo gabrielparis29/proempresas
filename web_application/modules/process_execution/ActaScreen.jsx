@@ -58,6 +58,7 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
   const [pdfUrl, setPdfUrl] = useState('')
   const [activePage, setActivePage] = useState(1)
   const [pageCount, setPageCount] = useState(0)
+  const [loadProgress, setLoadProgress] = useState(null)
   const viewerRef = useRef(null)
   const [approving, setApproving] = useState(false)
   const [pin, setPin] = useState('')
@@ -343,8 +344,24 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
         {status != null && VIEWABLE_STATUSES.includes(status) && (
           <motion.div key="acta-ready" {...revealProps} className="acta-viewer">
             <div className="acta-pdf-pane">
-              {pdfUrl && pageCount > 0 && (
-                <div className="acta-pdf-page-indicator">{activePage} de {pageCount}</div>
+              {pdfUrl && error !== 'No se pudo cargar el PDF.' && (
+                pageCount > 0 ? (
+                  <div className="acta-pdf-page-indicator">{activePage} de {pageCount}</div>
+                ) : (
+                  <div className="acta-pdf-load-progress">
+                    <div className="acta-generation-progress">
+                      <div
+                        className="acta-generation-progress-fill"
+                        style={{ width: loadProgress?.total ? `${Math.round((loadProgress.loaded / loadProgress.total) * 100)}%` : '0%' }}
+                      />
+                    </div>
+                    <p className="text-body-small text-muted">
+                      {loadProgress?.total
+                        ? `Cargando el PDF… (${Math.round((loadProgress.loaded / loadProgress.total) * 100)}%)`
+                        : 'Cargando el PDF…'}
+                    </p>
+                  </div>
+                )
               )}
               {pdfUrl && error === 'No se pudo cargar el PDF.' && (
                 <div className="acta-pdf-error">
@@ -360,6 +377,7 @@ export default function ActaScreen({ instance, subprocessId, token, onBack, onHo
                   className="acta-pdf-frame"
                   onVisiblePageChange={setActivePage}
                   onPageCountChange={setPageCount}
+                  onLoadProgress={setLoadProgress}
                   onError={() => setError('No se pudo cargar el PDF.')}
                 />
               )}

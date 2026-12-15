@@ -8,7 +8,7 @@ const PAGE_MARGIN = 32
 // way to read its scroll position or current page from here. Rendering pages ourselves is what
 // lets ActaScreen's index highlight the section the user has actually scrolled to, not only the
 // one they last clicked, and exposes scrollToPage so clicking an index item still jumps there.
-const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisiblePageChange, onPageCountChange, onError }, ref) {
+const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisiblePageChange, onPageCountChange, onLoadProgress, onError }, ref) {
   const containerRef = useRef(null)
   const pageElsRef = useRef([])
   const pdfRef = useRef(null)
@@ -32,6 +32,7 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
     setPageCount(0)
     pageElsRef.current = []
     viewportsRef.current = []
+    onLoadProgress?.(null)
     console.log('[PdfPageViewer] loading document', url)
     // shortcut: a stalled connection (a network blip, a dead TCP connection) can leave fetch()
     // neither resolving nor rejecting, hanging the viewer forever with zero feedback -- this
@@ -51,6 +52,7 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
       .then(({ getDocument, GlobalWorkerOptions }) => {
         GlobalWorkerOptions.workerSrc = pdfWorkerUrl
         loadingTask = getDocument({ url })
+        loadingTask.onProgress = (progress) => { if (!cancelled) onLoadProgress?.(progress) }
         return loadingTask.promise
       })
       .then(async (pdf) => {
