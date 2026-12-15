@@ -115,6 +115,10 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
           </div>
         </div>
 
+        <div className="action-zone">
+          <SaveStatus dirty={saveStatus.dirty} saving={saveStatus.saving} error={saveStatus.error} onRetry={() => saveRef.current?.()} />
+        </div>
+
         <StepCounter
           active={step}
           onSelect={handleStepSelect}
@@ -136,10 +140,6 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
               {body}
             </motion.div>
           </AnimatePresence>
-        </div>
-
-        <div className="action-zone">
-          <SaveStatus dirty={saveStatus.dirty} saving={saveStatus.saving} error={saveStatus.error} onRetry={() => saveRef.current?.()} />
         </div>
       </div>
     </div>
