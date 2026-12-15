@@ -1,6 +1,7 @@
 from sqlalchemy import text
 
 from database import engine
+from modules.client_process_data.infrastructure import object_storage
 
 JOB_COUNTS = text("""
     SELECT job_status_id, count(*) AS count FROM job
@@ -19,12 +20,10 @@ WORKER_HEARTBEAT_AGE = text("""
     FROM worker_heartbeat WHERE worker_name = :worker_name
 """)
 
-STORAGE_USAGE_BY_TYPE = text("""
-    SELECT ft.description, sum(sfr.size_bytes) AS bytes
+STORAGE_FILES = text("""
+    SELECT sfr.file_id, sfr.file_type_id, ft.description, sfr.storage_key, sfr.original_name
     FROM supporting_file_reference sfr
     JOIN file_type ft USING (file_type_id)
-    GROUP BY ft.description
-    ORDER BY bytes DESC
 """)
 
 LOCKED_ACCOUNTS = text("""
@@ -85,10 +84,38 @@ def worker_heartbeat_age_seconds(worker_name="default"):
         return connection.execute(WORKER_HEARTBEAT_AGE, {"worker_name": worker_name}).scalar()
 
 
-def storage_usage():
+def _storage_files():
+    """Every supporting-file row paired with its real size in the bucket -- a stale DB row whose
+    object is gone (LocalStack's dev storage doesn't persist across resets) reads as 0 bytes /
+    missing rather than the upload-time size it no longer backs."""
     with engine.connect() as connection:
-        rows = connection.execute(STORAGE_USAGE_BY_TYPE).mappings().all()
-    return [{"file_type": row["description"], "bytes": int(row["bytes"])} for row in rows]
+        rows = connection.execute(STORAGE_FILES).mappings().all()
+    real_sizes = object_storage.list_objects("supporting-files/")
+    return [
+        {**row, "bytes": real_sizes.get(row["storage_key"], 0), "exists": row["storage_key"] in real_sizes}
+        for row in rows
+    ]
+
+
+def storage_usage():
+    totals = {}
+    for file in _storage_files():
+        if not file["exists"]:
+            continue
+        key = (file["file_type_id"], file["description"])
+        totals[key] = totals.get(key, 0) + file["bytes"]
+    return [
+        {"file_type_id": file_type_id, "file_type": description, "bytes": bytes}
+        for (file_type_id, description), bytes in sorted(totals.items(), key=lambda item: -item[1])
+    ]
+
+
+def storage_files_of_type(file_type_id):
+    return [
+        {"file_id": file["file_id"], "original_name": file["original_name"], "bytes": file["bytes"], "exists": file["exists"]}
+        for file in _storage_files()
+        if file["file_type_id"] == file_type_id
+    ]
 
 
 def open_processes_by_executive():

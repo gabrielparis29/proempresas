@@ -27,6 +27,29 @@ export default function OperacionTab({ token }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [expandedType, setExpandedType] = useState(null)
+  const [filesByType, setFilesByType] = useState({})
+  const [filesLoading, setFilesLoading] = useState(false)
+
+  function toggleType(fileTypeId) {
+    if (expandedType === fileTypeId) {
+      setExpandedType(null)
+      return
+    }
+    setExpandedType(fileTypeId)
+    if (filesByType[fileTypeId]) return
+    setFilesLoading(true)
+    apiFetch(`/admin/storage/${fileTypeId}/files`, { token })
+      .then((files) => setFilesByType((prev) => ({ ...prev, [fileTypeId]: files })))
+      .catch(() => setFilesByType((prev) => ({ ...prev, [fileTypeId]: [] })))
+      .finally(() => setFilesLoading(false))
+  }
+
+  function openFile(fileId) {
+    apiFetch(`/files/${fileId}/download-url`, { token })
+      .then(({ url }) => window.open(url, '_blank', 'noopener'))
+      .catch(() => {})
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -125,9 +148,38 @@ export default function OperacionTab({ token }) {
           <p className="ops-storage-total">{formatBytes(totalStorageBytes)}</p>
           <div className="ops-stat-list">
             {data.storage.map((row) => (
-              <div key={row.file_type} className="ops-stat-list-row">
-                <span className="text-muted">{row.file_type}</span>
-                <span>{formatBytes(row.bytes)}</span>
+              <div key={row.file_type_id} className="ops-storage-type">
+                <button
+                  type="button"
+                  className="ops-stat-list-row ops-stat-list-row-button"
+                  onClick={() => toggleType(row.file_type_id)}
+                >
+                  <span className="text-muted">{row.file_type}</span>
+                  <span>
+                    {formatBytes(row.bytes)}
+                    <i
+                      className={`fi fi-rr-caret-right ops-storage-caret${expandedType === row.file_type_id ? ' ops-storage-caret-open' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+                {expandedType === row.file_type_id && (
+                  <div className="ops-storage-files">
+                    {filesLoading && !filesByType[row.file_type_id] && <p className="text-caption text-muted">Cargando…</p>}
+                    {(filesByType[row.file_type_id] ?? []).map((file) => (
+                      <button
+                        key={file.file_id}
+                        type="button"
+                        className="ops-storage-file"
+                        disabled={!file.exists}
+                        onClick={() => openFile(file.file_id)}
+                      >
+                        <span className={file.exists ? '' : 'text-muted'}>{file.original_name}</span>
+                        <span className="text-caption text-muted">{file.exists ? formatBytes(file.bytes) : 'No disponible'}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>

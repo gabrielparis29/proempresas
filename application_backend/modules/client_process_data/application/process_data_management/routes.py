@@ -399,7 +399,7 @@ def get_file_download_url(file_id: str, user=Depends(current_user)):
     file = find_file_for_download(parse_id(file_id))
     if file is None:
         raise APIError(404, "Not Found", "not_found", "The resource was not found.")
-    if not is_involved(file["process_instance_id"], user["user_id"]):
+    if user["tier_code"] != 0 and not is_involved(file["process_instance_id"], user["user_id"]):
         raise APIError(403, "Forbidden", "not_responsible", "You are not involved in this instance.")
     url = object_storage.presigned_get_url(file["storage_key"])
     expires_at = datetime.now(timezone.utc) + timedelta(seconds=object_storage.GET_URL_EXPIRES_IN)

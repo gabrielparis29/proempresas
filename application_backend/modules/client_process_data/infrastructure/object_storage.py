@@ -63,6 +63,16 @@ def delete_object(key):
     _client.delete_object(Bucket=_bucket, Key=key)
 
 
+def list_objects(prefix):
+    """Every key under prefix, mapped to its real size in bytes -- paginated."""
+    sizes = {}
+    paginator = _client.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=_bucket, Prefix=prefix):
+        for obj in page.get("Contents", []):
+            sizes[obj["Key"]] = obj["Size"]
+    return sizes
+
+
 def bucket_reachable():
     """For the admin dashboard's service-status check -- any failure (network, credentials,
     missing bucket) just means storage reads as down, not a 500."""

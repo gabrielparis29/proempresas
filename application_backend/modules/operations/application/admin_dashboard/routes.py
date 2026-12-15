@@ -11,6 +11,7 @@ from modules.operations.infrastructure.dashboard import (
     job_queue_summary,
     open_processes_by_executive,
     security_summary,
+    storage_files_of_type,
     storage_usage,
     worker_heartbeat_age_seconds,
 )
@@ -38,8 +39,16 @@ class JobQueue(BaseModel):
 
 
 class StorageByType(BaseModel):
+    file_type_id: int
     file_type: str
     bytes: int
+
+
+class StorageFile(BaseModel):
+    file_id: UUID
+    original_name: str
+    bytes: int
+    exists: bool
 
 
 class LockedAccount(BaseModel):
@@ -88,3 +97,8 @@ def get_admin_dashboard(admin=Depends(admin_user)):
         "security": security_summary(),
         "open_processes": open_processes_by_executive(),
     }
+
+
+@router.get("/admin/storage/{file_type_id}/files", response_model=list[StorageFile])
+def get_storage_files(file_type_id: int, admin=Depends(admin_user)):
+    return storage_files_of_type(file_type_id)
