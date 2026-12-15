@@ -63,5 +63,14 @@ Load the first Administrador (safe to repeat):
 uv run --project application_backend --env-file application_backend/.env python relational_database/seed_admin.py
 ```
 
+Create the local S3 bucket and its CORS policy (safe to repeat; LocalStack
+Community has no persistence, so re-run this any time the `s3` container gets
+recreated -- e.g. after `docker-compose down` or a change to `compose.yaml` --
+and uploads start failing with a CORS error):
+
+```bash
+uv run --project application_backend --env-file application_backend/.env python relational_database/seed_object_storage.py
+```
+
 Each migration lives in the module folder that owns its tables, and they run
 in the order of their numbers, from `0001` to `0012`.
