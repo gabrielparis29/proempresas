@@ -32,7 +32,7 @@ COMPLETE_PROPERTY_GUARANTEE = {
     "property_commercial_value": 100000000, "property_cadastral_value": 90000000,
     "fire_insurance_value": 1200000, "description": "x",
 }
-ALL_REQUIRED_FILES = {1: 1, 5: 1, 6: 1, 8: 1, 10: 1}
+ALL_REQUIRED_FILES = {1: 1, 2: 1, 5: 1, 6: 1, 7: 1, 8: 1, 10: 1, 11: 1}
 
 
 def test_an_empty_payload_is_zero_percent_and_every_section_false():
@@ -85,6 +85,24 @@ def test_an_optional_map_with_an_incomplete_card_is_false():
 def test_risk_bureau_queries_needs_both_required_file_types():
     assert compute_completion({}, {5: 1})["sections"]["risk_bureau_queries"] is False
     assert compute_completion({}, {5: 1, 6: 1})["sections"]["risk_bureau_queries"] is True
+
+
+def test_property_guarantee_needs_its_documents_and_a_photo_too():
+    """Filling in every field isn't enough -- Cert. Tradición y Libertad (7), Seguro contra
+    incendios (11), and at least one foto del inmueble (2) all have to be attached too."""
+    payload = {"property_guarantee": COMPLETE_PROPERTY_GUARANTEE}
+    assert compute_completion(payload, {})["sections"]["property_guarantee"] is False
+    assert compute_completion(payload, {2: 1, 7: 1})["sections"]["property_guarantee"] is False
+    assert compute_completion(payload, {2: 1, 7: 1, 11: 1})["sections"]["property_guarantee"] is True
+
+
+def test_vehicular_and_extra_guarantee_each_need_a_photo():
+    vehicular = {"vehicle_type_id": 0, "license_plate": "ABC123", "market_value": 1, "real_value": 1, "description": "x"}
+    extra = {"identification_number": "1", "market_value": 1, "real_value": 1, "description": "x"}
+    assert compute_completion({"vehicular_guarantee": vehicular}, {})["sections"]["vehicular_guarantee"] is False
+    assert compute_completion({"vehicular_guarantee": vehicular}, {3: 1})["sections"]["vehicular_guarantee"] is True
+    assert compute_completion({"extra_guarantee": extra}, {})["sections"]["extra_guarantee"] is False
+    assert compute_completion({"extra_guarantee": extra}, {4: 1})["sections"]["extra_guarantee"] is True
 
 
 def test_monthly_fee_is_none_until_all_four_inputs_are_set():
@@ -198,7 +216,7 @@ def test_mortgage_required_does_not_need_the_co_debtors_file_either():
         "client": COMPLETE_CLIENT, "qualitative_report": COMPLETE_QUALITATIVE_REPORT,
         "loan": COMPLETE_LOAN, "property_guarantee": COMPLETE_PROPERTY_GUARANTEE,
     }
-    result = compute_completion(payload, {1: 1, 5: 1, 6: 1, 8: 1}, mortgage_required=True)  # no file 10
+    result = compute_completion(payload, {1: 1, 2: 1, 5: 1, 6: 1, 7: 1, 8: 1, 11: 1}, mortgage_required=True)  # no file 10
     assert result["percent"] == 100
 
 

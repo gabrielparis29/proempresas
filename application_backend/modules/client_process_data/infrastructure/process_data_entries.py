@@ -191,9 +191,19 @@ def compute_completion(payload, file_counts, mortgage_required=False):
         "family_references": map_section_complete(payload.get("family_references"), FAMILY_REFERENCE_FIELDS),
         "sector_references": map_section_complete(payload.get("sector_references"), SECTOR_REFERENCE_FIELDS),
         "commercial_references": map_section_complete(payload.get("commercial_references"), COMMERCIAL_REFERENCE_FIELDS),
-        "property_guarantee": fields_filled(payload.get("property_guarantee"), PROPERTY_GUARANTEE_FIELDS),
-        "vehicular_guarantee": fields_filled(payload.get("vehicular_guarantee"), VEHICULAR_GUARANTEE_FIELDS),
-        "extra_guarantee": fields_filled(payload.get("extra_guarantee"), EXTRA_GUARANTEE_FIELDS),
+        # A garantía's own fields alone aren't enough -- Bien Inmueble needs its two documents
+        # (Cert. Tradición y Libertad, Seguro contra incendios) and at least one photo, and
+        # Vehículo/Otras prendas each need at least one photo, same as activity_photos above.
+        "property_guarantee": (
+            fields_filled(payload.get("property_guarantee"), PROPERTY_GUARANTEE_FIELDS)
+            and file_counts.get(2, 0) >= 1 and file_counts.get(7, 0) >= 1 and file_counts.get(11, 0) >= 1
+        ),
+        "vehicular_guarantee": (
+            fields_filled(payload.get("vehicular_guarantee"), VEHICULAR_GUARANTEE_FIELDS) and file_counts.get(3, 0) >= 1
+        ),
+        "extra_guarantee": (
+            fields_filled(payload.get("extra_guarantee"), EXTRA_GUARANTEE_FIELDS) and file_counts.get(4, 0) >= 1
+        ),
     }
     weights = REQUIRED_SECTION_WEIGHTS
     if mortgage_required:
