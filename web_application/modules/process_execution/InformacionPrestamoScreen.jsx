@@ -657,7 +657,7 @@ export default function InformacionPrestamoScreen({
               />
             </div>
           </div>
-          <div className="field-group-label">Documentos</div>
+          <div className="field-section-divider" />
           <div className="field-grid">
             <SingleFileField
               ref={propertyFileRef}
@@ -682,7 +682,7 @@ export default function InformacionPrestamoScreen({
               onDelete={() => handleDeleteSingleFile(11)}
             />
           </div>
-          <div className="field-group-label">Fotos del inmueble</div>
+          <div className="field-section-divider" />
           <FotoRapida
             ref={propertyPhotosRef}
             key={files[2].length}
@@ -720,7 +720,7 @@ export default function InformacionPrestamoScreen({
             </div>
           </div>
 
-          <div className="field-group-label">Clasificación del préstamo</div>
+          <div className="field-section-divider" />
           <div className="field-grid">
             <SelectField
               label="Portafolio"
@@ -742,7 +742,7 @@ export default function InformacionPrestamoScreen({
             />
           </div>
 
-          <div className="field-group-label">Condiciones financieras</div>
+          <div className="field-section-divider" />
           <div className="field-grid">
             <CurrencyField label="Monto" value={loan.loan_amount ?? ''} onChange={(value) => updateLoan('loan_amount', value)} />
             <TextField
@@ -773,7 +773,7 @@ export default function InformacionPrestamoScreen({
             />
           </div>
 
-          <div className="field-group-label">Condiciones de pago</div>
+          <div className="field-section-divider" />
           <div className="field-grid">
             <SelectField
               label="Frecuencia de Pago"
