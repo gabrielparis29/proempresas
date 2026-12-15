@@ -53,7 +53,22 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
   const disabledSteps = isDraft ? ['prestamo', 'financiera'] : []
   function handleStepSelect(nextStep) {
     if (disabledSteps.includes(nextStep)) return
+    // Leaving mid-edit unmounts the current step, which cancels its pending autosave (the
+    // debounce effect's own cleanup) before it ever fires -- flushing here, through the same ref
+    // SaveStatus's Retry button already uses, is what actually saves that last edit instead of
+    // silently dropping it.
+    if (saveStatus.dirty) saveRef.current?.()
     onSelectStep(nextStep)
+  }
+
+  function handleBack() {
+    if (saveStatus.dirty) saveRef.current?.()
+    onBack()
+  }
+
+  function handleHome() {
+    if (saveStatus.dirty) saveRef.current?.()
+    onHome()
   }
 
   const bodyProps = {
@@ -73,11 +88,11 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
 
   return (
     <div className="data-entry-page">
-      <NavBar onHome={onHome} />
+      <NavBar onHome={handleHome} />
       <div className="screen-wide data-entry-screen">
         <div className="data-header">
           <div className="data-header-title">
-            <BackButton onBack={onBack} />
+            <BackButton onBack={handleBack} />
             <span className="text-heading data-header-process">{instance.process.name}</span>
             <span className="text-body text-muted">{clientName || 'Desconocido'}</span>
           </div>
