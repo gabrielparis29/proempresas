@@ -303,7 +303,7 @@ def render_loan_pdf(payload, catalogs):
         ("loan_payment_frequency_id", "Frecuencia de pago", catalogs["loan-payment-frequencies"]),
         ("portfolio_id", "Portafolio", catalogs["portfolios"]),
         ("loan_amount", "Monto", money), ("loan_term", "Plazo (meses)"), ("loan_rate", "Tasa E.A. (%)"),
-        ("payday", "Día de pago"), ("insurance_value", "Valor del seguro", money),
+        ("insurance_value", "Valor del seguro", money),
         ("fire_insurance_fee", "Seguro contra incendios por cuota", money),
         ("monthly_fee", "Cuota mensual", money),
     ])
