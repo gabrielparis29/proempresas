@@ -305,7 +305,7 @@ def render_loan_pdf(payload, catalogs):
         ("loan_amount", "Monto", money), ("loan_term", "Plazo (meses)"), ("loan_rate", "Tasa E.A. (%)"),
         ("insurance_value", "Valor del seguro", money),
         ("fire_insurance_fee", "Seguro contra incendios por cuota", money),
-        ("monthly_fee", "Cuota mensual", money),
+        ("monthly_fee", "Estimación cuota", money),
     ])
     return HTML(string=wrap_page(body)).write_pdf()
 
