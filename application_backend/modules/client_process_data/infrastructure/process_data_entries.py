@@ -95,8 +95,11 @@ QUALITATIVE_REPORT_FIELDS = [
     "investment_plan", "cash_flow_basis", "risks", "weaknesses", "strengths", "final_impressions",
 ]
 LOAN_CONDITIONS_FIELDS = [
+    # payday is left out on purpose -- it's unknown at Levantamiento (before disbursement) and is
+    # meant to be set by a later subprocess, so it must not block loan_conditions completion or
+    # get copied into loan_data until that subprocess exists.
     "loan_destination_id", "intended_ciiu_code", "loan_payment_frequency_id", "portfolio_id",
-    "loan_amount", "loan_term", "loan_rate", "payday",
+    "loan_amount", "loan_term", "loan_rate",
 ]
 PERSONAL_GUARANTEE_FIELDS = [
     "personal_guarantee_kinship_id", "name", "personal_guarantee_type_id", "user_document_type",

@@ -5,7 +5,6 @@ import { getOpenSections, setLastStep, setOpenSections } from '../../instance_na
 import { findGenerarActaTarget } from '../../required_sections.js'
 import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
-import DateField from '../../components/DateField.jsx'
 import CurrencyField from '../../components/CurrencyField.jsx'
 import PercentageField from '../../components/PercentageField.jsx'
 import CiiuField from '../../components/CiiuField.jsx'
@@ -35,7 +34,7 @@ const DEFAULT_LOAN_RATE = 2.8
 // Mirrors process_data_entries.LOAN_CONDITIONS_FIELDS -- Condiciones comerciales' own "X/9".
 const LOAN_CONDITIONS_KEYS = [
   'loan_destination_id', 'intended_ciiu_code', 'loan_payment_frequency_id', 'portfolio_id',
-  'loan_amount', 'loan_term', 'loan_rate', 'payday',
+  'loan_amount', 'loan_term', 'loan_rate',
 ]
 
 function countFilled(values, keys) {
@@ -781,20 +780,7 @@ export default function InformacionPrestamoScreen({
               onChange={(event) => updateLoan('loan_payment_frequency_id', Number(event.target.value))}
               options={LOAN_PAYMENT_FREQUENCIES}
             />
-            <DateField
-              label="Día mensual de pago"
-              format="day"
-              value={loan.payday ?? ''}
-              onChange={(event) => updateLoan('payday', Number(event.target.value))}
-            />
-          </div>
-
-          <div className="field-section-divider" />
-
-          <div className="field-grid">
-            <div className="field-grid-full">
-              <CurrencyField label="Valor primera cuota" mandatory={false} value={derived.monthly_fee ?? ''} disabled readOnly onChange={() => {}} />
-            </div>
+            <CurrencyField label="Estimación de cuota" mandatory={false} value={derived.monthly_fee ?? ''} disabled readOnly onChange={() => {}} />
           </div>
         </AccordionSection>
 
