@@ -36,23 +36,32 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
     console.log('[PdfPageViewer] loading document', url)
     // shortcut: a stalled connection (a network blip, a dead TCP connection) can leave fetch()
     // neither resolving nor rejecting, hanging the viewer forever with zero feedback -- this
-    // guarantees a visible failure instead of silence. getDocument() needs several sequential
-    // round trips to the (cross-origin, presigned) storage host to resolve a multi-page Acta --
-    // 8s was tuned against a local/LAN fetch and was cutting off real, still-succeeding loads
-    // over a real network, forcing repeated manual Reintentar presses; 30s still guarantees a
-    // visible failure instead of hanging forever, with more realistic headroom.
-    const timeoutId = setTimeout(() => {
-      if (cancelled) return
-      cancelled = true
-      console.error('[PdfPageViewer] document load timed out after 30s, aborting')
-      loadingTask?.destroy()
-      onError?.()
-    }, 30000)
+    // guarantees a visible failure instead of silence. Rearmed on every onProgress tick instead
+    // of one fixed deadline for the whole load, so a big Acta that's still genuinely downloading
+    // (just slowly) isn't cut off mid-transfer, while a connection that's gone fully silent --
+    // confirmed for real: the progress bar freezes at whatever percent it stalled on instead of
+    // climbing -- still surfaces Reintentar within 10s instead of leaving it frozen for 30.
+    let timeoutId = null
+    function armStallTimer() {
+      clearTimeout(timeoutId)
+      timeoutId = setTimeout(() => {
+        if (cancelled) return
+        cancelled = true
+        console.error('[PdfPageViewer] document load stalled (no progress for 10s), aborting')
+        loadingTask?.destroy()
+        onError?.()
+      }, 10000)
+    }
+    armStallTimer()
     import('pdfjs-dist')
       .then(({ getDocument, GlobalWorkerOptions }) => {
         GlobalWorkerOptions.workerSrc = pdfWorkerUrl
         loadingTask = getDocument({ url })
-        loadingTask.onProgress = (progress) => { if (!cancelled) onLoadProgress?.(progress) }
+        loadingTask.onProgress = (progress) => {
+          if (cancelled) return
+          armStallTimer()
+          onLoadProgress?.(progress)
+        }
         return loadingTask.promise
       })
       .then(async (pdf) => {
