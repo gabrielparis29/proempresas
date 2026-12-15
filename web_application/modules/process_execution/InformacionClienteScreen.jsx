@@ -485,8 +485,6 @@ export default function InformacionClienteScreen({
             </div>
           </div>
 
-          <div className="field-section-divider" />
-
           <div className="field-group-label">Identificación</div>
           <div className="field-grid">
             <TextField label="Nombre" value={client.client_name ?? ''} onChange={(event) => updateClient('client_name', titleCase(event.target.value))} />
@@ -536,8 +534,6 @@ export default function InformacionClienteScreen({
             />
           </div>
 
-          <div className="field-section-divider" />
-
           <div className="field-group-label">Contacto y ubicación</div>
           <div className="field-grid">
             <TextField
@@ -564,8 +560,6 @@ export default function InformacionClienteScreen({
               token={token}
             />
           </div>
-
-          <div className="field-section-divider" />
 
           <div className="field-group-label">Datos físicos</div>
           <div className="field-grid">

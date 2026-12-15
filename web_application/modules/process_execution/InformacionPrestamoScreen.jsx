@@ -713,8 +713,6 @@ export default function InformacionPrestamoScreen({
             </div>
           </div>
 
-          <div className="field-section-divider" />
-
           <div className="field-group-label">Clasificación del préstamo</div>
           <div className="field-grid">
             <SelectField
@@ -736,8 +734,6 @@ export default function InformacionPrestamoScreen({
               token={token}
             />
           </div>
-
-          <div className="field-section-divider" />
 
           <div className="field-group-label">Condiciones financieras</div>
           <div className="field-grid">
@@ -769,8 +765,6 @@ export default function InformacionPrestamoScreen({
               onChange={() => {}}
             />
           </div>
-
-          <div className="field-section-divider" />
 
           <div className="field-group-label">Condiciones de pago</div>
           <div className="field-grid">
