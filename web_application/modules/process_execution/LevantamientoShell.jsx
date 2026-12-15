@@ -94,7 +94,7 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
           <div className="data-header-title">
             <BackButton onBack={handleBack} />
             <span className="text-heading data-header-process">{instance.process.name}</span>
-            <span className="text-body text-muted">{clientName || 'Desconocido'}</span>
+            <span className="text-body text-muted data-header-client">{clientName || 'Desconocido'}</span>
           </div>
           <div className="data-header-actions">
             <div className="data-header-generar">
