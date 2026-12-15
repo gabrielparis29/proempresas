@@ -13,7 +13,11 @@ from weasyprint import HTML
 
 from modules.client_process_data.infrastructure import object_storage
 from modules.client_process_data.infrastructure.catalogs import find_catalog, find_portfolio_entities
-from modules.client_process_data.infrastructure.process_data_entries import compute_insurance_value, compute_monthly_fee
+from modules.client_process_data.infrastructure.process_data_entries import (
+    compute_fire_insurance_fee,
+    compute_insurance_value,
+    compute_monthly_fee,
+)
 from modules.client_process_data.infrastructure.uploads import CONTENT_TYPE_TO_FORMAT
 
 FORMAT_TO_CONTENT_TYPE = {value: key for key, value in CONTENT_TYPE_TO_FORMAT.items()}
@@ -37,7 +41,7 @@ FILE_TYPE_LABELS = {
 CATALOG_NAMES = [
     "client-types", "user-document-types", "kinships", "payment-methods", "loan-destinations",
     "loan-payment-frequencies", "portfolios", "property-types", "vehicle-types",
-    "personal-guarantee-kinships", "personal-guarantee-types", "ciiu-codes",
+    "personal-guarantee-kinships", "personal-guarantee-types", "ciiu-codes", "cities",
 ]
 
 
@@ -179,9 +183,11 @@ def render_basic_data_pdf(payload, catalogs):
         ("client_name", "Nombre"),
         ("user_document_type", "Tipo de documento", catalogs["user-document-types"]),
         ("client_document_number", "Número de documento"), ("birth_date", "Fecha de nacimiento"),
+        ("birth_city_id", "Ciudad de nacimiento", catalogs["cities"]),
         ("client_ciiu_code", "Código CIIU", lambda code: ciiu_label(code, catalogs["ciiu-codes"])),
         ("client_email", "Correo"),
         ("client_contact_number", "Teléfono"), ("client_main_address", "Dirección"),
+        ("main_address_city_id", "Ciudad de residencia", catalogs["cities"]),
         ("client_height", "Estatura (cm)"), ("client_weight", "Peso (kg)"),
         ("imc", "IMC", lambda v: f"{v:.1f}"),
         ("owns_real_estate", "Propiedad raíz"),
@@ -289,6 +295,7 @@ def render_references_pdf(payload, catalogs):
 def render_loan_pdf(payload, catalogs):
     loan = dict(payload.get("loan") or {})
     loan["insurance_value"] = compute_insurance_value(loan)
+    loan["fire_insurance_fee"] = compute_fire_insurance_fee(payload.get("property_guarantee"), loan)
     loan["monthly_fee"] = compute_monthly_fee(loan, payload.get("property_guarantee"))
     body = "<h2>Condiciones comerciales</h2>" + fields_table(loan, [
         ("loan_destination_id", "Destino", catalogs["loan-destinations"]),
@@ -297,6 +304,7 @@ def render_loan_pdf(payload, catalogs):
         ("portfolio_id", "Portafolio", catalogs["portfolios"]),
         ("loan_amount", "Monto", money), ("loan_term", "Plazo (meses)"), ("loan_rate", "Tasa E.A. (%)"),
         ("payday", "Día de pago"), ("insurance_value", "Valor del seguro", money),
+        ("fire_insurance_fee", "Seguro contra incendios por cuota", money),
         ("monthly_fee", "Cuota mensual", money),
     ])
     return HTML(string=wrap_page(body)).write_pdf()
@@ -321,36 +329,39 @@ def render_guarantees_pdf(payload, catalogs, by_type):
     property_guarantee = payload.get("property_guarantee")
     body += "<h3>Garantía - Bien inmueble</h3>"
     if property_guarantee:
-        body += fields_table(property_guarantee, [
+        fields = fields_table(property_guarantee, [
             ("property_type_id", "Tipo", catalogs["property-types"]),
             ("property_registration_number", "No. matrícula", format_matricula),
             ("property_commercial_value", "Valor comercial", money), ("property_cadastral_value", "Valor catastral", money),
             ("fire_insurance_value", "Valor seguro contra incendios", money),
             ("description", "Descripción"),
         ])
-        body += attachment_grid_html(by_type.get(2, []) + by_type.get(7, []) + by_type.get(11, []))
+        photos = attachment_grid_html(by_type.get(2, []) + by_type.get(7, []) + by_type.get(11, []))
+        body += f"<div class='card'>{fields}{photos}</div>"
     else:
         body += "<p class='muted'>Sin garantía inmueble</p>"
 
     vehicular_guarantee = payload.get("vehicular_guarantee")
     body += "<h3>Garantía - Vehículo</h3>"
     if vehicular_guarantee:
-        body += fields_table(vehicular_guarantee, [
+        fields = fields_table(vehicular_guarantee, [
             ("vehicle_type_id", "Tipo", catalogs["vehicle-types"]), ("license_plate", "Placa"),
             ("market_value", "Valor comercial", money), ("real_value", "Valor real", money), ("description", "Descripción"),
         ])
-        body += attachment_grid_html(by_type.get(3, []))
+        photos = attachment_grid_html(by_type.get(3, []))
+        body += f"<div class='card'>{fields}{photos}</div>"
     else:
         body += "<p class='muted'>Sin garantía vehicular</p>"
 
     extra_guarantee = payload.get("extra_guarantee")
     body += "<h3>Garantía - Otras prendas</h3>"
     if extra_guarantee:
-        body += fields_table(extra_guarantee, [
+        fields = fields_table(extra_guarantee, [
             ("identification_number", "Identificación"), ("market_value", "Valor comercial", money),
             ("real_value", "Valor real", money), ("description", "Descripción"),
         ])
-        body += attachment_grid_html(by_type.get(4, []))
+        photos = attachment_grid_html(by_type.get(4, []))
+        body += f"<div class='card'>{fields}{photos}</div>"
     else:
         body += "<p class='muted'>Sin otras prendas</p>"
 

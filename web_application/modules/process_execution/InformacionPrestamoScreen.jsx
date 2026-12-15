@@ -31,6 +31,9 @@ const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreads
 // Tasa's own starting point -- not a fixed value, just what a brand-new loan opens with.
 const DEFAULT_LOAN_RATE = 2.8
 
+// Frecuencia de Pago's own starting point -- Mensual is what almost every loan actually uses.
+const DEFAULT_LOAN_PAYMENT_FREQUENCY_ID = 1
+
 // Mirrors process_data_entries.LOAN_CONDITIONS_FIELDS -- Condiciones comerciales' own "X/9".
 const LOAN_CONDITIONS_KEYS = [
   'loan_destination_id', 'intended_ciiu_code', 'loan_payment_frequency_id', 'portfolio_id',
@@ -189,7 +192,11 @@ export default function InformacionPrestamoScreen({
         const payload = entry?.payload ?? {}
         // 2.8 is just the starting point for a brand-new loan, not a fixed value -- a loan_rate
         // already on the payload (including one explicitly cleared to null) always wins.
-        setLoan({ loan_rate: DEFAULT_LOAN_RATE, ...withoutLegacyInsuranceValue(payload.loan) })
+        setLoan({
+          loan_rate: DEFAULT_LOAN_RATE,
+          loan_payment_frequency_id: DEFAULT_LOAN_PAYMENT_FREQUENCY_ID,
+          ...withoutLegacyInsuranceValue(payload.loan),
+        })
         setClient(payload.client ?? {})
         setPersonalGuarantees(payload.personal_guarantees ?? {})
         setPropertyGuarantee(payload.property_guarantee ?? {})
