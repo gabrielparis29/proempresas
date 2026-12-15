@@ -474,19 +474,14 @@ export default function InformacionClienteScreen({
           onToggle={() => toggleSection('basic_data')}
           highlighted={highlightedSection === 'basic_data'}
         >
+          <div className="field-section-divider" />
           <div className="field-grid">
-            <div className="field-grid-full">
-              <SelectField
-                label="Tipo de cliente"
-                value={clientTypeId}
-                onChange={(event) => handleClientTypeChange(Number(event.target.value))}
-                options={CLIENT_TYPES}
-              />
-            </div>
-          </div>
-
-          <div className="field-group-label">Identificación</div>
-          <div className="field-grid">
+            <SelectField
+              label="Tipo de cliente"
+              value={clientTypeId}
+              onChange={(event) => handleClientTypeChange(Number(event.target.value))}
+              options={CLIENT_TYPES}
+            />
             <TextField label="Nombre" value={client.client_name ?? ''} onChange={(event) => updateClient('client_name', titleCase(event.target.value))} />
             {isJuridico ? (
               <DocumentNumberField
@@ -534,7 +529,7 @@ export default function InformacionClienteScreen({
             />
           </div>
 
-          <div className="field-group-label">Contacto y ubicación</div>
+          <div className="field-section-divider" />
           <div className="field-grid">
             <TextField
               label="Correo electrónico"
@@ -561,7 +556,7 @@ export default function InformacionClienteScreen({
             />
           </div>
 
-          <div className="field-group-label">Datos físicos</div>
+          <div className="field-section-divider" />
           <div className="field-grid">
             <TextField
               label={isJuridico ? 'Estatura R. Legal (cm)' : 'Estatura (cm)'}
