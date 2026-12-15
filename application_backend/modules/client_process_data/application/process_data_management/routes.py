@@ -82,6 +82,8 @@ class CoDebtorRecommendation(BaseModel):
 
 class Derived(BaseModel):
     monthly_fee: float | None
+    insurance_value: float | None
+    fire_insurance_fee: float | None
     recommended_co_debtors: CoDebtorRecommendation | None
     external_loan_number: str | None
 
