@@ -1,3 +1,5 @@
+import pytest
+
 from modules.client_process_data.infrastructure.process_data_entries import (
     SELF_GUARANTEE_KINSHIP_ID,
     compute_completion,
@@ -94,17 +96,29 @@ def test_monthly_fee_uses_loan_rate_as_the_periodic_rate_directly():
     # Verified against a real Plan de pagos (FGF01A00016): 100M/60 months/2.8% gives a 3,459,897.26
     # cuota -- loan_rate is already the periodic (here monthly) rate, not an annual rate to convert down.
     fee = compute_monthly_fee({"loan_amount": 100000000, "loan_term": 60, "loan_rate": 2.8, "loan_payment_frequency_id": 1})
-    assert fee == 3459897 + 132000  # 132000 = 100000000 * LIFE_INSURANCE_RATE (0.132%)
+    assert fee == pytest.approx(3587155.69596)
 
 
-def test_monthly_fee_at_zero_rate_is_a_flat_division_plus_auto_life_insurance():
+def test_monthly_fee_at_zero_rate_is_a_flat_division_plus_estimated_life_insurance():
     fee = compute_monthly_fee({"loan_amount": 12000, "loan_term": 12, "loan_rate": 0, "loan_payment_frequency_id": 1})
-    assert fee == 1000 + 15.84  # 15.84 = 12000 * LIFE_INSURANCE_RATE (0.132%)
+    assert fee == pytest.approx(1014.4990912)
 
 
 def test_compute_insurance_value_is_0_132_percent_of_the_loan_amount():
     assert compute_insurance_value({"loan_amount": 15000000}) == 19800
     assert compute_insurance_value({}) is None
+
+
+def test_monthly_fee_estimates_life_insurance_off_the_balance_after_one_payment():
+    # Valor del seguro de vida (compute_insurance_value) stays flat at 0.132% of loan_amount, but
+    # Valor cuota uses 0.132% of (loan_amount - this same estimated cuota) instead -- a smaller
+    # base than loan_amount, so the fee it folds into must come out lower than the old flat add-on.
+    loan = {"loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1}
+    fee = compute_monthly_fee(loan)
+    amortization = round(15000000 * 0.24 / (1 - 1.24**-12))
+    old_flat_fee = amortization + compute_insurance_value(loan)
+    assert fee < old_flat_fee
+    assert fee == pytest.approx(amortization + (15000000 - old_flat_fee) * 0.00132)
 
 
 def test_monthly_fee_adds_fire_insurance_value_divided_by_the_term():
@@ -113,7 +127,9 @@ def test_monthly_fee_adds_fire_insurance_value_divided_by_the_term():
         {"loan_amount": 15000000, "loan_term": 12, "loan_rate": 24, "loan_payment_frequency_id": 1},
         {"fire_insurance_value": 1200000},
     )
-    assert with_fire_insurance == base + 100000
+    # Not exactly +100000 anymore -- the fire insurance also feeds into the life-insurance estimate's
+    # own (loan_amount - fee) basis, so it nudges that estimate down slightly too.
+    assert with_fire_insurance == pytest.approx(base + 99868.0)
 
 
 def test_mortgage_required_adds_property_guarantee_to_the_weighting():
