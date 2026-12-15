@@ -106,7 +106,7 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
               </span>
               <button
                 type="button"
-                className={`btn-primary${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
+                className={`btn-primary btn-generar-acta${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
                 onClick={() => generarActaRef.current?.()}
               >
                 Generar Acta
