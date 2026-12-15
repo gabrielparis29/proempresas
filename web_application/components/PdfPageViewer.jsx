@@ -35,15 +35,18 @@ const PdfPageViewer = forwardRef(function PdfPageViewer({ url, className, onVisi
     console.log('[PdfPageViewer] loading document', url)
     // shortcut: a stalled connection (a network blip, a dead TCP connection) can leave fetch()
     // neither resolving nor rejecting, hanging the viewer forever with zero feedback -- this
-    // guarantees a visible failure instead of silence. 8s is still well above a normal local/LAN
-    // fetch, and the viewer's own Reintentar button makes a false-positive timeout cheap to retry.
+    // guarantees a visible failure instead of silence. getDocument() needs several sequential
+    // round trips to the (cross-origin, presigned) storage host to resolve a multi-page Acta --
+    // 8s was tuned against a local/LAN fetch and was cutting off real, still-succeeding loads
+    // over a real network, forcing repeated manual Reintentar presses; 30s still guarantees a
+    // visible failure instead of hanging forever, with more realistic headroom.
     const timeoutId = setTimeout(() => {
       if (cancelled) return
       cancelled = true
-      console.error('[PdfPageViewer] document load timed out after 8s, aborting')
+      console.error('[PdfPageViewer] document load timed out after 30s, aborting')
       loadingTask?.destroy()
       onError?.()
-    }, 8000)
+    }, 30000)
     import('pdfjs-dist')
       .then(({ getDocument, GlobalWorkerOptions }) => {
         GlobalWorkerOptions.workerSrc = pdfWorkerUrl
