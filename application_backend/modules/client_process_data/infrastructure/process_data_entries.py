@@ -286,12 +286,13 @@ def compute_fire_insurance_fee(property_guarantee, loan):
 
 def compute_monthly_fee(loan, property_guarantee=None):
     """Valor cuota (Estimación de cuota): French amortization plus Seguro contra incendios' own
-    per-cuota share, plus a life-insurance estimate -- not Valor del seguro de vida's own flat
-    0.132% of loan_amount (that field stays as-is), but 0.132% of (loan_amount - this same
-    estimated cuota), a one-step approximation of the balance after the first payment, closer to
-    what a real declining-balance life insurance looks like from the second installment on. None
-    until amount, term, rate and frequency are all set -- insurance alone, with nothing to add it
-    to, isn't a fee either.
+    per-cuota share, plus a life-insurance estimate for the *second* installment -- not Valor del
+    seguro de vida's own flat 0.132% of loan_amount (that field stays as-is), but 0.132% of the
+    balance left after the first payment's principal (amortization - loan_amount * i), exactly
+    matching a real Plan de pagos' own declining-balance life insurance from the second
+    installment on (verified against Crédito 160100137: 219,725,860/18/2% gives a 14,932,670
+    cuota, to the peso). None until amount, term, rate and frequency are all set -- insurance
+    alone, with nothing to add it to, isn't a fee either.
 
     loan_rate is already the periodic rate for loan_payment_frequency_id (e.g. 2.8 means 2.8% per
     month for a Mensual loan, M.V. -- Mes Vencido -- in the business's own convention), confirmed
@@ -305,9 +306,11 @@ def compute_monthly_fee(loan, property_guarantee=None):
     k = PAYMENTS_PER_YEAR[frequency]
     n = math.ceil(term * k / 12)
     fire_insurance = compute_fire_insurance_fee(property_guarantee, loan) or 0
-    amortization = round(amount / n) if rate == 0 else round(amount * (rate / 100) / (1 - (1 + rate / 100) ** -n))
-    first_pass_fee = amortization + (compute_insurance_value(loan) or 0) + fire_insurance
-    estimated_insurance = (amount - first_pass_fee) * LIFE_INSURANCE_RATE
+    i = rate / 100
+    amortization = round(amount / n) if rate == 0 else round(amount * i / (1 - (1 + i) ** -n))
+    principal_after_first_payment = amortization - amount * i
+    balance_after_first_payment = amount - principal_after_first_payment
+    estimated_insurance = balance_after_first_payment * LIFE_INSURANCE_RATE
     return amortization + estimated_insurance + fire_insurance
 
 
