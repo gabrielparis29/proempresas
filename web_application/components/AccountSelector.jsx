@@ -6,6 +6,11 @@ function normalize(text) {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
+function initials(name) {
+  const [first, second] = name.trim().split(/\s+/)
+  return ((first?.[0] ?? '') + (second?.[0] ?? '')).toUpperCase()
+}
+
 // Closed: shows the selected account. Open (click the closed row, or focus the input when
 // nothing's selected yet): the row becomes an empty, focused search input, and every other
 // account appears below it, filterable by name and scrolling past a certain height instead of
@@ -49,9 +54,12 @@ export default function AccountSelector({ options, value, onChange }) {
         </div>
       ) : (
         <button type="button" className="account-selector-row" onClick={() => setOpen(true)}>
-          <span className="account-selector-info">
-            <span className="text-subheading account-selector-name">{selected.name}</span>
-            <span className="text-caption account-selector-role">{selected.tier.description}</span>
+          <span className="account-selector-identity">
+            <span className="process-symbol account-avatar" aria-hidden="true">{initials(selected.name)}</span>
+            <span className="account-selector-info">
+              <span className="text-subheading account-selector-name">{selected.name}</span>
+              <span className="text-caption account-selector-role">{selected.tier.description}</span>
+            </span>
           </span>
           <i className="fi fi-rr-caret-right" aria-hidden="true" />
         </button>
@@ -80,9 +88,12 @@ export default function AccountSelector({ options, value, onChange }) {
                     setQuery('')
                   }}
                 >
-                  <span className="account-selector-info">
-                    <span className="text-body account-selector-name">{option.name}</span>
-                    <span className="text-caption account-selector-role">{option.tier.description}</span>
+                  <span className="account-selector-identity">
+                    <span className="process-symbol account-avatar" aria-hidden="true">{initials(option.name)}</span>
+                    <span className="account-selector-info">
+                      <span className="text-body account-selector-name">{option.name}</span>
+                      <span className="text-caption account-selector-role">{option.tier.description}</span>
+                    </span>
                   </span>
                 </button>
               ))}
