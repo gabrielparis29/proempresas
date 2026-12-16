@@ -99,6 +99,7 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
                 {field.type === 'select' ? (
                   <SelectField
                     label={field.label}
+                    placeholder={field.placeholder}
                     value={entry[field.key] ?? ''}
                     onChange={(event) => updateEntry(id, field.key, Number(event.target.value))}
                     options={resolve(field.options, entry)}
@@ -116,6 +117,7 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
                   // in the sibling field the backend's own PersonalGuaranteePatch pairs it with.
                   <DocumentNumberField
                     label={field.label}
+                    placeholder={field.placeholder}
                     documentType={entry.user_document_type}
                     value={entry[field.key] ?? ''}
                     onChange={(value) => updateEntry(id, field.key, value)}
@@ -124,12 +126,14 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
                 ) : field.type === 'phone' ? (
                   <PhoneField
                     label={field.label}
+                    placeholder={field.placeholder}
                     value={entry[field.key] ?? ''}
                     onChange={(value) => updateEntry(id, field.key, value)}
                   />
                 ) : field.type === 'currency' ? (
                   <CurrencyField
                     label={field.label}
+                    placeholder={field.placeholder ?? '0'}
                     value={entry[field.key] ?? ''}
                     onChange={(value) => updateEntry(id, field.key, value)}
                   />
@@ -137,6 +141,7 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
                   <TextField
                     label={field.label}
                     type={field.type === 'number' ? 'number' : 'text'}
+                    placeholder={field.placeholder}
                     value={entry[field.key] ?? ''}
                     onChange={(event) => {
                       const raw = event.target.value

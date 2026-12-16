@@ -161,9 +161,10 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
           <h1 className="text-heading">Primer contacto</h1>
         </div>
 
-        <TextField mandatory={false} label="Nombre" value={clientName} onChange={(event) => updateClientName(titleCase(event.target.value))} />
+        <TextField mandatory={false} label="Nombre" placeholder="Nombre completo" value={clientName} onChange={(event) => updateClientName(titleCase(event.target.value))} />
         <SelectField
           label="Tipo Documento"
+          placeholder="Selecciona el tipo de documento"
           value={userDocumentType}
           onChange={(event) => updateDocumentType(Number(event.target.value))}
           options={DOCUMENT_TYPES}
@@ -171,6 +172,7 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
         <DocumentNumberField
           mandatory={false}
           label="Número de identificación"
+          placeholder="Número de identificación"
           documentType={userDocumentType}
           value={documentNumber}
           onChange={updateDocumentNumber}

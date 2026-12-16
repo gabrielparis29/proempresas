@@ -80,17 +80,19 @@ const GUARANTOR_FIELDS = (kinships, types, machineRequiresSelfGuarantee) => [
     key: 'personal_guarantee_kinship_id',
     label: 'Vínculo',
     type: 'select',
+    placeholder: 'Selecciona el vínculo',
     options: kinships,
     disabled: (entry) => isSelfGuarantee(entry) && machineRequiresSelfGuarantee,
     locked: (entry) => isSelfGuarantee(entry) && machineRequiresSelfGuarantee,
   },
   // Firma personal means the codeudor IS the client -- name and document aren't a separate
   // choice, so they're filled from Datos básicos and locked the same way Tipo de codeudor is.
-  { key: 'name', label: 'Nombre completo', type: 'text', titleCase: true, disabled: isSelfGuarantee },
+  { key: 'name', label: 'Nombre completo', type: 'text', placeholder: 'Nombre completo', titleCase: true, disabled: isSelfGuarantee },
   {
     key: 'personal_guarantee_type_id',
     label: 'Tipo de codeudor',
     type: 'select',
+    placeholder: 'Selecciona el tipo',
     // Personal only ever means "this is the client's own signature" -- never a free choice for
     // anyone else's card, and always locked to it (with a lock icon, like Firma personal's own)
     // once Vínculo actually is that.
@@ -99,8 +101,8 @@ const GUARANTOR_FIELDS = (kinships, types, machineRequiresSelfGuarantee) => [
     locked: isSelfGuarantee,
   },
   // A codeudor is always a person, never a company -- NIT never applies.
-  { key: 'user_document_type', label: 'Tipo de documento', type: 'select', options: NATURAL_DOCUMENT_TYPES, disabled: isSelfGuarantee },
-  { key: 'guarantee_document_number', label: 'No. Identificación', type: 'document-number', disabled: isSelfGuarantee },
+  { key: 'user_document_type', label: 'Tipo de documento', type: 'select', placeholder: 'Selecciona el tipo de documento', options: NATURAL_DOCUMENT_TYPES, disabled: isSelfGuarantee },
+  { key: 'guarantee_document_number', label: 'No. Identificación', type: 'document-number', placeholder: 'Número de identificación', disabled: isSelfGuarantee },
 ]
 
 // Groups a /files listing by file_type_id the way this screen needs it: 2/3/4 (Garantía images,
@@ -625,33 +627,39 @@ export default function InformacionPrestamoScreen({
           <div className="field-grid">
             <SelectField
               label="Tipo Inmueble"
+              placeholder="Selecciona el tipo de inmueble"
               value={propertyGuarantee.property_type_id ?? ''}
               onChange={(event) => updateProperty('property_type_id', Number(event.target.value))}
               options={catalogs.propertyTypes}
             />
             <MatriculaInmobiliariaField
               label="No. Matrícula"
+              placeholder="050-1234567"
               value={propertyGuarantee.property_registration_number ?? ''}
               onChange={(digits) => updateProperty('property_registration_number', digits)}
             />
             <CurrencyField
               label="Valor comercial"
+              placeholder="0"
               value={propertyGuarantee.property_commercial_value ?? ''}
               onChange={(value) => updateProperty('property_commercial_value', value)}
             />
             <CurrencyField
               label="Valor catastral"
+              placeholder="0"
               value={propertyGuarantee.property_cadastral_value ?? ''}
               onChange={(value) => updateProperty('property_cadastral_value', value)}
             />
             <CurrencyField
               label="Valor seguro contra incendios"
+              placeholder="0"
               value={propertyGuarantee.fire_insurance_value ?? ''}
               onChange={(value) => updateProperty('fire_insurance_value', value)}
             />
             <div className="field-grid-full">
               <TextField
                 label="Descripción"
+                placeholder="Descripción del inmueble"
                 value={propertyGuarantee.description ?? ''}
                 onChange={(event) => updateProperty('description', event.target.value)}
               />
@@ -724,12 +732,14 @@ export default function InformacionPrestamoScreen({
           <div className="field-grid">
             <SelectField
               label="Portafolio"
+              placeholder="Selecciona un portafolio"
               value={loan.portfolio_id ?? ''}
               onChange={(event) => updateLoan('portfolio_id', Number(event.target.value))}
               options={catalogs.portfolios}
             />
             <SelectField
               label="Destino"
+              placeholder="Selecciona el destino"
               value={loan.loan_destination_id ?? ''}
               onChange={(event) => updateLoan('loan_destination_id', Number(event.target.value))}
               options={catalogs.loanDestinations}
@@ -744,15 +754,17 @@ export default function InformacionPrestamoScreen({
 
           <div className="field-section-divider" />
           <div className="field-grid">
-            <CurrencyField label="Monto" value={loan.loan_amount ?? ''} onChange={(value) => updateLoan('loan_amount', value)} />
+            <CurrencyField label="Monto" placeholder="0" value={loan.loan_amount ?? ''} onChange={(value) => updateLoan('loan_amount', value)} />
             <TextField
               label="Plazo (meses)"
               type="number"
+              placeholder="Número de meses"
               value={loan.loan_term ?? ''}
               onChange={(event) => updateLoan('loan_term', Number(event.target.value))}
             />
             <PercentageField
               label="Tasa"
+              placeholder="0.0"
               value={loan.loan_rate ?? ''}
               onChange={(value) => updateLoan('loan_rate', value)}
             />
@@ -777,6 +789,7 @@ export default function InformacionPrestamoScreen({
           <div className="field-grid">
             <SelectField
               label="Frecuencia de Pago"
+              placeholder="Selecciona la frecuencia"
               value={loan.loan_payment_frequency_id ?? ''}
               onChange={(event) => updateLoan('loan_payment_frequency_id', Number(event.target.value))}
               options={LOAN_PAYMENT_FREQUENCIES}
@@ -808,6 +821,7 @@ export default function InformacionPrestamoScreen({
           <div className="field-grid">
             <SelectField
               label="Tipo Vehículo"
+              placeholder="Selecciona el tipo de vehículo"
               value={vehicularGuarantee.vehicle_type_id ?? ''}
               onChange={(event) => updateVehicular('vehicle_type_id', Number(event.target.value))}
               options={catalogs.vehicleTypes}
@@ -820,17 +834,20 @@ export default function InformacionPrestamoScreen({
             />
             <CurrencyField
               label="Valor de mercado"
+              placeholder="0"
               value={vehicularGuarantee.market_value ?? ''}
               onChange={(value) => updateVehicular('market_value', value)}
             />
             <CurrencyField
               label="Valor real"
+              placeholder="0"
               value={vehicularGuarantee.real_value ?? ''}
               onChange={(value) => updateVehicular('real_value', value)}
             />
             <div className="field-grid-full">
               <TextField
                 label="Descripción"
+                placeholder="Descripción del vehículo"
                 value={vehicularGuarantee.description ?? ''}
                 onChange={(event) => updateVehicular('description', event.target.value)}
               />
@@ -858,22 +875,26 @@ export default function InformacionPrestamoScreen({
           <div className="field-grid">
             <TextField
               label="Identificación"
+              placeholder="Número de identificación"
               value={extraGuarantee.identification_number ?? ''}
               onChange={(event) => updateExtra('identification_number', event.target.value)}
             />
             <CurrencyField
               label="Valor de mercado"
+              placeholder="0"
               value={extraGuarantee.market_value ?? ''}
               onChange={(value) => updateExtra('market_value', value)}
             />
             <CurrencyField
               label="Valor real"
+              placeholder="0"
               value={extraGuarantee.real_value ?? ''}
               onChange={(value) => updateExtra('real_value', value)}
             />
             <div className="field-grid-full">
               <TextField
                 label="Descripción"
+                placeholder="Descripción de la prenda"
                 value={extraGuarantee.description ?? ''}
                 onChange={(event) => updateExtra('description', event.target.value)}
               />

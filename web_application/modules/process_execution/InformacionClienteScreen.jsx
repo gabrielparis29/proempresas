@@ -85,28 +85,28 @@ const QUALITATIVE_FIELDS = [
 ]
 
 const FAMILY_FIELDS = (kinships) => [
-  { key: 'reference_name', label: 'Nombre', type: 'text', titleCase: true },
-  { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone' },
-  { key: 'reference_occupation', label: 'Ocupación', type: 'text' },
-  { key: 'kinship_id', label: 'Parentesco', type: 'select', options: kinships },
-  { key: 'observations', label: 'Observaciones', type: 'text', fullWidth: true },
+  { key: 'reference_name', label: 'Nombre', type: 'text', placeholder: 'Nombre completo', titleCase: true },
+  { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone', placeholder: '310 000 0000' },
+  { key: 'reference_occupation', label: 'Ocupación', type: 'text', placeholder: 'Ocupación' },
+  { key: 'kinship_id', label: 'Parentesco', type: 'select', placeholder: 'Selecciona el parentesco', options: kinships },
+  { key: 'observations', label: 'Observaciones', type: 'text', placeholder: 'Observaciones', fullWidth: true },
 ]
 
 const SECTOR_FIELDS = [
-  { key: 'name', label: 'Nombre', type: 'text', titleCase: true },
-  { key: 'reference_address', label: 'Dirección de referencia', type: 'text' },
-  { key: 'observations', label: 'Observaciones', type: 'text', fullWidth: true },
+  { key: 'name', label: 'Nombre', type: 'text', placeholder: 'Nombre completo', titleCase: true },
+  { key: 'reference_address', label: 'Dirección de referencia', type: 'text', placeholder: 'Dirección de referencia' },
+  { key: 'observations', label: 'Observaciones', type: 'text', placeholder: 'Observaciones', fullWidth: true },
 ]
 
 const COMMERCIAL_FIELDS = (paymentMethods) => [
-  { key: 'name', label: 'Nombre', type: 'text', titleCase: true },
-  { key: 'reference_address', label: 'Dirección de referencia', type: 'text' },
-  { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone' },
-  { key: 'reference_business_relation', label: 'Relación comercial', type: 'text' },
+  { key: 'name', label: 'Nombre', type: 'text', placeholder: 'Nombre completo', titleCase: true },
+  { key: 'reference_address', label: 'Dirección de referencia', type: 'text', placeholder: 'Dirección de referencia' },
+  { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone', placeholder: '310 000 0000' },
+  { key: 'reference_business_relation', label: 'Relación comercial', type: 'text', placeholder: 'Relación comercial' },
   { key: 'reference_birth_date', label: 'Fecha de fundación', type: 'date' },
-  { key: 'payment_method_id', label: 'Forma de pago', type: 'select', options: paymentMethods },
-  { key: 'reference_amount', label: 'Monto de referencia', type: 'currency' },
-  { key: 'observations', label: 'Observaciones', type: 'text', fullWidth: true },
+  { key: 'payment_method_id', label: 'Forma de pago', type: 'select', placeholder: 'Selecciona la forma de pago', options: paymentMethods },
+  { key: 'reference_amount', label: 'Monto de referencia', type: 'currency', placeholder: '0' },
+  { key: 'observations', label: 'Observaciones', type: 'text', placeholder: 'Observaciones', fullWidth: true },
 ]
 
 // instance is the PendingItem Reanudar already has (process, client, process_instance_id) --
@@ -482,10 +482,11 @@ export default function InformacionClienteScreen({
               onChange={(event) => handleClientTypeChange(Number(event.target.value))}
               options={CLIENT_TYPES}
             />
-            <TextField label="Nombre" value={client.client_name ?? ''} onChange={(event) => updateClient('client_name', titleCase(event.target.value))} />
+            <TextField label="Nombre" placeholder="Nombre completo" value={client.client_name ?? ''} onChange={(event) => updateClient('client_name', titleCase(event.target.value))} />
             {isJuridico ? (
               <DocumentNumberField
                 label="NIT"
+                placeholder="Número de NIT"
                 documentType={0}
                 value={client.client_document_number ?? ''}
                 onChange={(value) => updateClient('client_document_number', value)}
@@ -495,12 +496,14 @@ export default function InformacionClienteScreen({
               <>
                 <SelectField
                   label="Tipo del documento"
+                  placeholder="Selecciona el tipo de documento"
                   value={client.user_document_type ?? 1}
                   onChange={(event) => updateClient('user_document_type', Number(event.target.value))}
                   options={NATURAL_DOCUMENT_TYPES}
                 />
                 <DocumentNumberField
                   label="Número del Documento"
+                  placeholder="Número de documento"
                   documentType={client.user_document_type ?? 1}
                   value={client.client_document_number ?? ''}
                   onChange={(value) => updateClient('client_document_number', value)}
@@ -534,17 +537,20 @@ export default function InformacionClienteScreen({
             <TextField
               label="Correo electrónico"
               type="email"
+              placeholder="correo@ejemplo.com"
               value={client.client_email ?? ''}
               onChange={(event) => updateClient('client_email', event.target.value.replace(/\s+/g, '').toLowerCase())}
               error={emailError(client.client_email)}
             />
             <PhoneField
               label="Número de Celular"
+              placeholder="310 000 0000"
               value={client.client_contact_number ?? ''}
               onChange={(value) => updateClient('client_contact_number', value)}
             />
             <TextField
               label="Dirección principal"
+              placeholder="Dirección principal"
               value={client.client_main_address ?? ''}
               onChange={(event) => updateClient('client_main_address', event.target.value)}
             />
@@ -561,12 +567,14 @@ export default function InformacionClienteScreen({
             <TextField
               label={isJuridico ? 'Estatura R. Legal (cm)' : 'Estatura (cm)'}
               type="number"
+              placeholder="0"
               value={client.client_height ?? ''}
               onChange={(event) => updateClient('client_height', Number(event.target.value))}
             />
             <TextField
               label={isJuridico ? 'Peso R. Legal (kg)' : 'Peso (kg)'}
               type="number"
+              placeholder="0"
               value={client.client_weight ?? ''}
               onChange={(event) => updateClient('client_weight', Number(event.target.value))}
             />
@@ -614,6 +622,7 @@ export default function InformacionClienteScreen({
                 }}
                 className="field-input field-input-textarea"
                 rows={1}
+                placeholder="Escribe tu respuesta"
                 value={qualitativeReport[field.key] ?? ''}
                 onChange={(event) => updateQualitative(field.key, event.target.value)}
               />

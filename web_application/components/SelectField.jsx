@@ -5,7 +5,7 @@ import Label from './Label.jsx'
 // locked is a small left-side lock icon for a select that's disabled because its value is fixed
 // by another field on the same card (Tipo de codeudor once Vínculo is Firma personal), not just
 // disabled in general -- the same way PhoneField's own flag badge sits to the left of its input.
-export default function SelectField({ label, mandatory = true, options, error, locked = false, ...selectProps }) {
+export default function SelectField({ label, mandatory = true, options, error, locked = false, placeholder = 'Selecciona…', ...selectProps }) {
   return (
     <label className="field">
       <Label mandatory={mandatory}>{label}</Label>
@@ -15,7 +15,7 @@ export default function SelectField({ label, mandatory = true, options, error, l
           className={`field-input field-select${error ? ' field-input-error' : ''}${locked ? ' field-select-locked' : ''}`}
           {...selectProps}
         >
-          <option value="" disabled hidden>Selecciona…</option>
+          <option value="" disabled hidden>{placeholder}</option>
           {options.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}

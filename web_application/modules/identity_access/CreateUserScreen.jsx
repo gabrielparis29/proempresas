@@ -82,15 +82,17 @@ export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
           <h1 className="text-heading">Crear usuario</h1>
         </div>
 
-        <TextField label="Nombre" value={name} onChange={(event) => setName(titleCase(event.target.value))} />
+        <TextField label="Nombre" placeholder="Nombre completo" value={name} onChange={(event) => setName(titleCase(event.target.value))} />
         <SelectField
           label="Tipo Documento"
+          placeholder="Selecciona el tipo de documento"
           value={userDocumentType}
           onChange={(event) => setUserDocumentType(Number(event.target.value))}
           options={NATURAL_DOCUMENT_TYPES}
         />
         <DocumentNumberField
           label="Número de identificación"
+          placeholder="Número de identificación"
           documentType={userDocumentType}
           value={documentNumber}
           onChange={setDocumentNumber}
@@ -100,22 +102,26 @@ export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
         <TextField
           label="Correo electrónico"
           type="email"
+          placeholder="correo@ejemplo.com"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <PhoneField label="Número de celular" value={contactNumber} onChange={setContactNumber} />
+        <PhoneField label="Número de celular" placeholder="310 000 0000" value={contactNumber} onChange={setContactNumber} />
         <TextField
           label="Código Finnet/Finance"
+          placeholder="Código Finnet/Finance"
           value={finnetFinanceCode}
           onChange={(event) => setFinnetFinanceCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1))}
         />
         <TextField
           label="Código Promociones"
+          placeholder="Código Promociones"
           value={promocionesCode}
           onChange={(event) => setPromocionesCode(event.target.value.replace(/\D/g, '').slice(0, 2))}
         />
         <TextField
           label="Código Oscorp"
+          placeholder="Código Oscorp"
           value={oscorpCode}
           onChange={(event) => setOscorpCode(event.target.value.replace(/\D/g, '').slice(0, 2))}
         />
