@@ -28,7 +28,7 @@ export default function SideMenu({ open, user, onClose, onLogout }) {
                 <i className="fi fi-rr-user" aria-hidden="true" />
               </div>
               <div className="side-menu-account-info">
-                <span className="text-heading">{user.name}</span>
+                <span className="text-body">{user.name}</span>
                 <span className="text-body-small text-muted">{user.tier.description}</span>
               </div>
             </div>
@@ -41,10 +41,8 @@ export default function SideMenu({ open, user, onClose, onLogout }) {
             </button>
 
             <p className="side-menu-disclaimer text-caption text-muted">
-              © {new Date().getFullYear()} ProEmpresas. Todos los derechos reservados. El tratamiento
-              de los datos personales de clientes y usuarios en esta plataforma está sujeto a la Ley
-              1581 de 2012 y el Decreto 1377 de 2013 de Colombia sobre protección de datos personales.
-              El acceso no autorizado o el uso indebido de esta información está prohibido.
+              © {new Date().getFullYear()} ProEmpresas. Todos los derechos reservados. Datos protegidos
+              conforme a la Ley 1581 de 2012.
             </p>
           </motion.div>
         </motion.div>
