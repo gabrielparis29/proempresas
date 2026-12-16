@@ -99,7 +99,7 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
           <div className="data-header-actions">
             <div className="data-header-generar">
               <span
-                className="text-body-small data-header-percent"
+                className="data-header-percent"
                 style={{ color: progressColor(completionPercent) }}
               >
                 {completionPercent}%
@@ -109,7 +109,8 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
                 className={`btn-primary btn-generar-acta${completionPercent < 100 ? ' btn-primary-muted' : ''}`}
                 onClick={() => generarActaRef.current?.()}
               >
-                Generar Acta
+                <i className="fi fi-rr-file-pdf" aria-hidden="true" />
+                Generar
               </button>
             </div>
           </div>
