@@ -74,13 +74,12 @@ export default function LoginScreen({ onLogin, idleLoggedOut }) {
     return (
     <>
       <NavBar />
-      <div className="screen-center auth-background">
+      <div className="screen-center">
         <div className="screen auth-card">
           <div className="screen-header auth-header">
             <i className="fi fi-rr-user" aria-hidden="true" />
-            <h1 className="text-heading">Iniciar sesión</h1>
+            <h1 className="text-subheading">Iniciar sesión</h1>
           </div>
-          <p className="text-body-small text-muted auth-subtitle">Accede a la plataforma de ProEmpresas.</p>
 
           <div className="divider" />
 

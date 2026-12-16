@@ -55,7 +55,7 @@ export default function SignUpScreen({ token, onActivated }) {
     return (
       <>
         <NavBar />
-        <div className="screen-center auth-background">
+        <div className="screen-center">
           <div className="screen auth-card">
             <p className="field-error">{loadError}</p>
           </div>
@@ -71,13 +71,12 @@ export default function SignUpScreen({ token, onActivated }) {
   return (
     <>
       <NavBar />
-      <div className="screen-center auth-background">
+      <div className="screen-center">
         <div className="screen screen-keyboard-safe auth-card">
           <div className="screen-header auth-header">
             <i className="fi fi-rr-user-add" aria-hidden="true" />
-            <h1 className="text-heading">Crear cuenta</h1>
+            <h1 className="text-subheading">Crear cuenta</h1>
           </div>
-          <p className="text-body-small text-muted auth-subtitle">Activa tu cuenta de ProEmpresas.</p>
 
           <div className="divider" />
 
