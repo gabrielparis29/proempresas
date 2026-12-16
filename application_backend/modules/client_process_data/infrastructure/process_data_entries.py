@@ -123,26 +123,14 @@ EXTRA_GUARANTEE_FIELDS = ["identification_number", "market_value", "real_value",
 # optional upload, so it is not in here.
 REQUIRED_FILE_TYPES = {"activity_photos": [1], "risk_bureau_queries": [5, 6], "financial_information": [8], "co_debtors": [10]}
 
-# Weight of each required section in completion.percent: its own field count (or, for a file
-# or repeating-group section, 1 per required file slot). Matches "every field... counts" as
-# closely as a section-level (not per-field) check can: see the M13 delivery notes for why
-# this is an approximation, same spirit as completion.percent being "approximate by design".
-REQUIRED_SECTION_WEIGHTS = {
-    "basic_data": len(BASIC_DATA_FIELDS),
-    "qualitative_report": len(QUALITATIVE_REPORT_FIELDS),
-    "activity_photos": len(REQUIRED_FILE_TYPES["activity_photos"]),
-    "loan_conditions": len(LOAN_CONDITIONS_FIELDS),
-    "personal_guarantees": 1,
-    "risk_bureau_queries": len(REQUIRED_FILE_TYPES["risk_bureau_queries"]),
-    "financial_information": len(REQUIRED_FILE_TYPES["financial_information"]),
-    "co_debtors": len(REQUIRED_FILE_TYPES["co_debtors"]),
-}
-
 PAYMENTS_PER_YEAR = {0: 52, 1: 12, 2: 1}  # loan_payment_frequency_id: 0 Semanal, 1 Mensual, 2 Anual
 
 # The 8 required section keys, in order. advance (process_execution) reuses this list so a
 # section only ever has one definition of "complete", shared with completion.percent.
-REQUIRED_SECTIONS = list(REQUIRED_SECTION_WEIGHTS)
+REQUIRED_SECTIONS = [
+    "basic_data", "qualitative_report", "activity_photos", "loan_conditions",
+    "personal_guarantees", "risk_bureau_queries", "financial_information", "co_debtors",
+]
 
 COUNT_CLIENT_OPERATIONS = text("""
     SELECT count(*) FROM loan_data
@@ -153,6 +141,13 @@ COUNT_CLIENT_OPERATIONS = text("""
 def fields_filled(data, fields):
     """"True if data is a non-empty dict with every one of fields present and non-blank."""
     return isinstance(data, dict) and bool(data) and all(data.get(field) not in (None, "") for field in fields)
+
+
+def count_filled(data, fields):
+    """How many of fields are present and non-blank in data -- completion.percent's own X of a
+    section's X/Y, the same count its accordion badge shows."""
+    data = data or {}
+    return sum(1 for field in fields if data.get(field) not in (None, ""))
 
 
 def map_section_complete(section_map, fields):
@@ -205,22 +200,35 @@ def compute_completion(payload, file_counts, mortgage_required=False):
             fields_filled(payload.get("extra_guarantee"), EXTRA_GUARANTEE_FIELDS) and file_counts.get(4, 0) >= 1
         ),
     }
-    weights = REQUIRED_SECTION_WEIGHTS
+    # completion.percent sums each mandatory section's own X/Y -- the same numbers its accordion
+    # badge shows -- instead of counting a section as all-or-nothing once every field is filled;
+    # sections/tabs above and below keep doing that for the checkmarks/Generar Acta gating,
+    # unchanged. A section with no X/Y of its own (Fotos de la actividad, Codeudores, Garantía -
+    # Bien Inmueble -- one accordion, one badge, not a fraction of some target) is worth a single
+    # point instead, and Codeudores' own point only looks at its first card, same as the user
+    # asked: "count only the first one for the percentage".
+    first_personal_guarantee = next(iter((payload.get("personal_guarantees") or {}).values()), None)
+    progress = {
+        "basic_data": (count_filled(payload.get("client"), BASIC_DATA_FIELDS), len(BASIC_DATA_FIELDS)),
+        "qualitative_report": (count_filled(payload.get("qualitative_report"), QUALITATIVE_REPORT_FIELDS), len(QUALITATIVE_REPORT_FIELDS)),
+        "activity_photos": (int(sections["activity_photos"]), 1),
+        "loan_conditions": (count_filled(payload.get("loan"), LOAN_CONDITIONS_FIELDS), len(LOAN_CONDITIONS_FIELDS)),
+        "codeudores": (int(fields_filled(first_personal_guarantee, PERSONAL_GUARANTEE_FIELDS) and sections["co_debtors"]), 1),
+        "risk_bureau_queries": ((file_counts.get(5, 0) >= 1) + (file_counts.get(6, 0) >= 1), 2),
+        "financial_information": (int(sections["financial_information"]), 1),
+    }
     if mortgage_required:
-        # A mortgage replaces co-debtors entirely -- their own Información financiera de
-        # codeudores (the XLSX, co_debtors) stops being a real requirement right along with them.
-        weights = {k: v for k, v in weights.items() if k not in ("personal_guarantees", "co_debtors")}
-        weights = {**weights, "property_guarantee": len(PROPERTY_GUARANTEE_FIELDS)}
-    if co_debtor_financials_waived:
-        weights = {k: v for k, v in weights.items() if k != "co_debtors"}
-    total_weight = sum(weights.values())
-    filled_weight = sum(weight for key, weight in weights.items() if sections[key])
+        # Same swap as sections/weights used to make: a mortgage replaces Codeudores entirely.
+        del progress["codeudores"]
+        progress["property_guarantee"] = (int(sections["property_guarantee"]), 1)
+    total = sum(y for _, y in progress.values())
+    filled = sum(x for x, _ in progress.values())
     tabs = {
         "client": sections["basic_data"] and sections["qualitative_report"] and sections["activity_photos"],
         "loan": sections["loan_conditions"] and (sections["property_guarantee"] if mortgage_required else sections["personal_guarantees"]),
         "financial": sections["risk_bureau_queries"] and sections["financial_information"] and sections["co_debtors"],
     }
-    return {"percent": round(100 * filled_weight / total_weight), "tabs": tabs, "sections": sections}
+    return {"percent": round(100 * filled / total) if total else 0, "tabs": tabs, "sections": sections}
 
 
 def requires_mortgage_for(payload, operation_number):

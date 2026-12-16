@@ -105,6 +105,40 @@ def test_vehicular_and_extra_guarantee_each_need_a_photo():
     assert compute_completion({"extra_guarantee": extra}, {4: 1})["sections"]["extra_guarantee"] is True
 
 
+def test_percent_counts_a_partly_filled_section_proportionally():
+    """loan_conditions alone, 5 of its 7 fields -- percent should credit those 5 out of the 36
+    total points across every mandatory section, not 0 just because the section isn't done."""
+    partial_loan = {
+        "loan_destination_id": 0, "intended_ciiu_code": "4711", "loan_payment_frequency_id": 1,
+        "portfolio_id": 0, "loan_amount": 15000000,
+    }
+    result = compute_completion({"loan": partial_loan}, {})
+    assert result["sections"]["loan_conditions"] is False
+    assert result["percent"] == round(100 * 5 / 36)
+
+
+def test_percent_counts_each_risk_bureau_file_separately():
+    """Only one of the two required files -- risk_bureau_queries contributes 1 of its 2 points,
+    not 0 (sections["risk_bureau_queries"] still needs both, unaffected)."""
+    result = compute_completion({}, {5: 1})
+    assert result["sections"]["risk_bureau_queries"] is False
+    assert result["percent"] == round(100 * 1 / 36)
+
+
+def test_percent_for_codeudores_only_looks_at_the_first_card():
+    """"Count only the first one": a second, complete card doesn't rescue an incomplete first
+    one, and an incomplete second card doesn't cost a complete first one its point."""
+    incomplete = {"personal_guarantee_kinship_id": 0}
+    first_incomplete = compute_completion(
+        {"personal_guarantees": {"g1": incomplete, "g2": COMPLETE_GUARANTEE}}, {10: 1},
+    )
+    assert first_incomplete["percent"] == 0
+    first_complete = compute_completion(
+        {"personal_guarantees": {"g1": COMPLETE_GUARANTEE, "g2": incomplete}}, {10: 1},
+    )
+    assert first_complete["percent"] == round(100 * 1 / 36)
+
+
 def test_monthly_fee_is_none_until_all_four_inputs_are_set():
     assert compute_monthly_fee({"loan_amount": 100}) is None
     assert compute_monthly_fee({}) is None
