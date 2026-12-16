@@ -744,12 +744,14 @@ export default function InformacionPrestamoScreen({
               onChange={(event) => updateLoan('loan_destination_id', Number(event.target.value))}
               options={catalogs.loanDestinations}
             />
-            <CiiuField
-              label="Actividad Comercial del Préstamo"
-              value={loan.intended_ciiu_code ?? ''}
-              onChange={(code) => updateLoan('intended_ciiu_code', code)}
-              token={token}
-            />
+            <div className="field-grid-full">
+              <CiiuField
+                label="Actividad Comercial del Préstamo"
+                value={loan.intended_ciiu_code ?? ''}
+                onChange={(code) => updateLoan('intended_ciiu_code', code)}
+                token={token}
+              />
+            </div>
           </div>
 
           <div className="field-section-divider" />

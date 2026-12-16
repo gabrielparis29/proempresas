@@ -524,12 +524,14 @@ export default function InformacionClienteScreen({
               onChange={(id) => updateClient('birth_city_id', id)}
               token={token}
             />
-            <CiiuField
-              label="Código CIIU"
-              value={client.client_ciiu_code ?? ''}
-              onChange={(code) => updateClient('client_ciiu_code', code)}
-              token={token}
-            />
+            <div className="field-grid-full">
+              <CiiuField
+                label="Código CIIU"
+                value={client.client_ciiu_code ?? ''}
+                onChange={(code) => updateClient('client_ciiu_code', code)}
+                token={token}
+              />
+            </div>
           </div>
 
           <div className="field-section-divider" />
