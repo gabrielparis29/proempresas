@@ -325,7 +325,7 @@ export default function InformacionFinancieraScreen({
               onDelete={() => handleDeleteSingleFile(8)}
             />
           </div>
-          <p className="text-body-small text-muted">(Opcional) Fotos o PDF de Información Financiera</p>
+          <p className="text-body-small text-muted">Fotos probatorias (Opcional)</p>
           <FotoRapida
             ref={financieraPhotosRef}
             key={files[9].length}

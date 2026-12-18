@@ -21,7 +21,7 @@
 }
 
 .nav-bar-label {
-  color: var(--content-extra-light);
+  color: rgba(0, 0, 0, 0);
   font-weight: var(--weight-regular);
   transition: color 0.15s ease;
 }
@@ -226,12 +226,12 @@
   padding: 0 var(--space-l) var(--space-9xl);
   display: flex;
   flex-direction: column;
-  gap: var(--space-l);
+  gap: var(--space-xl);
 }
 
 @media (min-width: 768px) {
   .nav-bar {
-    margin-bottom: var(--space-3xl);
+    margin-bottom: var(--space-l);
   }
 
   /* When the screen below is vertically centered, that fixed gap would just skew the
@@ -247,18 +247,13 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  padding: 0 24px;
 }
 
 @media (min-width: 768px) {
   .screen-center {
     align-items: center;
     justify-content: center;
-  }
-
-  /* Centering uses the whole box, so the bottom-only breathing room below would
-     throw it off -- drop it here since desktop has no on-screen keyboard to clear anyway. */
-  .screen-center .screen {
-    padding-bottom: 0;
   }
 }
 
@@ -316,6 +311,18 @@
 .divider {
   height: 1px;
   background: var(--color-neutral-100);
+}
+
+/* Login / Crear cuenta -- a plain elevated card on the page's normal background. */
+.auth-card {
+  background: var(--background-base-full);
+  border-radius: var(--space-xl);
+  box-shadow: 0 16px 40px rgba(23, 23, 23, 0.1);
+  padding: var(--space-xl);
+}
+
+.auth-header i {
+  color: var(--color-brand-500);
 }
 
 .account-data {
@@ -421,12 +428,17 @@
 .field-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2xs);
+  gap: var(--space-s);
+  font-weight: var(--weight-semi-bold);
 }
 
 .field-label-mark {
-  color: var(--color-red-500);
-  font-size: 0.8em;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-brand-500);
+  flex-shrink: 0;
 }
 
 .field-input {
@@ -438,8 +450,8 @@
      never showed it. A fixed height removes the ambiguous auto-sizing path entirely. */
   height: 50px;
   font-family: var(--font-body);
-  font-size: var(--fs-base);
-  padding: var(--space-m) var(--space-l);
+  font-size: var(--fs-small-base);
+  padding: var(--space-s) var(--space-l);
   border-radius: var(--space-l);
   border: 1px solid var(--color-neutral-200);
   background: var(--background-base-full);
@@ -453,7 +465,7 @@
 }
 
 .field-input:disabled {
-  background: var(--color-neutral-100);
+  background: rgba(0, 0, 0, 0.053);
   color: var(--content-disabled);
   cursor: not-allowed;
 }
@@ -532,7 +544,7 @@
 .account-selector {
   background: var(--background-base-full);
   border-radius: var(--space-l);
-  box-shadow: inset 0 0 6px rgba(23, 23, 23, 0.12);
+  box-shadow:  0 0 6px rgba(23, 23, 23, 0.12);
   overflow: hidden;
 }
 
@@ -561,6 +573,13 @@
 .account-selector-row-option {
   padding-left: var(--space-xl);
   padding-right: var(--space-xl);
+}
+
+.account-selector-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  min-width: 0;
 }
 
 .account-selector-info {
@@ -613,8 +632,7 @@
   bottom: 0;
   display: flex;
   justify-content: center;
-  padding: var(--space-l) 0;
-  border-top: 1px solid var(--color-neutral-100);
+  padding: var(--space-xs) 0;
 }
 
 .save-status {
@@ -624,7 +642,7 @@
   padding: var(--space-s) var(--space-l);
   border-radius: var(--space-9xl);
   font-family: var(--font-body);
-  font-size: var(--fs-small-base);
+  font-size: var(--fs-caption);
   font-weight: var(--weight-regular);
 }
 
@@ -738,7 +756,7 @@
 /* Generar Acta looks exactly as disabled while something required is still missing, but stays a
    real, clickable button -- an early click is what triggers its own highlight-the-gap behavior. */
 .btn-primary-muted {
-  background: var(--color-neutral-100);
+  background: rgba(0, 0, 0, 0.037);
   color: var(--content-medium);
   cursor: not-allowed;
 }
@@ -800,8 +818,8 @@
 
 .foto-rapida-item {
   position: relative;
-  width: 72px;
-  height: 72px;
+  width: 225px;
+  height: 225px;
   border-radius: var(--space-s);
   overflow: hidden;
   background: var(--color-neutral-100);
@@ -897,7 +915,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-s);
-  padding: var(--space-xs);
+  padding: var(--space-s) var(--space-l);
   border-radius: var(--space-m);
   border: 1px solid var(--color-neutral-100);
   -webkit-backdrop-filter: blur(14px);
@@ -1189,12 +1207,16 @@
   gap: var(--space-l);
 }
 
+.screen-wide.tall {
+  height: 100vh;
+}
+
 /* Same fixed-viewport pattern as .primer-contacto-page/.primer-contacto-screen: the NavBar has
    to be inside this 100dvh box (not a sibling above it) or its height pushes the box past the
    viewport and brings back page-level scroll. */
 .data-entry-page {
   height: 100vh;
-  height: 100dvh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1209,6 +1231,18 @@
   min-height: 0;
   overflow: hidden;
   padding-bottom: 0;
+}
+
+/* Desktop only: the shell is 25% taller than the viewport, and scrollable (instead of clipped) to
+   reach that extra quarter -- always loads scrolled to the top, same as any other overflow. */
+@media (min-width: 768px) {
+  .data-entry-page {
+    overflow-y: auto;
+  }
+
+  .data-entry-screen {
+    min-height: 125vh;
+  }
 }
 
 /* Wraps whichever step's own .subtabs-container + .action-zone is currently mounted, so
@@ -1239,8 +1273,8 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-l);
-  border: 1px solid var(--content-low);
-  border-radius: 15px;
+  border-top: 1px solid var(--content-extra-light);
+  border-bottom: 1px solid var(--content-extra-light);
 }
 
 .subtabs-container::-webkit-scrollbar {
@@ -1261,6 +1295,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-m);
+  overflow: visible;
 }
 
 .data-header-title {
@@ -1271,6 +1306,13 @@
 
 .data-header-process {
   text-transform: uppercase;
+  /* Two levels down the type scale from .text-heading: heading -> subheading -> base. */
+  font-size: var(--fs-base);
+}
+
+/* Two levels down from .text-body: base -> small-base -> caption. */
+.data-header-client {
+  font-size: var(--fs-caption);
 }
 
 .data-header-actions {
@@ -1279,40 +1321,39 @@
   gap: var(--space-m);
 }
 
-/* One pill: the % segment and Generar Acta button sit flush against each other, clipped to this
-   wrapper's own radius regardless of .btn-primary's own (fully rounded) corners. The clip alone
-   only rounds the pill's outer edge, though -- .btn-primary's own left corners are still rounded
-   on their inner side, leaving a gap back to the wrapper's background right at the seam between
-   the two segments, so those get flattened separately below. */
+/* Two separate controls, side by side -- no longer clipped into one shared pill. */
 .data-header-generar {
   display: flex;
-  align-items: stretch;
-  border-radius: var(--space-9xl);
-  overflow: hidden;
-}
-
-.data-header-generar .btn-primary {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  /* .btn-primary's own desktop box-shadow still peeks out above the button (its blur reaches
-     further than its downward offset), which .data-header-generar's own overflow: hidden (needed
-     to clip the pill's two segments to one shared radius) then cuts off flat right at the top
-     edge. Dropped in favor of the wrapper's own box-shadow, which isn't clipped by its own
-     overflow and already reads as one unified shadow around the whole pill. */
-  box-shadow: none;
-}
-
-.data-header-percent {
-  display: flex;
   align-items: center;
-  padding: var(--space-m) var(--space-l);
-  font-weight: var(--weight-bold);
+  gap: var(--space-l);
+}
+
+/* Generar Acta's own hook -- edit this (never .btn-primary, which Modificar/Aprobar and every
+   other primary button also use) to restyle just this button, live. :not(.btn-primary-muted)
+   is what keeps a change here from also tinting the grayed-out, not-yet-completed look --
+   .btn-primary-muted has the same specificity as .btn-generar-acta alone and sits earlier in
+   this file, so without it a plain `background` here would win over the muted gray too. */
+.btn-generar-acta:not(.btn-primary-muted) {
+  background-color: rgb(66, 120, 43);
+}
+
+.btn-generar-acta {
+  padding: var(--space-s) var(--space-l);
+  font-size: var(--fs-small-base);
+}
+
+/* Subtle on purpose: plain colored text, no pill/background -- it's a status readout next to the
+   button now, not a segment fused to it. */
+.data-header-percent {
+  font-size: var(--fs-caption);
+  font-weight: var(--weight-semi-bold);
+  letter-spacing: 0.02em;
 }
 
 .step-counter {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-m);
+  gap: var(--space-xs);
 }
 
 /* Codeudores' own two sub-tabs reuse .step-item but not .step-counter's own space-between --
@@ -1325,14 +1366,15 @@
 .step-item {
   display: inline-flex;
   align-items: center;
+  width: 100%;
   gap: var(--space-s);
   padding: var(--space-m) var(--space-xl);
-  border-radius: var(--space-l);
-  border: 1px solid var(--color-neutral-200);
+  border: none;
   background: none;
   font: inherit;
   color: var(--content-high);
   cursor: pointer;
+  border-radius: 0;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -1343,13 +1385,12 @@
 }
 
 .step-item-active {
-  border: 2px solid var(--color-brand-600);
-  box-shadow: 0px 2px 5px var(--content-medium);
+  border-bottom: 3px solid var(--color-brand-500);
+  font-weight: var(--weight-semi-bold);
 }
 
 .step-item-complete {
-  color: var(--content-full);
-  font-weight: var(--weight-semi-bold);
+  color: var(--content-medium);
 }
 
 .step-item-complete:hover:not(.step-item-disabled),
@@ -1403,8 +1444,10 @@
   top: calc(-1 * var(--space-l));
   z-index: 1;
   background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border-bottom: 1px solid rgb(255, 255, 255);
+  box-shadow: 0px 0px 8px rgb(235, 235, 235);
 }
 
 .accordion-header {
@@ -1416,7 +1459,7 @@
   padding: var(--space-l) var(--space-xl);
   background: none;
   border: none;
-  border-radius: var(--space-l) var(--space-l) 0 0;
+  border-radius: var(--space-l);
   cursor: pointer;
   font: inherit;
   color: inherit;
@@ -1463,13 +1506,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--color-neutral-200);
   color: var(--color-neutral-200);
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  font-size: 10px;
 }
 
 .accordion-badge-complete {
@@ -1477,8 +1521,9 @@
   background: var(--color-brand-500);
   color: var(--color-witish-100);
   transform: scale(1.08);
-  box-shadow: 0px 2px 6px var(--content-medium);
-  border: 0px
+  box-shadow: 0px 2px 6px var(--content-low);
+  border: 0px;
+  font-size: 10px;
 }
 
 .accordion-progress {
@@ -1503,7 +1548,7 @@
 }
 
 .accordion-body {
-  padding: 0 var(--space-xl) var(--space-xl);
+  padding:  var(--space-xl);
   display: flex;
   flex-direction: column;
   gap: var(--space-l);
@@ -1527,16 +1572,6 @@
 
 .field-grid-full {
   grid-column: 1 / -1;
-}
-
-.field-group-label {
-  font-family: var(--font-body);
-  font-size: var(--fs-caption);
-  font-weight: var(--weight-semi-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--content-low);
-  margin-bottom: var(--space-s);
 }
 
 .field-section-divider {
@@ -1608,6 +1643,10 @@
 
 .ciiu-field {
   position: relative;
+}
+
+.ciiu-field .field-input {
+  width: 100%;
 }
 
 .ciiu-field-results {
@@ -1961,64 +2000,13 @@
   gap: var(--space-s);
 }
 
-.acta-pdf-page-indicator {
-  align-self: center;
-  font-size: var(--fs-caption);
-  color: var(--content-medium);
-}
-
 .acta-pdf-frame {
   width: 100%;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-m);
-  padding: var(--space-m) 0;
   background: var(--color-neutral-100);
   border: 1px solid var(--color-neutral-100);
   border-radius: var(--space-l);
-}
-
-/* Same shape as .acta-pdf-frame -- takes its place when the PDF fails to load instead of
-   leaving the pane blank with the only sign of trouble buried below the whole layout. */
-.acta-pdf-error {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-l);
-  text-align: center;
-  padding: var(--space-xl);
-  background: var(--color-neutral-100);
-  border: 1px solid var(--color-neutral-100);
-  border-radius: var(--space-l);
-}
-
-.acta-pdf-error i {
-  font-size: 40px;
-  color: var(--content-negative);
-}
-
-.acta-pdf-error p {
-  max-width: 320px;
-}
-
-.pdf-page {
-  flex-shrink: 0;
-}
-
-.pdf-page canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--background-base-full);
-  box-shadow: 0 1px 4px rgba(23, 23, 23, 0.2);
 }
 
 /* Capped to the same height as its sibling .acta-pdf-frame (and .acta-loading-index's own
@@ -2170,6 +2158,8 @@
 .acta-index-actions {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  align-items: center;
   gap: var(--space-s);
   padding: var(--space-l);
   border-top: 1px solid var(--color-neutral-100);
@@ -2251,6 +2241,8 @@
   padding: var(--space-2xl) var(--space-l);
   background: var(--background-base-full);
   box-shadow: -4px 0 16px rgba(23, 23, 23, 0.12);
+  border-top-left-radius: var(--space-m);
+  border-bottom-left-radius: var(--space-m);
 }
 
 .side-menu-account {
@@ -2283,8 +2275,8 @@
   justify-content: center;
   gap: var(--space-s);
   font-family: var(--font-body);
-  font-size: var(--fs-base);
-  font-weight: var(--weight-bold);
+  font-size: var(--fs-small-base);
+  font-weight: var(--weight-regular);
   padding: var(--space-m) var(--space-xl);
   border-radius: var(--space-9xl);
   border: none;
@@ -2305,6 +2297,8 @@
 .side-menu-disclaimer {
   margin-top: auto;
   line-height: 1.4;
+  text-align: center;
+  font-weight: var(--weight-regular);
 }
 
 .historial {
@@ -2627,4 +2621,54 @@
   display: flex;
   justify-content: space-between;
   font-size: var(--fs-caption);
+}
+
+.ops-stat-list-row-button {
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+
+.ops-stat-list-row-button span:last-child {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.ops-storage-caret {
+  transition: transform 0.15s ease;
+}
+
+.ops-storage-caret-open {
+  transform: rotate(90deg);
+}
+
+.ops-storage-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-xs) 0 var(--space-xs) var(--space-l);
+}
+
+.ops-storage-file {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-m);
+  width: 100%;
+  background: none;
+  border: none;
+  padding: var(--space-2xs) 0;
+  font: inherit;
+  font-size: var(--fs-caption);
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.ops-storage-file:disabled {
+  cursor: not-allowed;
 }

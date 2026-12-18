@@ -9,7 +9,7 @@ import PINDigit from './PINDigit.jsx'
 // -- any click that isn't itself asking for focus (a button, a link, another field) hands focus
 // straight back, so a click on the background, a label or a heading never silently loses it.
 // Leave it off on a screen with more than one PINInput (two fields would fight over every click).
-export default function PINInput({ value, onChange, length = 4, size = 'responsive', autoFocus = true, keepFocus = false }) {
+export default function PINInput({ value, onChange, length = 4, size, autoFocus = true, keepFocus = false }) {
   const inputRef = useRef(null)
   const [focused, setFocused] = useState(false)
 
@@ -57,7 +57,7 @@ export default function PINInput({ value, onChange, length = 4, size = 'responsi
       <input
         ref={inputRef}
         className="pin-input-hidden"
-        type="password"
+        type="ptext"
         inputMode="numeric"
         autoComplete="off"
         maxLength={length}

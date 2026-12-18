@@ -89,12 +89,12 @@ export default function SignUpScreen({ token, onActivated }) {
 
           <div className="pin-section">
             <h2 className="text-body-small">Genera tu PIN</h2>
-            <PINInput value={pin} onChange={setPin} />
+            <PINInput value={pin} onChange={setPin} size="s"/>
           </div>
 
           <div className="pin-section">
             <h2 className="text-body-small">Confirma tu PIN</h2>
-            <PINInput value={confirmPin} onChange={setConfirmPin} autoFocus={pin.length === 4} />
+            <PINInput value={confirmPin} onChange={setConfirmPin} size="s" autoFocus={pin.length === 4} />
           </div>
 
           {error && <p className="field-error">{error}</p>}

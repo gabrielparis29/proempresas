@@ -1,7 +1,7 @@
 /* Generated from the Figma "Color Primitives" / "Color Tokens" / "Spacing" /
    "Type Primitives" / "Type Tokens" variable collections (exported 2026-11-18). */
 
-@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root {
   /* --- Color primitives --- */
@@ -121,8 +121,8 @@
   --space-17xl: 180px;
 
   /* --- Type primitives --- */
-  --font-body: 'Figtree', sans-serif;
-  --font-title: 'Inter', sans-serif;
+    --font-body: 'Plus Jakarta Sans', sans-serif;
+  --font-title: 'Space Grotesk', sans-serif;
   --weight-bold: 700;
   --weight-medium: 500;
   --weight-regular: 400;
@@ -228,8 +228,8 @@
     --fs-subtitle: 22px;
     --fs-heading: 20px;
     --fs-subheading: 20px;
-    --fs-base: 15px;
-    --fs-bold: 15px;
+    --fs-base: 18px;
+    --fs-bold: 18px;
     --fs-small-base: 12px;
     --fs-small-bold: 12px;
     --fs-caption: 12px;

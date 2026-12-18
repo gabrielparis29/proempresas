@@ -77,11 +77,8 @@ export default function LoginScreen({ onLogin, idleLoggedOut }) {
       <div className="screen-center">
         <div className="screen auth-card">
           <div className="screen-header auth-header">
-            <i className="fi fi-rr-user" aria-hidden="true" />
-            <h1 className="text-subheading">Iniciar sesión</h1>
+            <h1 className="text-body-small-bold">Iniciar sesión</h1>
           </div>
-
-          <div className="divider" />
 
           {idleLoggedOut && <p className="text-body-small text-negative">Tu sesión se cerró por inactividad.</p>}
 
@@ -97,7 +94,6 @@ export default function LoginScreen({ onLogin, idleLoggedOut }) {
 
           {userId && (
             <div className="pin-section">
-              <h2 className="text-body-small text-mobile-body ">Introduce tu PIN</h2>
               {/* key={userId}: picking a different account is a button click, which blurs the PIN
                   input like any other click away from it -- remounting on the new account re-runs
                   PINInput's own auto-focus so typing can resume immediately, the focus ring (its
