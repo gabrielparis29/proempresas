@@ -35,7 +35,7 @@ which it generates):
 |---|---|
 | `DATABASE_URL` | from step 2 |
 | `S3_*` | from step 4 |
-| `SMTP_*`, `MAIL_FROM` | from step 5 |
+| `RESEND_API_KEY`, `MAIL_FROM` | from step 5 |
 | `APP_BASE_URL` | your Pages URL, no trailing slash |
 | `ALLOWED_ORIGINS` | your Pages URL, no trailing slash |
 
@@ -65,16 +65,19 @@ Policy, add:
 ]
 ```
 
-## 5. Email (pick one)
+## 5. Email (Resend)
 
-**Gmail (recommended -- real inbox, no new account):** turn on 2-Step Verification on
-your Google account, create an App Password, then:
-`SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USERNAME=<your gmail address>`,
-`SMTP_PASSWORD=<the app password>`, `MAIL_FROM=<your gmail address>`.
+Render's free plan blocks outbound SMTP entirely (ports 25/465/587), so production email
+goes through Resend's HTTPS API instead -- Gmail/Mailtrap SMTP won't work from Render at
+any plan below Starter.
 
-**Mailtrap (fallback -- free, instant, but mail only ever lands in Mailtrap's own test
-inbox, not a real one):** free account at mailtrap.io -> Email Testing -> use the SMTP
-credentials it shows you.
+Free account at resend.com (sign up with your own email) -> API Keys -> create one. Then:
+`RESEND_API_KEY=<the key>`, `MAIL_FROM=onboarding@resend.dev`.
+
+Without verifying your own domain, Resend can only deliver to the email address on your
+Resend account -- fine here, since the one admin being activated is that same address. To
+email anyone else, verify a domain under resend.com/domains and use an address on it for
+`MAIL_FROM` instead.
 
 ## 6. Migrate + bootstrap the one real admin
 

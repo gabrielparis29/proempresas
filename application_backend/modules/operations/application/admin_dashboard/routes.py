@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from database import database_reachable
-from mailer import smtp_reachable
+from mailer import email_service_reachable
 from modules.client_process_data.infrastructure.object_storage import bucket_reachable
 from modules.identity_access.application.authentication_access_control.current_user import admin_user
 from modules.operations.infrastructure.dashboard import (
@@ -89,7 +89,7 @@ def get_admin_dashboard(admin=Depends(admin_user)):
             "api": True,
             "database": database_reachable(),
             "storage": bucket_reachable(),
-            "email": smtp_reachable(),
+            "email": email_service_reachable(),
             "worker": heartbeat_age is not None and heartbeat_age < WORKER_HEARTBEAT_TIMEOUT_SECONDS,
         },
         "jobs": jobs,
