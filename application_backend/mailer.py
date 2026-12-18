@@ -8,6 +8,10 @@ from email.message import EmailMessage
 # through Resend's HTTPS API instead (set via RESEND_API_KEY). Local dev keeps using Mailpit over
 # plain SMTP, so both paths stay here rather than dropping local email capture.
 
+# Resend sits behind Cloudflare, which fingerprints and blocks urllib's default User-Agent
+# ("Python-urllib/3.x") as a bot (error 1010) -- any non-default value avoids it.
+_USER_AGENT = "proempresas-backend/1.0"
+
 
 def send_email(to, subject, body):
     if "RESEND_API_KEY" in os.environ:
@@ -25,6 +29,7 @@ def _send_via_resend(to, subject, body):
         headers={
             "Authorization": f"Bearer {os.environ['RESEND_API_KEY']}",
             "Content-Type": "application/json",
+            "User-Agent": _USER_AGENT,
         },
     )
     urllib.request.urlopen(request, timeout=10).close()
@@ -46,7 +51,10 @@ def email_service_reachable():
     if "RESEND_API_KEY" in os.environ:
         request = urllib.request.Request(
             "https://api.resend.com/domains",
-            headers={"Authorization": f"Bearer {os.environ['RESEND_API_KEY']}"},
+            headers={
+                "Authorization": f"Bearer {os.environ['RESEND_API_KEY']}",
+                "User-Agent": _USER_AGENT,
+            },
         )
         try:
             with urllib.request.urlopen(request, timeout=5) as response:
