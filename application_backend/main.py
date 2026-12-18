@@ -1,5 +1,8 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 
 from errors import APIError, api_error, internal_error, validation_error, not_found
 from modules.client_process_data.application.process_data_management.routes import router as process_data_router
@@ -17,6 +20,15 @@ from modules.document_management.application.document_review_approval.routes imp
 from modules.operations.application.admin_dashboard.routes import router as admin_dashboard_router
 
 app = FastAPI(title="ProEmpresas API", description="API for ProEmpresas application", version="0.1.0")
+# The frontend and API are on different origins once the frontend is on GitHub Pages, so the
+# browser needs explicit CORS headers -- and the refresh-token cookie needs allow_credentials.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.environ["ALLOWED_ORIGINS"].split(","),
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-Client-Viewport"],
+)
 app.include_router(auth_router, prefix="/api/v1", tags=["identity-and-access"])
 app.include_router(activation_router, prefix="/api/v1", tags=["identity-and-access"])
 app.include_router(users_router, prefix="/api/v1", tags=["identity-and-access"])

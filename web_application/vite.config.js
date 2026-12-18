@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 // Proxies /api/v1 to the backend so the browser only ever talks to one origin:
 // no CORS setup needed, and the httpOnly refresh cookie works like it will in production.
 export default defineConfig({
+  // GitHub Pages serves a project site from /<repo-name>/, not /; deploy-pages.yml sets this.
+  base: process.env.VITE_BASE_PATH || '/',
   plugins: [react()],
   server: {
     proxy: {

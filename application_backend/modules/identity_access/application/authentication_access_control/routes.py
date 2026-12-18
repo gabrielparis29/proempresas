@@ -84,7 +84,9 @@ def start_session(response, user, refresh_token):
         path="/api/v1/auth",
         secure=True,
         httponly=True,
-        samesite="strict",
+        # "none" (not "strict") because the frontend is on a different site once it's on GitHub
+        # Pages; Secure is already required for that and was already set.
+        samesite="none",
     )
     return {
         "access_token": create_access_token(user["user_id"], user["tier_code"]),
@@ -128,7 +130,7 @@ def refresh(response: Response, refresh_token: str | None = Cookie(default=None)
 def logout(response: Response, user=Depends(current_user), refresh_token: str | None = Cookie(default=None)):
     if refresh_token:
         revoke_session(refresh_token, user["user_id"])
-    response.delete_cookie("refresh_token", path="/api/v1/auth", secure=True, httponly=True, samesite="strict")
+    response.delete_cookie("refresh_token", path="/api/v1/auth", secure=True, httponly=True, samesite="none")
     
     
 

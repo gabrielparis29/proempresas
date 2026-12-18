@@ -1,4 +1,6 @@
-const BASE = "/api/v1"
+// Relative in local dev (Vite proxies it, same origin). On GitHub Pages the API is a different
+// origin entirely, so the build needs VITE_API_BASE_URL baked in (see deploy-pages.yml).
+const BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1"
 
 // Below 768px counts as phone, matching the X-Client-Viewport rules the backend enforces.
 export function getViewport() {
@@ -24,6 +26,7 @@ async function rawFetch(path, {method = 'GET', body, token, headers: extraHeader
     const response = await fetch(BASE + path, {
         method,
         headers,
+        credentials: 'include',
         body: body === undefined ? undefined : JSON.stringify(body),
     })
     const data = response.status === 204 ? null : await response.json()
