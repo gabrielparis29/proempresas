@@ -128,6 +128,11 @@ export default function InformacionClienteScreen({
   const [error, setError] = useState(redirectError || '')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+  // Sets just before the create-branch of handleSave below assigns a freshly minted instanceId --
+  // the effect below reads and clears it so that one re-run skips its own refetch, instead of
+  // overwriting client/qualitativeReport/etc. with the server's not-yet-fully-saved snapshot of
+  // the very data this same handleSave call is about to go on and PATCH in.
+  const justCreatedRef = useRef(false)
   const [dirty, setDirty] = useState(false)
   const [open, setOpen] = useState(() => getOpenSections(instanceId, 'cliente') ?? { basic_data: true })
 
@@ -159,6 +164,10 @@ export default function InformacionClienteScreen({
   }, [token])
 
   useEffect(() => {
+    if (justCreatedRef.current) {
+      justCreatedRef.current = false
+      return undefined
+    }
     // A draft (no instanceId yet) has nothing saved to fetch -- just Tipo de cliente/documento's
     // own default, the same one a saved entry missing both keys gets backfilled below.
     if (!instanceId) {
@@ -351,6 +360,7 @@ export default function InformacionClienteScreen({
           },
         })
         id = created.process_instance_id
+        justCreatedRef.current = true
         setInstanceId(id)
         onInstanceCreated?.(id)
         pendingUploadIds = [] // already attached by the create call above
@@ -617,6 +627,9 @@ export default function InformacionClienteScreen({
                 {index + 1}. {field.title} {field.hint && <span className="text-muted">{field.hint}</span>}
               </Label>
               <textarea
+                // shortcut: scrollHeight reflects the typed value, not the placeholder, so an
+                // empty field won't grow to fit a placeholder that wraps to 2+ lines -- fine
+                // while it's this short, revisit with a mirrored measuring element if it grows.
                 ref={(el) => {
                   if (!el) return
                   el.style.height = 'auto'

@@ -475,10 +475,18 @@
 }
 
 /* Informe cualitativo's own textarea -- grows with its content (height set inline from
-   scrollHeight) instead of .field-input's fixed 50px, but never wider than the field. */
+   scrollHeight) instead of .field-input's fixed 50px, but never wider than the field. A
+   <textarea>'s content always sits at its top edge (unlike <input>, which centers it natively),
+   so plain top/bottom padding left a single line sitting high in the 50px pill. padding-block is
+   calculated instead so one line centers exactly like every other field, and -- since the ref
+   callback grows height from scrollHeight on top of this same fixed padding -- a second line
+   adds height in the middle while top/bottom padding stay equal, keeping it symmetric as it
+   grows. (1lh has wide support; 1em is just the fallback for a browser without it.) */
 .field-input-textarea {
   height: auto;
   min-height: 50px;
+  padding-block: calc((50px - 1em) / 2);
+  padding-block: calc((50px - 1lh) / 2);
   resize: none;
   overflow: hidden;
   width: 100%;

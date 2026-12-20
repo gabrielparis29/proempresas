@@ -11,6 +11,14 @@
   box-sizing: border-box;
 }
 
+/* Every placeholder, app-wide, on the same token -- without this, the color comes from each
+   browser's own UA stylesheet instead, which isn't the same gray across Chrome/Safari/Firefox. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--content-low);
+  opacity: 1;
+}
+
 body {
   margin: 0;
   font-family: var(--font-body), sans-serif;
