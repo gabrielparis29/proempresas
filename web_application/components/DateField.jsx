@@ -1,4 +1,5 @@
 import Label from './Label.jsx'
+import { isFulfilled } from '../field_fulfillment.js'
 
 // Years elapsed from an ISO "YYYY-MM-DD" to today, the plain calendar-age way (doesn't count this
 // year until the month/day have actually come up) -- e.g. 1998-12-01 is 28 on 2026-12-02, but
@@ -23,12 +24,15 @@ export function ageInYears(isoDate) {
 // shows its +57 prefix -- for Fecha de nacimiento/fundación, never for a date with no "age" to
 // speak of (Fecha de Pago, a reference's own date). It's purely a display hint: the value itself
 // is unaffected, and nothing here enforces any minimum/maximum age.
-export default function DateField({ label, mandatory = true, error, format = 'full', showAge = false, value, ...inputProps }) {
+export default function DateField({ label, mandatory = true, error, fulfilled, format = 'full', showAge = false, value, ...inputProps }) {
   const age = showAge ? ageInYears(value) : null
+  const applicable = mandatory && !inputProps.disabled
+  const done = applicable && isFulfilled(value, fulfilled)
+  const inputClassName = `field-input date-field${applicable && !done ? ' field-input-pending' : ''}${error ? ' field-input-error' : ''}`
 
   return (
     <label className="field">
-      <Label mandatory={mandatory}>{label}</Label>
+      <Label mandatory={mandatory && !done}>{label}</Label>
       {format === 'day' ? (
         <input
           type="number"
@@ -36,7 +40,7 @@ export default function DateField({ label, mandatory = true, error, format = 'fu
           max={31}
           placeholder="DD"
           value={value}
-          className={`field-input date-field${error ? ' field-input-error' : ''}`}
+          className={inputClassName}
           {...inputProps}
         />
       ) : showAge ? (
@@ -47,10 +51,10 @@ export default function DateField({ label, mandatory = true, error, format = 'fu
               <span className="date-field-age-divider" />
             </span>
           )}
-          <input type="date" value={value} className={`field-input date-field${error ? ' field-input-error' : ''}`} {...inputProps} />
+          <input type="date" value={value} className={inputClassName} {...inputProps} />
         </span>
       ) : (
-        <input type="date" value={value} className={`field-input date-field${error ? ' field-input-error' : ''}`} {...inputProps} />
+        <input type="date" value={value} className={inputClassName} {...inputProps} />
       )}
       {error && <span className="field-error">{error}</span>}
     </label>

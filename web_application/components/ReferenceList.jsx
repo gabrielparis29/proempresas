@@ -149,6 +149,7 @@ export default function ReferenceList({ entries, onChange, fields, itemLabel, se
                       updateEntry(id, field.key, value)
                     }}
                     disabled={resolve(field.disabled, entry)}
+                    fulfilled={field.fulfilled ? field.fulfilled(entry[field.key]) : undefined}
                   />
                 )}
               </div>

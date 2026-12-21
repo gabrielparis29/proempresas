@@ -3,10 +3,13 @@ import { AnimatePresence, motion } from 'motion/react'
 import { apiFetch } from '../api.js'
 import Label from './Label.jsx'
 import { popoverVariants } from '../motion-presets.js'
+import { isFulfilled } from '../field_fulfillment.js'
 
 // Matches Figma's searchable Código CIIU select -- 506 catalog rows is too many for a plain
 // <select>, so this searches GET /catalogs/ciiu-codes?q= as the user types (debounced) instead.
-export default function CiiuField({ label, mandatory = true, value, onChange, token }) {
+export default function CiiuField({ label, mandatory = true, fulfilled, value, onChange, token }) {
+  const done = mandatory && isFulfilled(value, fulfilled)
+  const pending = mandatory && !done
   const [query, setQuery] = useState('')
   const [resolvedLabel, setResolvedLabel] = useState('')
   const [results, setResults] = useState([])
@@ -57,10 +60,10 @@ export default function CiiuField({ label, mandatory = true, value, onChange, to
 
   return (
     <label className="field">
-      <Label mandatory={mandatory}>{label}</Label>
+      <Label mandatory={mandatory && !done}>{label}</Label>
       <div className="ciiu-field">
         <input
-          className="field-input"
+          className={`field-input${pending ? ' field-input-pending' : ''}`}
           placeholder="Buscar código CIIU"
           value={focused ? query : (query || resolvedLabel)}
           onChange={(event) => {

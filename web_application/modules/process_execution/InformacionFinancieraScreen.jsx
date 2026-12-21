@@ -274,6 +274,7 @@ export default function InformacionFinancieraScreen({
             <SingleFileField
               ref={cedulaFileRef}
               label="Cédula + Autorización"
+              mandatory
               token={token}
               fileTypeId={5}
               accept="application/pdf"
@@ -285,6 +286,7 @@ export default function InformacionFinancieraScreen({
             <SingleFileField
               ref={consultaFileRef}
               label="Consulta"
+              mandatory
               token={token}
               fileTypeId={6}
               accept="application/pdf"
@@ -316,6 +318,7 @@ export default function InformacionFinancieraScreen({
             <SingleFileField
               ref={financieraFileRef}
               label="Información Financiera"
+              mandatory
               token={token}
               fileTypeId={8}
               accept=".xlsx"

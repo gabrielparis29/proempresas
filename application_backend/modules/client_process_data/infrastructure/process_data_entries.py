@@ -165,13 +165,9 @@ def _only_self_guarantee(personal_guarantees):
     return len(entries) == 1 and entries[0].get("personal_guarantee_kinship_id") == SELF_GUARANTEE_KINSHIP_ID
 
 
-def compute_completion(payload, file_counts, mortgage_required=False):
+def compute_completion(payload, file_counts):
     """The Completion tree (percent, tabs, sections) for one payload, per Architecture's
-    'Completion'. mortgage_required (Codeudores recomendados' own Hipoteca case) swaps which
-    section Información del préstamo requires: Garantía - Bien Inmueble instead of Codeudores
-    (personal_guarantees) and its own co_debtors file, both unnecessary to fill once a mortgage
-    applies -- sections.property_guarantee is always reported either way, same as the other two
-    Garantía sections, which never count toward percent."""
+    'Completion'."""
     payload = payload or {}
     co_debtor_financials_waived = _only_self_guarantee(payload.get("personal_guarantees"))
     sections = {
@@ -217,27 +213,14 @@ def compute_completion(payload, file_counts, mortgage_required=False):
         "risk_bureau_queries": ((file_counts.get(5, 0) >= 1) + (file_counts.get(6, 0) >= 1), 2),
         "financial_information": (int(sections["financial_information"]), 1),
     }
-    if mortgage_required:
-        # Same swap as sections/weights used to make: a mortgage replaces Codeudores entirely.
-        del progress["codeudores"]
-        progress["property_guarantee"] = (int(sections["property_guarantee"]), 1)
     total = sum(y for _, y in progress.values())
     filled = sum(x for x, _ in progress.values())
     tabs = {
         "client": sections["basic_data"] and sections["qualitative_report"] and sections["activity_photos"],
-        "loan": sections["loan_conditions"] and (sections["property_guarantee"] if mortgage_required else sections["personal_guarantees"]),
+        "loan": sections["loan_conditions"] and sections["personal_guarantees"],
         "financial": sections["risk_bureau_queries"] and sections["financial_information"] and sections["co_debtors"],
     }
     return {"percent": round(100 * filled / total) if total else 0, "tabs": tabs, "sections": sections}
-
-
-def requires_mortgage_for(payload, operation_number):
-    """Whether this payload's own loan currently recommends Hipoteca instead of co-debtors -- the
-    one thing that makes Garantía - Bien Inmueble itself a required section (compute_completion's
-    mortgage_required) and blocks Generar Acta/advance until it's filled."""
-    payload = payload or {}
-    recommendation = compute_recommended_co_debtors(payload.get("client"), payload.get("loan"), operation_number)
-    return bool(recommendation and recommendation["requires_mortgage"])
 
 
 # Pagaré/crédito numbering scheme (Estructura Numeración Pagarés y Créditos). Finnet/Finance
@@ -335,8 +318,8 @@ def compute_monthly_fee(loan, property_guarantee=None):
 # Codeudores recomendados (Architecture, table "Codeudores recomendados"). The 1st/2nd operation a
 # client has use one set of money bands; the 3rd onward uses a wider one. Each band then branches
 # on client_type_id (0 Natural, 1 Jurídico) and owns_real_estate. Below the lowest band, the table
-# gives no recommendation at all, so none is made; above the highest, a mortgage replaces co-debtors
-# entirely regardless of type or owns_real_estate.
+# gives no recommendation at all, so none is made; above the highest, that same top band's own
+# recommendation keeps applying -- there's no separate tier above it.
 EARLY_OPERATIONS_BANDS = [20_000_000, 40_000_000, 50_000_000]
 LATER_OPERATIONS_BANDS = [30_000_000, 45_000_000, 60_000_000]
 MIN_LOAN_AMOUNT_WITH_A_RECOMMENDATION = 10_000_000
@@ -369,14 +352,10 @@ def compute_recommended_co_debtors(client, loan, operation_number):
         return None
 
     bands = EARLY_OPERATIONS_BANDS if operation_number <= 2 else LATER_OPERATIONS_BANDS
-    if loan_amount > bands[2]:
-        return {"message": "Hipoteca (60 meses)", "guarantors": {}, "include_partners": False,
-                "external_only": False, "requires_mortgage": True}
-
-    band_index = next(i for i, upper in enumerate(bands) if loan_amount <= upper)
+    # Above the highest band there's no separate tier -- it keeps using that band's own recommendation.
+    band_index = next((i for i, upper in enumerate(bands) if loan_amount <= upper), len(bands) - 1)
     message, guarantors, include_partners, external_only = CO_DEBTOR_RECOMMENDATIONS[(band_index, client_type_id, owns_real_estate)]
-    return {"message": message, "guarantors": guarantors, "include_partners": include_partners,
-            "external_only": external_only, "requires_mortgage": False}
+    return {"message": message, "guarantors": guarantors, "include_partners": include_partners, "external_only": external_only}
 
 
 def count_client_operations(client_id, loan_id):
@@ -512,40 +491,48 @@ def fill_ciiu_cross_reference(merged):
 
 def _co_debtor_templates(recommendation, client):
     """The personal_guarantees cards Codeudores recomendados currently calls for, as plain field
-    dicts (not yet keyed) -- [] once there's no recommendation to follow (Condiciones comerciales
-    isn't complete enough yet, or it's Hipoteca, which needs none; Garantía - Bien Inmueble becomes
-    the required section instead, compute_completion's mortgage_required). None for "Firma el
-    cliente" specifically, until Datos básicos has what it needs -- holding back is different from
-    "nothing needed", so an existing card isn't cleared out just because the wait continues.
+    dicts (not yet keyed) -- [] once there's no recommendation to follow at all (Condiciones
+    comerciales isn't complete enough yet). None for a Persona Natural client once there IS a
+    recommendation but Datos básicos isn't ready yet -- a Natural client always needs Firma
+    personal (the client's own signature) first, so holding back is different from "nothing
+    needed": an existing card isn't cleared out just because the wait continues.
 
-    - "Socios como codeudores" (include_partners): one blank card -- a partner/board co-debtor
-      isn't a specific person the system can predict, so nothing is preset.
-    - No guarantors at all ("Firma el cliente"): one card for the client's own signature, using
-      Datos básicos' own name and document.
-    - A guarantors count by type (e.g. 1 suficiente + 1 insuficiente): that many cards per type,
-      with only the type preset.
+    - Persona Natural: Firma personal always comes first, filled from Datos básicos' own name and
+      document, with whatever else the band recommends added alongside it -- "Firma el cliente"
+      (no other guarantors) is then just Firma personal on its own.
+    - Jurídico: Firma personal never applies -- its own document is a NIT, which a codeudor card
+      can never carry (check_document_numbers) -- so it only ever gets what the band recommends:
+      "Socios como codeudores" (include_partners), one extra blank card (a partner/board
+      co-debtor isn't a specific person the system can predict, so nothing is preset), or a
+      guarantors count by type (e.g. 1 suficiente + 1 insuficiente), that many cards per type with
+      only the type preset.
     """
-    if not recommendation or recommendation["requires_mortgage"]:
+    if not recommendation:
         return []
     if recommendation["include_partners"]:
-        return [{}]
-    if not recommendation["guarantors"]:
-        name = client.get("client_name")
-        document_type, document_number = client.get("user_document_type"), client.get("client_document_number")
-        if not name or document_type is None or not document_number:
-            return None
-        return [{
-            "personal_guarantee_kinship_id": SELF_GUARANTEE_KINSHIP_ID,
-            "name": name,
-            "personal_guarantee_type_id": PERSONAL_GUARANTEE_TYPE_ID,
-            "user_document_type": document_type,
-            "guarantee_document_number": document_number,
-        }]
-    return [
-        {"personal_guarantee_type_id": int(type_id)}
-        for type_id, count in recommendation["guarantors"].items()
-        for _ in range(count)
-    ]
+        others = [{}]
+    elif not recommendation["guarantors"]:
+        others = []
+    else:
+        others = [
+            {"personal_guarantee_type_id": int(type_id)}
+            for type_id, count in recommendation["guarantors"].items()
+            for _ in range(count)
+        ]
+    if client.get("client_type_id") != 0:  # Jurídico -- Firma personal never applies, see above
+        return others
+    name = client.get("client_name")
+    document_type, document_number = client.get("user_document_type"), client.get("client_document_number")
+    if not name or document_type is None or not document_number:
+        return None
+    self_card = {
+        "personal_guarantee_kinship_id": SELF_GUARANTEE_KINSHIP_ID,
+        "name": name,
+        "personal_guarantee_type_id": PERSONAL_GUARANTEE_TYPE_ID,
+        "user_document_type": document_type,
+        "guarantee_document_number": document_number,
+    }
+    return [self_card] + others
 
 
 def _signature_of(cards):
@@ -579,7 +566,7 @@ def fill_recommended_co_debtor_templates(merged, operation_number):
 
     new_templates = _co_debtor_templates(current_recommendation, client)
     if new_templates is None:
-        return merged  # "Firma el cliente", but Datos básicos isn't ready yet -- keep waiting.
+        return merged  # Datos básicos isn't ready yet -- keep waiting.
 
     if _signature_of(new_templates) != _signature_of(existing.values()):
         merged["personal_guarantees"] = {str(uuid4()): template for template in new_templates}

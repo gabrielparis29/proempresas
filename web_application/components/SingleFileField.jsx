@@ -95,10 +95,11 @@ const SingleFileField = forwardRef(function SingleFileField(
   const current = staged
     ?? (existingFile ? { name: existingFile.original_name, status: 'existing', previewUrl: existingFile.url, size: existingFile.size_bytes } : null)
   const showThumbPreview = contentType === PDF_CONTENT_TYPE && Boolean(current?.previewUrl)
+  const pending = mandatory && !current
 
   return (
     <div className="field">
-      {label && <Label mandatory={mandatory}>{label}</Label>}
+      {label && <Label mandatory={pending}>{label}</Label>}
       {current ? (
         <div className="file-upload-field file-upload-field-filled">
           {showThumbPreview ? (
@@ -126,7 +127,7 @@ const SingleFileField = forwardRef(function SingleFileField(
           )}
         </div>
       ) : (
-        <label className="file-upload-field">
+        <label className={`file-upload-field${pending ? ' file-upload-field-pending' : ''}`}>
           <i className="fi fi-rr-upload file-upload-icon" aria-hidden="true" />
           <span className="file-upload-placeholder">Seleccionar archivo</span>
           <span className="file-upload-badge">{extensionLabel(contentType)}</span>

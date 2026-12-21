@@ -59,7 +59,7 @@ export default function LoginScreen({ onLogin, idleLoggedOut }) {
       })
       .catch((err) => {
         if (cancelled) return
-        setError(ERROR_MESSAGES[err.code] ?? err.detail ?? 'No se pudo iniciar sesión.')
+        setError(ERROR_MESSAGES[err.code] ?? 'No se pudo iniciar sesión.')
         setPin('')
       })
       .finally(() => {

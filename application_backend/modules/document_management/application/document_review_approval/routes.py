@@ -92,7 +92,7 @@ def post_approve_document(
     for code in (client.get("client_ciiu_code"), loan.get("intended_ciiu_code")):
         if code is not None and not ciiu_code_exists(code):
             raise APIError(422, "Unprocessable Content", "validation_error", "One or more fields are invalid.", errors=[
-                {"path": "client_ciiu_code / intended_ciiu_code", "message": f"'{code}' is not a known CIIU code."},
+                {"path": "client_ciiu_code / intended_ciiu_code", "message": f"Código CIIU: '{code}' no es un código válido."},
             ])
 
     # Same reasoning as the CIIU check above: a value can stop being valid after Generar Acta

@@ -8,6 +8,7 @@ import TextField from '../../components/TextField.jsx'
 import SelectField from '../../components/SelectField.jsx'
 import DocumentNumberField from '../../components/DocumentNumberField.jsx'
 import PhoneField from '../../components/PhoneField.jsx'
+import { nameFulfilled, emailFulfilled } from '../../field_fulfillment.js'
 
 // POST /users only accepts tier_code 1 (Ejecutivo) -- an Administrador is the only one who
 // can reach this screen, and they can only create Ejecutivo accounts.
@@ -82,7 +83,13 @@ export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
           <h1 className="text-heading">Crear usuario</h1>
         </div>
 
-        <TextField label="Nombre" placeholder="Nombre completo" value={name} onChange={(event) => setName(titleCase(event.target.value))} />
+        <TextField
+          label="Nombre"
+          placeholder="Nombre completo"
+          value={name}
+          onChange={(event) => setName(titleCase(event.target.value))}
+          fulfilled={nameFulfilled(name)}
+        />
         <SelectField
           label="Tipo Documento"
           placeholder="Selecciona el tipo de documento"
@@ -105,6 +112,7 @@ export default function CreateUserScreen({ token, onBack, onSent, onHome }) {
           placeholder="correo@ejemplo.com"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          fulfilled={emailFulfilled(email)}
         />
         <PhoneField label="Número de celular" placeholder="310 000 0000" value={contactNumber} onChange={setContactNumber} />
         <TextField

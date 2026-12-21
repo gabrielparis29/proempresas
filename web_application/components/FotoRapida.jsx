@@ -37,8 +37,10 @@ async function convertToJpeg(file) {
 // photos (fileTypeId 9, acceptPdf): a PDF there is staged as-is, skipping convertToJpeg, and
 // previewed with PdfThumbnail instead of a plain <img>. Each photo stages and uploads itself the
 // moment it's picked (POST /uploads, then PUT straight to storage) -- autosave just attaches
-// whichever upload_ids finished staging by the time it fires. Entirely optional: onChange only
-// ever reports photos that finished, so autosaving works the same with zero of them.
+// whichever upload_ids finished staging by the time it fires. Never blocks the save itself:
+// onChange only ever reports photos that finished, so autosaving works the same with zero of them.
+// mandatory is purely the same visual cue SingleFileField gives (a red "add" button once there's
+// still no photo at all), for whichever caller currently needs at least one.
 //
 // existingPhotos (already attached, from an earlier save) render in this same row, right before
 // the ones still staging, so the add button never gets pushed onto a line of its own the moment
@@ -53,7 +55,7 @@ const FotoRapida = forwardRef(function FotoRapida(
   // square to match, and the add button switching from a camera (nothing shot yet) to a plus
   // (there's already at least one) once there's something to add *to*. Every other caller
   // (Garantía, Información Financiera) leaves this off and keeps today's fixed-size grid.
-  { token, onChange, fileTypeId = 1, acceptPdf = false, existingPhotos = [], onDeleteExisting, fillHeight = false },
+  { token, onChange, fileTypeId = 1, acceptPdf = false, existingPhotos = [], onDeleteExisting, fillHeight = false, mandatory = false },
   ref,
 ) {
   const [photos, setPhotos] = useState([])
@@ -160,7 +162,12 @@ const FotoRapida = forwardRef(function FotoRapida(
             </motion.div>
           ))}
         </AnimatePresence>
-        <button type="button" className="foto-rapida-add" onClick={() => inputRef.current?.click()} aria-label="Agregar foto">
+        <button
+          type="button"
+          className={`foto-rapida-add${mandatory && !hasAnyPhoto ? ' foto-rapida-add-pending' : ''}`}
+          onClick={() => inputRef.current?.click()}
+          aria-label="Agregar foto"
+        >
           <i className={`fi ${fillHeight && hasAnyPhoto ? 'fi-rr-plus-small' : 'fi-rr-camera'}`} aria-hidden="true" />
         </button>
         {/* No `capture` attribute: that forces the OS straight into a one-shot camera, which is

@@ -19,6 +19,7 @@ import FotoRapida from '../../components/FotoRapida.jsx'
 import Label from '../../components/Label.jsx'
 import { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
+import { EMAIL_PATTERN, isFulfilled, nameFulfilled, emailFulfilled, addressFulfilled } from '../../field_fulfillment.js'
 
 const ACTIVITY_PHOTO_FILE_TYPE = 1
 
@@ -51,10 +52,8 @@ function countCompleteEntries(entries, keys) {
   return Object.values(entries).filter((entry) => entry && keys.every((key) => entry[key] !== undefined && entry[key] !== null && entry[key] !== '')).length
 }
 
-// Mirrors patch_models.EMAIL_PATTERN -- shown inline the moment it doesn't match, instead of only
-// surfacing as a failed autosave with a generic "datos inválidos" once the backend rejects it.
-const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-
+// Shown inline the moment it doesn't match, instead of only surfacing as a failed autosave with a
+// generic "datos inválidos" once the backend rejects it.
 function emailError(value) {
   if (!value) return null
   return EMAIL_PATTERN.test(value) ? null : 'Formato de correo inválido.'
@@ -85,7 +84,7 @@ const QUALITATIVE_FIELDS = [
 ]
 
 const FAMILY_FIELDS = (kinships) => [
-  { key: 'reference_name', label: 'Nombre', type: 'text', placeholder: 'Nombre completo', titleCase: true },
+  { key: 'reference_name', label: 'Nombre', type: 'text', placeholder: 'Nombre completo', titleCase: true, fulfilled: nameFulfilled },
   { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone', placeholder: '310 000 0000' },
   { key: 'reference_occupation', label: 'Ocupación', type: 'text', placeholder: 'Ocupación' },
   { key: 'kinship_id', label: 'Parentesco', type: 'select', placeholder: 'Selecciona el parentesco', options: kinships },
@@ -93,14 +92,14 @@ const FAMILY_FIELDS = (kinships) => [
 ]
 
 const SECTOR_FIELDS = [
-  { key: 'name', label: 'Nombre', type: 'text', placeholder: 'Nombre completo', titleCase: true },
-  { key: 'reference_address', label: 'Dirección de referencia', type: 'text', placeholder: 'Dirección de referencia' },
+  { key: 'name', label: 'Nombre', type: 'text', placeholder: 'Nombre completo', titleCase: true, fulfilled: nameFulfilled },
+  { key: 'reference_address', label: 'Dirección de referencia', type: 'text', placeholder: 'Dirección de referencia', fulfilled: addressFulfilled },
   { key: 'observations', label: 'Observaciones', type: 'text', placeholder: 'Observaciones', fullWidth: true },
 ]
 
 const COMMERCIAL_FIELDS = (paymentMethods) => [
-  { key: 'name', label: 'Nombre', type: 'text', placeholder: 'Nombre completo', titleCase: true },
-  { key: 'reference_address', label: 'Dirección de referencia', type: 'text', placeholder: 'Dirección de referencia' },
+  { key: 'name', label: 'Nombre', type: 'text', placeholder: 'Nombre completo', titleCase: true, fulfilled: nameFulfilled },
+  { key: 'reference_address', label: 'Dirección de referencia', type: 'text', placeholder: 'Dirección de referencia', fulfilled: addressFulfilled },
   { key: 'reference_contact_number', label: 'Teléfono de contacto', type: 'phone', placeholder: '310 000 0000' },
   { key: 'reference_business_relation', label: 'Relación comercial', type: 'text', placeholder: 'Relación comercial' },
   { key: 'reference_birth_date', label: 'Fecha de fundación', type: 'date' },
@@ -492,7 +491,13 @@ export default function InformacionClienteScreen({
               onChange={(event) => handleClientTypeChange(Number(event.target.value))}
               options={CLIENT_TYPES}
             />
-            <TextField label="Nombre" placeholder="Nombre completo" value={client.client_name ?? ''} onChange={(event) => updateClient('client_name', titleCase(event.target.value))} />
+            <TextField
+              label="Nombre"
+              placeholder="Nombre completo"
+              value={client.client_name ?? ''}
+              onChange={(event) => updateClient('client_name', titleCase(event.target.value))}
+              fulfilled={nameFulfilled(client.client_name)}
+            />
             {isJuridico ? (
               <DocumentNumberField
                 label="NIT"
@@ -553,6 +558,7 @@ export default function InformacionClienteScreen({
               value={client.client_email ?? ''}
               onChange={(event) => updateClient('client_email', event.target.value.replace(/\s+/g, '').toLowerCase())}
               error={emailError(client.client_email)}
+              fulfilled={emailFulfilled(client.client_email)}
             />
             <PhoneField
               label="Número de Celular"
@@ -565,6 +571,7 @@ export default function InformacionClienteScreen({
               placeholder="Dirección principal"
               value={client.client_main_address ?? ''}
               onChange={(event) => updateClient('client_main_address', event.target.value)}
+              fulfilled={addressFulfilled(client.client_main_address)}
             />
             <CityField
               label="Ciudad de residencia"
@@ -581,14 +588,14 @@ export default function InformacionClienteScreen({
               type="number"
               placeholder="0"
               value={client.client_height ?? ''}
-              onChange={(event) => updateClient('client_height', Number(event.target.value))}
+              onChange={(event) => updateClient('client_height', event.target.value === '' ? null : Number(event.target.value))}
             />
             <TextField
               label={isJuridico ? 'Peso R. Legal (kg)' : 'Peso (kg)'}
               type="number"
               placeholder="0"
               value={client.client_weight ?? ''}
-              onChange={(event) => updateClient('client_weight', Number(event.target.value))}
+              onChange={(event) => updateClient('client_weight', event.target.value === '' ? null : Number(event.target.value))}
             />
             <TextField
               label={isJuridico ? 'IMC R. Legal' : 'IMC'}
@@ -621,28 +628,31 @@ export default function InformacionClienteScreen({
           onToggle={() => toggleSection('qualitative_report')}
           highlighted={highlightedSection === 'qualitative_report'}
         >
-          {QUALITATIVE_FIELDS.map((field, index) => (
-            <div className="field" key={field.key}>
-              <Label>
-                {index + 1}. {field.title} {field.hint && <span className="text-muted">{field.hint}</span>}
-              </Label>
-              <textarea
-                // shortcut: scrollHeight reflects the typed value, not the placeholder, so an
-                // empty field won't grow to fit a placeholder that wraps to 2+ lines -- fine
-                // while it's this short, revisit with a mirrored measuring element if it grows.
-                ref={(el) => {
-                  if (!el) return
-                  el.style.height = 'auto'
-                  el.style.height = `${el.scrollHeight}px`
-                }}
-                className="field-input field-input-textarea"
-                rows={1}
-                placeholder="Escribe tu respuesta"
-                value={qualitativeReport[field.key] ?? ''}
-                onChange={(event) => updateQualitative(field.key, event.target.value)}
-              />
-            </div>
-          ))}
+          {QUALITATIVE_FIELDS.map((field, index) => {
+            const done = isFulfilled(qualitativeReport[field.key])
+            return (
+              <div className="field" key={field.key}>
+                <Label mandatory={!done}>
+                  {index + 1}. {field.title} {field.hint && <span className="text-muted">{field.hint}</span>}
+                </Label>
+                <textarea
+                  // shortcut: scrollHeight reflects the typed value, not the placeholder, so an
+                  // empty field won't grow to fit a placeholder that wraps to 2+ lines -- fine
+                  // while it's this short, revisit with a mirrored measuring element if it grows.
+                  ref={(el) => {
+                    if (!el) return
+                    el.style.height = 'auto'
+                    el.style.height = `${el.scrollHeight}px`
+                  }}
+                  className={`field-input field-input-textarea${!done ? ' field-input-pending' : ''}`}
+                  rows={1}
+                  placeholder="Escribe tu respuesta"
+                  value={qualitativeReport[field.key] ?? ''}
+                  onChange={(event) => updateQualitative(field.key, event.target.value)}
+                />
+              </div>
+            )
+          })}
         </AccordionSection>
 
         <AccordionSection
@@ -657,6 +667,7 @@ export default function InformacionClienteScreen({
             ref={activityPhotosRef}
             key={existingPhotos.length}
             token={token}
+            mandatory
             onChange={setNewUploadIds}
             existingPhotos={existingPhotos}
             onDeleteExisting={handleDeletePhoto}

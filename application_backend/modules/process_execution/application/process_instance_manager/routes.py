@@ -108,7 +108,7 @@ class ClientFields(BaseModel):
     @model_validator(mode="after")
     def check_client_document_number(self):
         if self.client_document_number and not document_number_is_valid(self.user_document_type, self.client_document_number):
-            raise ValueError("client_document_number does not match its document type's format")
+            raise ValueError("Número de documento: el formato no corresponde al tipo de documento seleccionado.")
         return self
 
 
@@ -357,7 +357,6 @@ def post_advance_process_instance(process_instance_id: str, user=Depends(current
 
     missing = missing_required_sections(
         instance["process_instance_id"], instance["process_data_id"], subprocess["subprocess_id"],
-        instance["client_id"], instance["loan_id"],
     )
     if missing:
         raise APIError(422, "Unprocessable Content", "incomplete_data", "The current step is not complete.",

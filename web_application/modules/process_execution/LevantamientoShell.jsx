@@ -19,8 +19,8 @@ const stepTransition = { duration: 0.32, ease: [0.4, 0, 0.2, 1] }
 // along with the rest even though it's identical across all three. Owning it here once, and only
 // crossfading the step-specific content, avoids that.
 //
-// completionPercent/completionSections (and, prestamo-only, mortgageRequired) are already the same
-// global value regardless of which step reads them (process_data_entries.compute_completion
+// completionPercent/completionSections are already the same global value regardless of which step
+// reads them (process_data_entries.compute_completion
 // returns one combined tree for the whole instance) -- each screen just reports its own fetch/save
 // results up through onCompletionChange instead of keeping its own copy. clientName is the one
 // genuinely step-owned value shown here (Datos básicos is where it's actually edited), reported the
@@ -34,7 +34,6 @@ const stepTransition = { duration: 0.32, ease: [0.4, 0, 0.2, 1] }
 export default function LevantamientoShell({ instance, subprocessId, step, token, onBack, onHome, onSelectStep, onInstanceCreated, redirectError, pendingHighlight }) {
   const [completionSections, setCompletionSections] = useState({})
   const [completionPercent, setCompletionPercent] = useState(0)
-  const [mortgageRequired, setMortgageRequired] = useState(false)
   const [clientName, setClientName] = useState(instance.client.client_name || '')
   const [saveStatus, setSaveStatus] = useState({ dirty: false, saving: false, error: '' })
   const generarActaRef = useRef(null)
@@ -79,7 +78,7 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
 
   let body
   if (step === 'prestamo') {
-    body = <InformacionPrestamoScreen {...bodyProps} pendingHighlight={pendingHighlight} onMortgageRequiredChange={setMortgageRequired} />
+    body = <InformacionPrestamoScreen {...bodyProps} pendingHighlight={pendingHighlight} />
   } else if (step === 'financiera') {
     body = <InformacionFinancieraScreen {...bodyProps} pendingHighlight={pendingHighlight} />
   } else {
@@ -124,7 +123,6 @@ export default function LevantamientoShell({ instance, subprocessId, step, token
           active={step}
           onSelect={handleStepSelect}
           completionSections={completionSections}
-          mortgageRequired={mortgageRequired}
           disabledSteps={disabledSteps}
         />
 

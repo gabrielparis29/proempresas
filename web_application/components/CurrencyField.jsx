@@ -1,4 +1,5 @@
 import Label from './Label.jsx'
+import { isFulfilled } from '../field_fulfillment.js'
 
 // Pesos are whole numbers in everyday Colombian use -- the field only ever shows and accepts an
 // integer, grouped with dots every 3 digits ("100.000") the same live-masking way a document
@@ -22,8 +23,10 @@ function cursorPositionFor(masked, digitsBeforeCursor) {
   return masked.length
 }
 
-export default function CurrencyField({ label, mandatory = true, error, value, onChange, ...inputProps }) {
+export default function CurrencyField({ label, mandatory = true, error, fulfilled, value, onChange, ...inputProps }) {
   const digits = value === '' || value == null ? '' : String(Math.round(Number(value)))
+  const applicable = mandatory && !inputProps.disabled
+  const done = applicable && isFulfilled(value, fulfilled)
 
   function handleChange(event) {
     const digitsBeforeCursor = event.target.value.slice(0, event.target.selectionStart).replace(/\D/g, '').length
@@ -38,13 +41,13 @@ export default function CurrencyField({ label, mandatory = true, error, value, o
 
   return (
     <label className="field">
-      <Label mandatory={mandatory}>{label}</Label>
+      <Label mandatory={mandatory && !done}>{label}</Label>
       <span className="field-prefix-suffix-wrap">
         <span className="field-prefix" aria-hidden="true">$</span>
         <input
           type="text"
           inputMode="numeric"
-          className={`field-input${error ? ' field-input-error' : ''}`}
+          className={`field-input${applicable && !done ? ' field-input-pending' : ''}${error ? ' field-input-error' : ''}`}
           value={formatAmount(digits)}
           onChange={handleChange}
           {...inputProps}

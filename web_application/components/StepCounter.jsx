@@ -11,11 +11,9 @@ const LABELS = {
 // disabledSteps (a brand-new instance still being created on desktop can't jump ahead to
 // Información financiera/préstamo before Información del cliente has saved anything). Acta de
 // visita isn't one of these tabs: it's reached through the Generar Acta button in the header
-// instead. mortgageRequired (only Información del préstamo ever passes it) swaps which section
-// this own tab's own "X/Y" counts, the same way required_sections.js's shared grouping does
-// everywhere else.
-export default function StepCounter({ active, onSelect, completionSections = {}, mortgageRequired = false, disabledSteps = [] }) {
-  const steps = requiredSectionsByStep(mortgageRequired)
+// instead.
+export default function StepCounter({ active, onSelect, completionSections = {}, disabledSteps = [] }) {
+  const steps = requiredSectionsByStep()
   useArrowKeyTabs(steps.map((step) => step.step), active, onSelect)
 
   return (

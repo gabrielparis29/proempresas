@@ -17,6 +17,7 @@ import ReferenceList, { SELF_GUARANTEE_KINSHIP_ID, PERSONAL_GUARANTEE_TYPE_ID } 
 import FotoRapida from '../../components/FotoRapida.jsx'
 import { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
+import { nameFulfilled } from '../../field_fulfillment.js'
 
 // Fixed by the business rule baked into process_data_entries.PAYMENTS_PER_YEAR, not an
 // admin-editable catalog, so it's a local constant the same way CLIENT_TYPES is on the other tab.
@@ -72,22 +73,22 @@ function onlySelfGuarantee(entries) {
   return cards.length === 1 && isSelfGuarantee(cards[0])
 }
 
-// machineRequiresSelfGuarantee: Codeudores recomendados' own current call is "Firma el cliente" --
-// nobody else needs to sign, which isn't an officer's own judgment call to override the way picking
-// Firma personal by hand against a different recommendation is, so Vínculo locks too in that case.
-const GUARANTOR_FIELDS = (kinships, types, machineRequiresSelfGuarantee) => [
+// Firma personal is always machine-recommended now (process_data_entries._co_debtor_templates adds
+// it to every Persona Natural client automatically), never a free officer choice -- so Vínculo locks
+// the same way the fields below it already do, purely off isSelfGuarantee.
+const GUARANTOR_FIELDS = (kinships, types) => [
   {
     key: 'personal_guarantee_kinship_id',
     label: 'Vínculo',
     type: 'select',
     placeholder: 'Selecciona el vínculo',
     options: kinships,
-    disabled: (entry) => isSelfGuarantee(entry) && machineRequiresSelfGuarantee,
-    locked: (entry) => isSelfGuarantee(entry) && machineRequiresSelfGuarantee,
+    disabled: isSelfGuarantee,
+    locked: isSelfGuarantee,
   },
   // Firma personal means the codeudor IS the client -- name and document aren't a separate
   // choice, so they're filled from Datos básicos and locked the same way Tipo de codeudor is.
-  { key: 'name', label: 'Nombre completo', type: 'text', placeholder: 'Nombre completo', titleCase: true, disabled: isSelfGuarantee },
+  { key: 'name', label: 'Nombre completo', type: 'text', placeholder: 'Nombre completo', titleCase: true, disabled: isSelfGuarantee, fulfilled: nameFulfilled },
   {
     key: 'personal_guarantee_type_id',
     label: 'Tipo de codeudor',
@@ -145,7 +146,7 @@ async function withDownloadUrl(file, token) {
 // (a loan only needs some of them, not all), so they render with no completion badge at all.
 export default function InformacionPrestamoScreen({
   instance, subprocessId, token, onSelectStep, pendingHighlight,
-  completionSections, onCompletionChange, onMortgageRequiredChange, generarActaRef,
+  completionSections, onCompletionChange, generarActaRef,
   onSaveStatusChange, saveRef,
 }) {
   const [loading, setLoading] = useState(true)
@@ -283,14 +284,6 @@ export default function InformacionPrestamoScreen({
   useEffect(() => {
     setOpenSections(instance.process_instance_id, 'prestamo', open)
   }, [instance.process_instance_id, open])
-
-  // Codeudores recomendados' own Hipoteca case: co-debtors aren't needed, but Garantía - Bien
-  // Inmueble becomes the required section in its place (process_data_entries.compute_completion's
-  // mortgage_required, which already gates completionPercent and Generar Acta on the backend). The
-  // shell's own StepCounter needs this too, so it's reported up the same way completion is.
-  useEffect(() => {
-    onMortgageRequiredChange(!!derived.recommended_co_debtors?.requires_mortgage)
-  }, [derived, onMortgageRequiredChange])
 
   // The header's own Generar Acta button lives in LevantamientoShell, which doesn't have access to
   // this screen's own completionSections/highlightSection -- handing it the latest handler through
@@ -473,13 +466,25 @@ export default function InformacionPrestamoScreen({
     )
   }
 
-  const mortgageRequired = !!derived.recommended_co_debtors?.requires_mortgage
   // The sole codeudor is the client's own signature -- Información financiera de codeudores has
   // nothing of its own to ask for, so it isn't offered as a sub-tab at all (and never the one
   // landed on), regardless of which sub-tab was open the last time this had more than one card.
   const skipCodeudorFinancials = onlySelfGuarantee(personalGuarantees)
   const codeudorSubTabs = skipCodeudorFinancials ? CODEUDOR_SUBTABS.filter((tab) => tab.key !== 'financiera') : CODEUDOR_SUBTABS
   const codeudorSubTab = skipCodeudorFinancials ? 'basica' : (open.codeudor_subtab ?? 'basica')
+
+  // Each Garantía section is entirely optional on its own (mandatory={false} on its own
+  // AccordionSection) -- but process_data_entries.compute_completion only ever counts one as done
+  // once every one of its own fields AND files is there, so the moment any of them has something,
+  // the rest stop being optional in practice. anyFilled below is that same "has this one been
+  // started at all" check, fields and files together, so every field in the group turns red
+  // together instead of leaving the person to guess which ones still block it.
+  const hasAnyValue = (fields) => Object.values(fields).some((value) => value !== undefined && value !== null && String(value).trim() !== '')
+  const anyPropertyFilled = hasAnyValue(propertyGuarantee)
+    || !!files[7] || !!files[11] || files[2].length > 0
+    || !!newSingleUploadIds[7] || !!newSingleUploadIds[11] || newImageUploadIds[2].length > 0
+  const anyVehicularFilled = hasAnyValue(vehicularGuarantee) || files[3].length > 0 || newImageUploadIds[3].length > 0
+  const anyExtraFilled = hasAnyValue(extraGuarantee) || files[4].length > 0 || newImageUploadIds[4].length > 0
 
   // What a file dropped anywhere on the screen should land on, if anything -- exactly the one
   // open accordion's own field(s), since toggleSection above never leaves more than one open.
@@ -529,7 +534,7 @@ export default function InformacionPrestamoScreen({
     : []
 
   function handleGenerarActaClick() {
-    const target = findGenerarActaTarget(completionSections, mortgageRequired)
+    const target = findGenerarActaTarget(completionSections)
     if (!target) {
       onSelectStep('acta', undefined, true)
     } else if (target.step === 'prestamo') {
@@ -539,14 +544,12 @@ export default function InformacionPrestamoScreen({
     }
   }
 
-  // Whichever of these two is currently the mandatory one goes right after Condiciones comerciales
-  // -- mortgageRequired makes Garantía - Bien Inmueble that one instead of Codeudores, so it moves up.
   const codeudoresAccordion = (
         <AccordionSection
           key="codeudores"
           title="Codeudores"
-          mandatory={!mortgageRequired}
-          complete={mortgageRequired ? undefined : (!!completionSections.personal_guarantees && !!completionSections.co_debtors)}
+          mandatory
+          complete={!!completionSections.personal_guarantees && !!completionSections.co_debtors}
           count={countCompleteEntries(personalGuarantees, GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes).map((field) => field.key))}
           open={!!open.personal_guarantees}
           onToggle={() => toggleSection('personal_guarantees')}
@@ -587,6 +590,7 @@ export default function InformacionPrestamoScreen({
               {codeudorSubTab === 'financiera' ? (
                 <SingleFileField
                   ref={codeudoresFileRef}
+                  mandatory
                   token={token}
                   fileTypeId={10}
                   accept=".xlsx"
@@ -599,7 +603,7 @@ export default function InformacionPrestamoScreen({
                 <ReferenceList
                   entries={personalGuarantees}
                   onChange={withDirty(setPersonalGuarantees)}
-                  fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes, derived.recommended_co_debtors?.message === 'Firma el cliente')}
+                  fields={GUARANTOR_FIELDS(catalogs.personalGuaranteeKinships, catalogs.personalGuaranteeTypes)}
                   itemLabel="Codeudor"
                   selfGuaranteeIdentity={{
                     name: client.client_name,
@@ -617,9 +621,9 @@ export default function InformacionPrestamoScreen({
         <AccordionSection
           key="property-guarantee"
           title="Garantía - Bien Inmueble"
-          mandatory={mortgageRequired}
-          complete={mortgageRequired ? !!completionSections.property_guarantee : (completionSections.property_guarantee || undefined)}
-          count={mortgageRequired ? undefined : (completionSections.property_guarantee ? 1 : 0)}
+          mandatory={false}
+          complete={completionSections.property_guarantee || undefined}
+          count={completionSections.property_guarantee ? 1 : 0}
           open={!!open.property_guarantee}
           onToggle={() => toggleSection('property_guarantee')}
           highlighted={highlightedSection === 'property_guarantee'}
@@ -627,6 +631,7 @@ export default function InformacionPrestamoScreen({
           <div className="field-grid">
             <SelectField
               label="Tipo Inmueble"
+              mandatory={anyPropertyFilled}
               placeholder="Selecciona el tipo de inmueble"
               value={propertyGuarantee.property_type_id ?? ''}
               onChange={(event) => updateProperty('property_type_id', Number(event.target.value))}
@@ -634,24 +639,28 @@ export default function InformacionPrestamoScreen({
             />
             <MatriculaInmobiliariaField
               label="No. Matrícula"
+              mandatory={anyPropertyFilled}
               placeholder="050-1234567"
               value={propertyGuarantee.property_registration_number ?? ''}
               onChange={(digits) => updateProperty('property_registration_number', digits)}
             />
             <CurrencyField
               label="Valor comercial"
+              mandatory={anyPropertyFilled}
               placeholder="0"
               value={propertyGuarantee.property_commercial_value ?? ''}
               onChange={(value) => updateProperty('property_commercial_value', value)}
             />
             <CurrencyField
               label="Valor catastral"
+              mandatory={anyPropertyFilled}
               placeholder="0"
               value={propertyGuarantee.property_cadastral_value ?? ''}
               onChange={(value) => updateProperty('property_cadastral_value', value)}
             />
             <CurrencyField
               label="Valor seguro contra incendios"
+              mandatory={anyPropertyFilled}
               placeholder="0"
               value={propertyGuarantee.fire_insurance_value ?? ''}
               onChange={(value) => updateProperty('fire_insurance_value', value)}
@@ -659,6 +668,7 @@ export default function InformacionPrestamoScreen({
             <div className="field-grid-full">
               <TextField
                 label="Descripción"
+                mandatory={anyPropertyFilled}
                 placeholder="Descripción del inmueble"
                 value={propertyGuarantee.description ?? ''}
                 onChange={(event) => updateProperty('description', event.target.value)}
@@ -670,6 +680,7 @@ export default function InformacionPrestamoScreen({
             <SingleFileField
               ref={propertyFileRef}
               label="Cert. Tradición y Libertad"
+              mandatory={anyPropertyFilled}
               token={token}
               fileTypeId={7}
               accept="application/pdf"
@@ -681,6 +692,7 @@ export default function InformacionPrestamoScreen({
             <SingleFileField
               ref={fireInsuranceFileRef}
               label="Seguro contra incendios"
+              mandatory={anyPropertyFilled}
               token={token}
               fileTypeId={11}
               accept="application/pdf"
@@ -694,6 +706,7 @@ export default function InformacionPrestamoScreen({
           <FotoRapida
             ref={propertyPhotosRef}
             key={files[2].length}
+            mandatory={anyPropertyFilled}
             token={token}
             fileTypeId={2}
             onChange={(ids) => setNewImageUploadIds((current) => ({ ...current, 2: ids }))}
@@ -762,7 +775,7 @@ export default function InformacionPrestamoScreen({
               type="number"
               placeholder="Número de meses"
               value={loan.loan_term ?? ''}
-              onChange={(event) => updateLoan('loan_term', Number(event.target.value))}
+              onChange={(event) => updateLoan('loan_term', event.target.value === '' ? null : Number(event.target.value))}
             />
             <PercentageField
               label="Tasa"
@@ -800,17 +813,8 @@ export default function InformacionPrestamoScreen({
           </div>
         </AccordionSection>
 
-        {mortgageRequired ? (
-          <>
-            {propertyGuaranteeAccordion}
-            {codeudoresAccordion}
-          </>
-        ) : (
-          <>
-            {codeudoresAccordion}
-            {propertyGuaranteeAccordion}
-          </>
-        )}
+        {codeudoresAccordion}
+        {propertyGuaranteeAccordion}
 
         <AccordionSection
           title="Garantía - Vehículo Prendado"
@@ -823,6 +827,7 @@ export default function InformacionPrestamoScreen({
           <div className="field-grid">
             <SelectField
               label="Tipo Vehículo"
+              mandatory={anyVehicularFilled}
               placeholder="Selecciona el tipo de vehículo"
               value={vehicularGuarantee.vehicle_type_id ?? ''}
               onChange={(event) => updateVehicular('vehicle_type_id', Number(event.target.value))}
@@ -830,18 +835,21 @@ export default function InformacionPrestamoScreen({
             />
             <LicensePlateField
               label="No. Placa"
+              mandatory={anyVehicularFilled}
               value={vehicularGuarantee.license_plate ?? ''}
               vehicleTypeId={vehicularGuarantee.vehicle_type_id}
               onChange={(value) => updateVehicular('license_plate', value)}
             />
             <CurrencyField
               label="Valor de mercado"
+              mandatory={anyVehicularFilled}
               placeholder="0"
               value={vehicularGuarantee.market_value ?? ''}
               onChange={(value) => updateVehicular('market_value', value)}
             />
             <CurrencyField
               label="Valor real"
+              mandatory={anyVehicularFilled}
               placeholder="0"
               value={vehicularGuarantee.real_value ?? ''}
               onChange={(value) => updateVehicular('real_value', value)}
@@ -849,6 +857,7 @@ export default function InformacionPrestamoScreen({
             <div className="field-grid-full">
               <TextField
                 label="Descripción"
+                mandatory={anyVehicularFilled}
                 placeholder="Descripción del vehículo"
                 value={vehicularGuarantee.description ?? ''}
                 onChange={(event) => updateVehicular('description', event.target.value)}
@@ -857,6 +866,7 @@ export default function InformacionPrestamoScreen({
           </div>
           <FotoRapida
             ref={vehicularPhotosRef}
+            mandatory={anyVehicularFilled}
             key={files[3].length}
             token={token}
             fileTypeId={3}
@@ -877,18 +887,21 @@ export default function InformacionPrestamoScreen({
           <div className="field-grid">
             <TextField
               label="Identificación"
+              mandatory={anyExtraFilled}
               placeholder="Número de identificación"
               value={extraGuarantee.identification_number ?? ''}
               onChange={(event) => updateExtra('identification_number', event.target.value)}
             />
             <CurrencyField
               label="Valor de mercado"
+              mandatory={anyExtraFilled}
               placeholder="0"
               value={extraGuarantee.market_value ?? ''}
               onChange={(value) => updateExtra('market_value', value)}
             />
             <CurrencyField
               label="Valor real"
+              mandatory={anyExtraFilled}
               placeholder="0"
               value={extraGuarantee.real_value ?? ''}
               onChange={(value) => updateExtra('real_value', value)}
@@ -896,6 +909,7 @@ export default function InformacionPrestamoScreen({
             <div className="field-grid-full">
               <TextField
                 label="Descripción"
+                mandatory={anyExtraFilled}
                 placeholder="Descripción de la prenda"
                 value={extraGuarantee.description ?? ''}
                 onChange={(event) => updateExtra('description', event.target.value)}
@@ -904,6 +918,7 @@ export default function InformacionPrestamoScreen({
           </div>
           <FotoRapida
             ref={extraPhotosRef}
+            mandatory={anyExtraFilled}
             key={files[4].length}
             token={token}
             fileTypeId={4}

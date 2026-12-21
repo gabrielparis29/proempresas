@@ -470,6 +470,18 @@
   cursor: not-allowed;
 }
 
+/* Set while a mandatory field's own value still doesn't satisfy its requirement -- a heavier, red
+   border so what's still missing is easy to spot at a glance; once filled, the field just goes
+   back to every other field's plain border. Never set on a disabled field (there's nothing to
+   fulfill, it's the system's own value). box-sizing: border-box on .field-input means the extra
+   width never shifts the field's own size. Placed above .field-input-error only so an error wins
+   ties with this if a value is ever both "pending" and in error at once -- :focus already
+   outranks it on specificity regardless of source order. */
+.field-input-pending {
+  border-width: 2px;
+  border-color: var(--color-red-500);
+}
+
 .field-input-error {
   border-color: var(--color-red-500);
 }
@@ -913,6 +925,12 @@
 .foto-rapida-add:hover {
   border-color: var(--color-brand-500);
   color: var(--color-brand-500);
+}
+
+/* Same signal as .field-input-pending -- mandatory and still no photo at all. */
+.foto-rapida-add-pending {
+  border-width: 2px;
+  border-color: var(--color-red-500);
 }
 
 .foto-rapida-input {
@@ -1833,6 +1851,12 @@
 .file-upload-field:hover {
   border-color: var(--color-brand-500);
   background: var(--color-brand-100);
+}
+
+/* Same signal as .field-input-pending -- a mandatory file still not attached. */
+.file-upload-field-pending {
+  border-width: 2px;
+  border-color: var(--color-red-500);
 }
 
 .file-upload-field-filled,

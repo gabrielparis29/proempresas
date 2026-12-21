@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../api.js'
 import Label from './Label.jsx'
+import { isFulfilled } from '../field_fulfillment.js'
 
 // A searchable city picker, the same shape as CiiuField -- the catalog (seed_data/cities.csv) is
 // too long for a plain <select>, so this searches GET /catalogs/cities?q= as the user types
 // (debounced) instead. Unlike a CIIU code, a city has no short code worth showing next to its
 // name, so the option list and the resolved value are just the description on its own.
-export default function CityField({ label, mandatory = true, value, onChange, token }) {
+export default function CityField({ label, mandatory = true, fulfilled, value, onChange, token }) {
+  const done = mandatory && isFulfilled(value, fulfilled)
+  const pending = mandatory && !done
   const [query, setQuery] = useState('')
   const [resolvedLabel, setResolvedLabel] = useState('')
   const [results, setResults] = useState([])
@@ -60,10 +63,10 @@ export default function CityField({ label, mandatory = true, value, onChange, to
 
   return (
     <label className="field">
-      <Label mandatory={mandatory}>{label}</Label>
+      <Label mandatory={mandatory && !done}>{label}</Label>
       <div className="ciiu-field">
         <input
-          className="field-input"
+          className={`field-input${pending ? ' field-input-pending' : ''}`}
           placeholder="Buscar ciudad"
           value={focused ? query : (query || resolvedLabel)}
           onChange={(event) => {

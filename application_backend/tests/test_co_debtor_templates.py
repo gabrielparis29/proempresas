@@ -20,7 +20,7 @@ def loan_of(amount):
     return {**COMPLETE_LOAN, "loan_amount": amount}
 
 
-def test_hipoteca_creates_nothing():
+def test_without_datos_basicos_creates_nothing_even_above_the_highest_band():
     merged = {"client": {"client_type_id": NATURAL, "owns_real_estate": True}, "loan": loan_of(60_000_000)}
     result = fill_recommended_co_debtor_templates(merged, operation_number=1)
     assert "personal_guarantees" not in result
@@ -50,13 +50,18 @@ def test_firma_el_cliente_waits_for_datos_basicos_document_fields():
     assert "personal_guarantees" not in result
 
 
-def test_numeric_recommendation_creates_one_card_per_type_and_count():
-    client = {"client_type_id": NATURAL, "owns_real_estate": False}
-    merged = {"client": client, "loan": loan_of(45_000_000)}  # band 2, natural, not owns -> 1 suficiente + 1 insuficiente
+def test_numeric_recommendation_creates_a_self_card_plus_one_per_type_and_count():
+    client = {
+        "client_type_id": NATURAL, "owns_real_estate": False,
+        "client_name": "Ana Pérez", "user_document_type": 1, "client_document_number": "123",
+    }
+    merged = {"client": client, "loan": loan_of(45_000_000)}  # band 2, natural, not owns -> Firma personal + 1 suficiente + 1 insuficiente
     result = fill_recommended_co_debtor_templates(merged, operation_number=1)
-    types = sorted(card["personal_guarantee_type_id"] for card in result["personal_guarantees"].values())
-    assert types == [0, 1]
-    assert all(set(card) == {"personal_guarantee_type_id"} for card in result["personal_guarantees"].values())
+    cards = list(result["personal_guarantees"].values())
+    assert len(cards) == 3
+    assert sum(1 for card in cards if card.get("personal_guarantee_kinship_id") == SELF_GUARANTEE_KINSHIP_ID) == 1
+    type_cards = sorted(card["personal_guarantee_type_id"] for card in cards if "personal_guarantee_kinship_id" not in card)
+    assert type_cards == [0, 1]
 
 
 def test_socios_como_codeudores_creates_one_blank_card():
@@ -76,33 +81,43 @@ def test_never_overwrites_existing_cards():
 
 
 def test_regenerates_pristine_cards_when_the_recommendation_changes():
-    client = {"client_type_id": NATURAL, "owns_real_estate": False}
-    # Band 2 (45M): 1 suficiente + 1 insuficiente.
+    client = {
+        "client_type_id": NATURAL, "owns_real_estate": False,
+        "client_name": "Ana Pérez", "user_document_type": 1, "client_document_number": "123",
+    }
+    # Band 2 (45M): Firma personal + 1 suficiente + 1 insuficiente.
     merged = {"client": client, "loan": loan_of(45_000_000)}
     merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
-    assert len(merged["personal_guarantees"]) == 2
+    assert len(merged["personal_guarantees"]) == 3
 
-    # The loan amount drops into band 0 (15M): just 1 insuficiente -- the stale 2-card set, still
-    # untouched by hand, is replaced rather than left stuck on the old recommendation.
+    # The loan amount drops into band 0 (15M): Firma personal + just 1 insuficiente -- the stale
+    # 3-card set, still untouched by hand, is replaced rather than left stuck on the old recommendation.
     merged["loan"] = loan_of(15_000_000)
     merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
-    [card] = merged["personal_guarantees"].values()
-    assert card == {"personal_guarantee_type_id": 1}
+    cards = list(merged["personal_guarantees"].values())
+    assert len(cards) == 2
+    assert any(card.get("personal_guarantee_type_id") == 1 and "personal_guarantee_kinship_id" not in card for card in cards)
 
 
-def test_clears_pristine_cards_once_hipoteca_applies():
-    client = {"client_type_id": NATURAL, "owns_real_estate": False}
+def test_above_the_highest_band_keeps_following_the_top_band_s_recommendation():
+    client = {
+        "client_type_id": NATURAL, "owns_real_estate": False,
+        "client_name": "Ana Pérez", "user_document_type": 1, "client_document_number": "123",
+    }
     merged = {"client": client, "loan": loan_of(45_000_000)}
     merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
-    assert len(merged["personal_guarantees"]) == 2
+    assert len(merged["personal_guarantees"]) == 3
 
-    merged["loan"] = loan_of(60_000_000)  # now Hipoteca
-    merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
-    assert merged["personal_guarantees"] == {}
+    merged["loan"] = loan_of(60_000_000)  # above the highest band -- same recommendation as 45-50M
+    result = fill_recommended_co_debtor_templates(merged, operation_number=1)
+    assert len(result["personal_guarantees"]) == 3  # unchanged: still the same recommendation
 
 
 def test_never_regenerates_once_a_card_has_been_hand_edited():
-    client = {"client_type_id": NATURAL, "owns_real_estate": False}
+    client = {
+        "client_type_id": NATURAL, "owns_real_estate": False,
+        "client_name": "Ana Pérez", "user_document_type": 1, "client_document_number": "123",
+    }
     merged = {"client": client, "loan": loan_of(45_000_000)}
     merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
     [card_id] = [k for k, v in merged["personal_guarantees"].items() if v.get("personal_guarantee_type_id") == 0]
@@ -110,20 +125,23 @@ def test_never_regenerates_once_a_card_has_been_hand_edited():
 
     merged["loan"] = loan_of(15_000_000)  # recommendation changes to just 1 insuficiente
     result = fill_recommended_co_debtor_templates(merged, operation_number=1)
-    assert len(result["personal_guarantees"]) == 2  # left exactly as it was, not re-generated
+    assert len(result["personal_guarantees"]) == 3  # left exactly as it was, not re-generated
 
 
 def test_never_regenerates_once_an_extra_card_is_added():
-    client = {"client_type_id": NATURAL, "owns_real_estate": False}
+    client = {
+        "client_type_id": NATURAL, "owns_real_estate": False,
+        "client_name": "Ana Pérez", "user_document_type": 1, "client_document_number": "123",
+    }
     merged = {"client": client, "loan": loan_of(45_000_000)}
     merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
     merged["personal_guarantees"]["extra"] = {}  # a loan officer adds one more, beyond the template
 
     result = fill_recommended_co_debtor_templates(merged, operation_number=1)
-    assert len(result["personal_guarantees"]) == 3  # the extra card survives the next save
+    assert len(result["personal_guarantees"]) == 4  # the extra card survives the next save
 
 
-def test_firma_el_cliente_card_is_replaced_once_the_recommendation_changes():
+def test_firma_el_cliente_gains_an_extra_card_once_the_recommendation_changes():
     client = {
         "client_type_id": NATURAL, "owns_real_estate": True,
         "client_name": "Ana Pérez", "user_document_type": 1, "client_document_number": "123",
@@ -133,23 +151,28 @@ def test_firma_el_cliente_card_is_replaced_once_the_recommendation_changes():
     [card] = merged["personal_guarantees"].values()
     assert card["personal_guarantee_kinship_id"] == SELF_GUARANTEE_KINSHIP_ID
 
-    merged["client"] = {**client, "owns_real_estate": False}  # now: 1 codeudor insuficiente
+    merged["client"] = {**client, "owns_real_estate": False}  # now: Firma personal + 1 codeudor insuficiente
     result = fill_recommended_co_debtor_templates(merged, operation_number=1)
-    [card] = result["personal_guarantees"].values()
-    assert card == {"personal_guarantee_type_id": 1}  # the stale self-guarantee card is gone
+    cards = list(result["personal_guarantees"].values())
+    assert len(cards) == 2
+    assert any(card.get("personal_guarantee_kinship_id") == SELF_GUARANTEE_KINSHIP_ID for card in cards)
+    assert any(card.get("personal_guarantee_type_id") == 1 and "personal_guarantee_kinship_id" not in card for card in cards)
 
 
 def test_deleting_every_card_reseeds_from_the_current_recommendation():
-    client = {"client_type_id": NATURAL, "owns_real_estate": False}
+    client = {
+        "client_type_id": NATURAL, "owns_real_estate": False,
+        "client_name": "Ana Pérez", "user_document_type": 1, "client_document_number": "123",
+    }
     merged = {"client": client, "loan": loan_of(45_000_000)}
     merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
     merged["personal_guarantees"]["extra"] = {}  # take the set out of auto-sync
     merged = fill_recommended_co_debtor_templates(merged, operation_number=1)
-    assert len(merged["personal_guarantees"]) == 3
+    assert len(merged["personal_guarantees"]) == 4
 
     merged["personal_guarantees"] = {}  # delete everything
     result = fill_recommended_co_debtor_templates(merged, operation_number=1)
-    assert len(result["personal_guarantees"]) == 2  # back to a fresh, current-recommendation set
+    assert len(result["personal_guarantees"]) == 3  # back to a fresh, current-recommendation set
 
 
 def test_personal_type_rejected_without_self_kinship():

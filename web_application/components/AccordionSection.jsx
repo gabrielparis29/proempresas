@@ -17,9 +17,9 @@ import { collapseTransition, collapseVariants } from '../motion-presets.js'
 // required is done: scrolls itself into view and flashes its border red for a moment, the native
 // way (scrollIntoView, a plain CSS animation) rather than a bespoke overlay or toast.
 // mandatory (default true) is unrelated to complete/count -- it's whether this section currently
-// counts toward completion.percent at all (Garantía - Bien Inmueble vs. Codeudores swap places
-// here depending on mortgageRequired). A non-mandatory title is dimmed regardless of whether it's
-// filled in; complete still drives the badge and the brand-colored hover/open look either way.
+// counts toward completion.percent at all (the 3 Garantía sections don't). A non-mandatory title
+// is dimmed regardless of whether it's filled in; complete still drives the badge and the
+// brand-colored hover/open look either way.
 export default function AccordionSection({ title, mandatory = true, complete, progress, count, open, onToggle, highlighted, children }) {
   const rootRef = useRef(null)
   useEffect(() => {

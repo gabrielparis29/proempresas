@@ -33,7 +33,7 @@ class CreateUserRequest(BaseModel):
     @model_validator(mode="after")
     def check_document_number(self):
         if not document_number_is_valid(self.user_document_type, self.document_number):
-            raise ValueError("document_number does not match its document type's format")
+            raise ValueError("Número de identificación: el formato no corresponde al tipo de documento seleccionado.")
         return self
 
 

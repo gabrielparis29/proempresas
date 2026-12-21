@@ -46,7 +46,7 @@ class TestEarlyOperations:
     def test_band0_natural_with_property_is_just_the_client_s_signature(self, operation_number):
         r = recommend(15_000_000, NATURAL, True, operation_number)
         assert r == {"message": "Firma el cliente", "guarantors": {}, "include_partners": False,
-                     "external_only": False, "requires_mortgage": False}
+                     "external_only": False}
 
     def test_band0_natural_without_property(self, operation_number):
         r = recommend(15_000_000, NATURAL, False, operation_number)
@@ -105,11 +105,9 @@ class TestEarlyOperations:
         assert r["guarantors"] == {"0": 1, "1": 1}
         assert r["external_only"] is True
 
-    def test_above_50m_requires_a_mortgage_regardless_of_type_or_property(self, operation_number):
-        r = recommend(50_000_001, NATURAL, True, operation_number)
-        assert r == {"message": "Hipoteca (60 meses)", "guarantors": {}, "include_partners": False,
-                     "external_only": False, "requires_mortgage": True}
-        assert recommend(80_000_000, JURIDICO, False, operation_number)["requires_mortgage"] is True
+    def test_above_50m_reuses_the_top_band_s_own_recommendation(self, operation_number):
+        assert recommend(50_000_001, NATURAL, True, operation_number) == recommend(50_000_000, NATURAL, True, operation_number)
+        assert recommend(80_000_000, JURIDICO, False, operation_number) == recommend(50_000_000, JURIDICO, False, operation_number)
 
 
 # --- the 3rd operation onward shares the wider "later" bands: 10-30M / 30M+1-45M / 45M+1-60M / 60M+ ---
@@ -127,8 +125,8 @@ class TestLaterOperations:
         r = recommend(60_000_000, JURIDICO, False, operation_number)
         assert r["external_only"] is True
 
-    def test_above_60m_requires_a_mortgage(self, operation_number):
-        assert recommend(60_000_001, NATURAL, True, operation_number)["requires_mortgage"] is True
+    def test_above_60m_reuses_the_top_band_s_own_recommendation(self, operation_number):
+        assert recommend(60_000_001, NATURAL, True, operation_number) == recommend(60_000_000, NATURAL, True, operation_number)
 
 
 def test_the_30m_band_boundary_differs_between_early_and_later_operations():

@@ -40,7 +40,7 @@ export default function SignUpScreen({ token, onActivated }) {
       })
       .catch((err) => {
         if (cancelled) return
-        setError(err.detail ?? 'No se pudo activar la cuenta.')
+        setError(err.code === 'activation_token_invalid' ? 'Este enlace no es válido o ya expiró.' : 'No se pudo activar la cuenta.')
       })
       .finally(() => {
         if (!cancelled) setSubmitting(false)

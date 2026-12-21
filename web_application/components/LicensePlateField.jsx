@@ -1,4 +1,5 @@
 import Label from './Label.jsx'
+import { isFulfilled } from '../field_fulfillment.js'
 
 // Colombia's RUNT plate shape per vehicle category -- Y is a letter slot, X is a digit slot, any
 // other character (the space) is a literal separator inserted automatically while typing, the
@@ -83,9 +84,11 @@ function cursorPositionFor(masked, alnumCount) {
   return masked.length
 }
 
-export default function LicensePlateField({ label, mandatory = true, error, value, vehicleTypeId, onChange, ...inputProps }) {
+export default function LicensePlateField({ label, mandatory = true, error, fulfilled, value, vehicleTypeId, onChange, ...inputProps }) {
   const mask = PLATE_PATTERNS[vehicleTypeId]
   const hint = HINTS[vehicleTypeId]
+  const applicable = mandatory && !inputProps.disabled
+  const done = applicable && isFulfilled(value, fulfilled)
 
   function handleChange(event) {
     const alnumCount = alnumBeforeCursor(event.target.value, event.target.selectionStart)
@@ -99,10 +102,10 @@ export default function LicensePlateField({ label, mandatory = true, error, valu
 
   return (
     <label className="field">
-      <Label mandatory={mandatory}>{label}</Label>
+      <Label mandatory={mandatory && !done}>{label}</Label>
       <input
         type="text"
-        className={`field-input${error ? ' field-input-error' : ''}`}
+        className={`field-input${applicable && !done ? ' field-input-pending' : ''}${error ? ' field-input-error' : ''}`}
         value={formatPlate(value ?? '', mask)}
         onChange={handleChange}
         {...inputProps}
