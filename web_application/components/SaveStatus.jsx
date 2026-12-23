@@ -1,10 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 
 // Replaces a Guardar button on an autosaving screen -- the only feedback that a change actually
-// went through (or didn't), since there's no click to wait on anymore. dirty covers the debounce
-// window before the request even goes out, so the indicator flips to "Guardando" the moment
-// something changes, not just once the network call starts.
-export const AUTOSAVE_DELAY_MS = 900
+// went through (or didn't), since there's no click to wait on anymore.
+export const AUTOSAVE_DELAY_MS = 3000
+
+// A finished upload is treated like leaving a field -- a clear "done with this" moment, worth
+// saving right away rather than waiting out AUTOSAVE_DELAY_MS alongside typed fields. Still a
+// short debounce rather than 0ms: FotoRapida reports a multi-file selection as a burst of
+// onChange calls, one per photo as it finishes, not one call for the whole batch.
+export const UPLOAD_SAVE_DELAY_MS = 300
 
 function fade(key, className, children) {
   return (
@@ -34,11 +38,18 @@ export default function SaveStatus({ dirty, saving, error, onRetry }) {
             )}
           </>
         ))
-        : dirty || saving
+        : saving
         ? fade('saving', 'save-status save-status-saving', (
           <>
             <span className="spinner" aria-hidden="true" />
             <span>Guardando…</span>
+          </>
+        ))
+        : dirty
+        ? fade('dirty', 'save-status save-status-dirty', (
+          <>
+            <i className="fi fi-rr-clock" aria-hidden="true" />
+            <span>Cambios sin guardar</span>
           </>
         ))
         : fade('saved', 'save-status save-status-saved', (

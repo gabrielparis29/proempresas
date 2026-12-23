@@ -6,7 +6,7 @@ import SingleFileField from '../../components/SingleFileField.jsx'
 import DropOverlay, { isXlsx, isImage, isPdf } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
-import { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
+import { UPLOAD_SAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -44,6 +44,11 @@ export default function InformacionFinancieraScreen({
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+  // Set when a save is requested while one is already in flight, instead of just dropping it --
+  // the in-flight call's own finally below retries once more through saveRef (the latest closure,
+  // not this stale one) so the edit that caused the collision doesn't sit unsaved while dirty
+  // still gets cleared by the call that beat it to the network.
+  const pendingRetryRef = useRef(false)
   const [open, setOpen] = useState(() => getOpenSections(instance.process_instance_id, 'financiera') ?? { risk_bureau_queries: true })
 
   const [files, setFiles] = useState({ 5: null, 6: null, 8: null, 9: [] })
@@ -167,7 +172,10 @@ export default function InformacionFinancieraScreen({
   }
 
   async function handleSave() {
-    if (savingRef.current) return
+    if (savingRef.current) {
+      pendingRetryRef.current = true
+      return
+    }
     savingRef.current = true
     setError('')
     setSaving(true)
@@ -193,20 +201,46 @@ export default function InformacionFinancieraScreen({
     } finally {
       setSaving(false)
       savingRef.current = false
+      if (pendingRetryRef.current) {
+        pendingRetryRef.current = false
+        if (unsavedRef.current) saveRef.current?.()
+      }
     }
   }
 
-  // Autosaves a short pause after the last staged file instead of waiting for a Guardar click.
-  // This only schedules the attempt -- handleSave's own savingRef guard is what actually keeps
-  // two overlapping saves from racing each other; gating the schedule itself on `saving` would
-  // instead retry a failed save forever, since with nothing about the data having changed, it
-  // would just fail the same way every time.
+  // Autosaves a short pause after the last staged file instead of waiting for a Guardar click --
+  // UPLOAD_SAVE_DELAY_MS, not the longer AUTOSAVE_DELAY_MS typed fields get elsewhere, since every
+  // save on this screen is already a finished-upload save (it has no typed fields at all -- see
+  // the comment on `dirty` above). This only schedules the attempt -- handleSave's own savingRef
+  // guard is what actually keeps two overlapping saves from racing each other; gating the
+  // schedule itself on `saving` would instead retry a failed save forever, since with nothing
+  // about the data having changed, it would just fail the same way every time.
   useEffect(() => {
     if (!dirty) return
-    const timeout = setTimeout(() => { handleSave() }, AUTOSAVE_DELAY_MS)
+    const timeout = setTimeout(() => { handleSave() }, UPLOAD_SAVE_DELAY_MS)
     return () => clearTimeout(timeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newSingleUploadIds, newImageUploadIds, dirty])
+
+  // Best-effort save the moment this tab stops being the visible one -- see the same listener in
+  // InformacionClienteScreen for the full reasoning (switching tabs/apps, minimizing, and,
+  // less reliably, closing the tab or browser outright).
+  const unsavedRef = useRef(false)
+  unsavedRef.current = dirty
+  useEffect(() => {
+    function saveIfUnsaved() {
+      if (unsavedRef.current) saveRef.current?.()
+    }
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') saveIfUnsaved()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('pagehide', saveIfUnsaved)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('pagehide', saveIfUnsaved)
+    }
+  }, [saveRef])
 
   if (loading) {
     return (

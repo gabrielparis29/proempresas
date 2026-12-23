@@ -15,7 +15,7 @@ import DropOverlay, { isPdf, isImage } from '../../components/DropOverlay.jsx'
 import AccordionSection from '../../components/AccordionSection.jsx'
 import ReferenceList, { SELF_GUARANTEE_KINSHIP_ID, PERSONAL_GUARANTEE_TYPE_ID } from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
-import { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
+import { AUTOSAVE_DELAY_MS, UPLOAD_SAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
 import { nameFulfilled } from '../../field_fulfillment.js'
 
@@ -153,6 +153,11 @@ export default function InformacionPrestamoScreen({
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+  // Set when a save is requested while one is already in flight, instead of just dropping it --
+  // the in-flight call's own finally below retries once more through saveRef (the latest closure,
+  // not this stale one) so the edit that caused the collision doesn't sit unsaved while dirty
+  // still gets cleared by the call that beat it to the network.
+  const pendingRetryRef = useRef(false)
   const [dirty, setDirty] = useState(false)
   const [open, setOpen] = useState(() => getOpenSections(instance.process_instance_id, 'prestamo') ?? { loan_conditions: true })
   const [derived, setDerived] = useState({})
@@ -344,7 +349,10 @@ export default function InformacionPrestamoScreen({
   }
 
   async function handleSave() {
-    if (savingRef.current) return
+    if (savingRef.current) {
+      pendingRetryRef.current = true
+      return
+    }
     savingRef.current = true
     setError('')
     setSaving(true)
@@ -419,6 +427,10 @@ export default function InformacionPrestamoScreen({
     } finally {
       setSaving(false)
       savingRef.current = false
+      if (pendingRetryRef.current) {
+        pendingRetryRef.current = false
+        if (unsavedRef.current) saveRef.current?.()
+      }
     }
   }
 
@@ -451,6 +463,50 @@ export default function InformacionPrestamoScreen({
   useEffect(() => {
     onSaveStatusChange({ dirty: dirty || hasNewFiles, saving, error })
   }, [dirty, hasNewFiles, saving, error, onSaveStatusChange])
+
+  // A finished upload is its own "I'm done with this" moment, same as leaving a field -- saves on
+  // UPLOAD_SAVE_DELAY_MS instead of waiting out the rest of AUTOSAVE_DELAY_MS alongside typed
+  // fields. Skips the mount-time run (FotoRapida/SingleFileField's onChange firing once with
+  // nothing staged, same reason the debounce effect above excludes that moment too).
+  const uploadsMountedRef = useRef(false)
+  useEffect(() => {
+    if (!uploadsMountedRef.current) {
+      uploadsMountedRef.current = true
+      return
+    }
+    if (!hasNewFiles) return
+    const timeout = setTimeout(() => { handleSave() }, UPLOAD_SAVE_DELAY_MS)
+    return () => clearTimeout(timeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newImageUploadIds, newSingleUploadIds])
+
+  // Leaving a field is as clear a "done with this edit" signal as leaving the screen entirely --
+  // saves right away instead of waiting out AUTOSAVE_DELAY_MS. React's onBlur bubbles (it's
+  // synthesized from focusout, unlike the native non-bubbling blur event), so this one handler on
+  // the form's own root catches it leaving any field inside.
+  function handleBlur() {
+    if (dirty) handleSave()
+  }
+
+  // Best-effort save the moment this tab stops being the visible one -- see the same listener in
+  // InformacionClienteScreen for the full reasoning (switching tabs/apps, minimizing, and,
+  // less reliably, closing the tab or browser outright).
+  const unsavedRef = useRef(false)
+  unsavedRef.current = dirty || hasNewFiles
+  useEffect(() => {
+    function saveIfUnsaved() {
+      if (unsavedRef.current) saveRef.current?.()
+    }
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') saveIfUnsaved()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('pagehide', saveIfUnsaved)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('pagehide', saveIfUnsaved)
+    }
+  }, [saveRef])
 
   if (loading) {
     return (
@@ -719,7 +775,7 @@ export default function InformacionPrestamoScreen({
   return (
     <>
       <DropOverlay targets={dropTargets} />
-      <div className="subtabs-container">
+      <div className="subtabs-container" onBlur={handleBlur}>
         <AccordionSection
           title="Condiciones comerciales"
           complete={!!completionSections.loan_conditions}

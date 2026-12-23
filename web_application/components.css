@@ -671,6 +671,10 @@
   background-color: var(--color-neutral-100)
 }
 
+.save-status-dirty {
+  color: var(--content-medium);
+}
+
 .save-status-saved {
   color: var(--content-medium);
 }

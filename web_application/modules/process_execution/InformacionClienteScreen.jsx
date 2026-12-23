@@ -17,7 +17,7 @@ import DropOverlay from '../../components/DropOverlay.jsx'
 import ReferenceList from '../../components/ReferenceList.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
 import Label from '../../components/Label.jsx'
-import { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
+import { AUTOSAVE_DELAY_MS, UPLOAD_SAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 import Skeleton from '../../components/Skeleton.jsx'
 import { EMAIL_PATTERN, isFulfilled, nameFulfilled, emailFulfilled, addressFulfilled } from '../../field_fulfillment.js'
 
@@ -127,6 +127,11 @@ export default function InformacionClienteScreen({
   const [error, setError] = useState(redirectError || '')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+  // Set when a save is requested while one is already in flight, instead of just dropping it --
+  // the in-flight call's own finally below retries once more through saveRef (the latest closure,
+  // not this stale one) so the edit that caused the collision doesn't sit unsaved while dirty
+  // still gets cleared by the call that beat it to the network.
+  const pendingRetryRef = useRef(false)
   // Sets just before the create-branch of handleSave below assigns a freshly minted instanceId --
   // the effect below reads and clears it so that one re-run skips its own refetch, instead of
   // overwriting client/qualitativeReport/etc. with the server's not-yet-fully-saved snapshot of
@@ -275,6 +280,35 @@ export default function InformacionClienteScreen({
     onSaveStatusChange({ dirty: dirty || newUploadIds.length > 0, saving, error })
   }, [dirty, newUploadIds, saving, error, onSaveStatusChange])
 
+  // Always-current "is there anything unsaved right now" for the visibility listener below, which
+  // (unlike the debounce effect) only ever wants the LATEST answer at the moment the tab is
+  // actually hidden -- a ref updated every render, instead of a dependency array, so the listener
+  // itself only needs to be attached once.
+  const unsavedRef = useRef(false)
+  unsavedRef.current = dirty || newUploadIds.length > 0
+
+  // Best-effort save the moment this tab stops being the visible one -- covers switching tabs/apps,
+  // minimizing, and (less reliably, since the page may not get the chance to finish) closing the
+  // tab or browser outright. visibilitychange fires in every one of those cases and well before an
+  // actual close; pagehide is the backstop for the cases visibilitychange's "hidden" state doesn't
+  // reliably precede (notably iOS Safari). Reads through saveRef (kept current just above) rather
+  // than calling handleSave directly, so this doesn't need re-subscribing on every keystroke just
+  // to keep its own closure fresh.
+  useEffect(() => {
+    function saveIfUnsaved() {
+      if (unsavedRef.current) saveRef.current?.()
+    }
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') saveIfUnsaved()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('pagehide', saveIfUnsaved)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('pagehide', saveIfUnsaved)
+    }
+  }, [saveRef])
+
   // Same reason the header's name isn't read from `instance.client` here: Datos básicos is the
   // live-edited source, so the shell's header is kept in sync with every keystroke instead of only
   // updating after a save round-trip -- skipped while still loading, or this would flash
@@ -332,7 +366,10 @@ export default function InformacionClienteScreen({
   const docError = documentNumberError(client.user_document_type ?? 1, client.client_document_number ?? '')
 
   async function handleSave() {
-    if (savingRef.current) return
+    if (savingRef.current) {
+      pendingRetryRef.current = true
+      return
+    }
     savingRef.current = true
     setError('')
     setSaving(true)
@@ -428,6 +465,10 @@ export default function InformacionClienteScreen({
     } finally {
       setSaving(false)
       savingRef.current = false
+      if (pendingRetryRef.current) {
+        pendingRetryRef.current = false
+        if (unsavedRef.current) saveRef.current?.()
+      }
     }
   }
 
@@ -446,6 +487,30 @@ export default function InformacionClienteScreen({
     return () => clearTimeout(timeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, qualitativeReport, familyReferences, sectorReferences, commercialReferences, newUploadIds, dirty])
+
+  // A finished upload is its own "I'm done with this" moment, same as leaving a field -- saves
+  // on UPLOAD_SAVE_DELAY_MS instead of making it wait out the rest of AUTOSAVE_DELAY_MS alongside
+  // typed fields. Skips the mount-time run (FotoRapida's onChange firing once with an empty list,
+  // same reason the debounce effect above excludes that moment too).
+  const uploadsMountedRef = useRef(false)
+  useEffect(() => {
+    if (!uploadsMountedRef.current) {
+      uploadsMountedRef.current = true
+      return
+    }
+    if (newUploadIds.length === 0) return
+    const timeout = setTimeout(() => { handleSave() }, UPLOAD_SAVE_DELAY_MS)
+    return () => clearTimeout(timeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newUploadIds])
+
+  // Leaving a field is as clear a "done with this edit" signal as leaving the screen entirely --
+  // saves right away instead of waiting out AUTOSAVE_DELAY_MS. React's onBlur bubbles (it's
+  // synthesized from focusout, unlike the native non-bubbling blur event), so this one handler on
+  // the form's own root catches it leaving any field inside.
+  function handleBlur() {
+    if (dirty) handleSave()
+  }
 
   if (loading) {
     return (
@@ -474,7 +539,7 @@ export default function InformacionClienteScreen({
   return (
     <>
       <DropOverlay targets={dropTargets} />
-      <div className="subtabs-container">
+      <div className="subtabs-container" onBlur={handleBlur}>
         <AccordionSection
           title="Datos básicos"
           complete={!!completionSections.basic_data}

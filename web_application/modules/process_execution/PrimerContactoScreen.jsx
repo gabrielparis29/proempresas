@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import { DOCUMENT_TYPES, documentNumberError } from '../../document_number.js'
 import { titleCase } from '../../text_format.js'
@@ -9,7 +9,7 @@ import SelectField from '../../components/SelectField.jsx'
 import DocumentNumberField from '../../components/DocumentNumberField.jsx'
 import Label from '../../components/Label.jsx'
 import FotoRapida from '../../components/FotoRapida.jsx'
-import SaveStatus, { AUTOSAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
+import SaveStatus, { AUTOSAVE_DELAY_MS, UPLOAD_SAVE_DELAY_MS } from '../../components/SaveStatus.jsx'
 
 const ACTIVITY_PHOTO_FILE_TYPE = 1
 
@@ -26,6 +26,11 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+  // Set when a save is requested while one is already in flight, instead of just dropping it --
+  // the in-flight call's own finally below retries once more through saveLatestRef (the latest
+  // closure, not this stale one) so the edit that caused the collision doesn't sit unsaved while
+  // dirty still gets cleared by the call that beat it to the network.
+  const pendingRetryRef = useRef(false)
   const [dirty, setDirty] = useState(false)
 
   useEffect(() => {
@@ -76,7 +81,10 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
   }
 
   async function handleSave() {
-    if (savingRef.current) return
+    if (savingRef.current) {
+      pendingRetryRef.current = true
+      return
+    }
     savingRef.current = true
     setError('')
     setSaving(true)
@@ -133,6 +141,10 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
     } finally {
       setSaving(false)
       savingRef.current = false
+      if (pendingRetryRef.current) {
+        pendingRetryRef.current = false
+        if (unsavedRef.current) saveLatestRef.current?.()
+      }
     }
   }
 
@@ -151,12 +163,73 @@ export default function PrimerContactoScreen({ processId, token, instance, onBac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientName, userDocumentType, documentNumber, uploadIds, dirty, canSave])
 
+  // A finished upload is its own "I'm done with this" moment, same as leaving a field -- saves on
+  // UPLOAD_SAVE_DELAY_MS instead of waiting out the rest of AUTOSAVE_DELAY_MS alongside typed
+  // fields. Skips the mount-time run (FotoRapida's onChange firing once with an empty list, same
+  // reason the debounce effect above excludes that moment too).
+  const uploadsMountedRef = useRef(false)
+  useEffect(() => {
+    if (!uploadsMountedRef.current) {
+      uploadsMountedRef.current = true
+      return
+    }
+    if (uploadIds.length === 0 || !canSave) return
+    const timeout = setTimeout(() => { handleSave() }, UPLOAD_SAVE_DELAY_MS)
+    return () => clearTimeout(timeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uploadIds])
+
+  // Leaving a field is as clear a "done with this edit" signal as leaving the screen entirely --
+  // saves right away instead of waiting out AUTOSAVE_DELAY_MS. React's onBlur bubbles (it's
+  // synthesized from focusout, unlike the native non-bubbling blur event), so this one handler on
+  // the form's own root catches it leaving any field inside.
+  function handleBlur() {
+    if (dirty && canSave) handleSave()
+  }
+
+  // Leaving the screen mid-edit (Back or Home) is the one other screen in this process that
+  // doesn't already flush a pending save first -- LevantamientoShell does this same thing for the
+  // other three, through a ref since it's a separate component; this one's simpler, it's its own
+  // handleSave already.
+  function handleBack() {
+    if ((dirty || uploadIds.length > 0) && canSave) handleSave()
+    onBack()
+  }
+  function handleHome() {
+    if ((dirty || uploadIds.length > 0) && canSave) handleSave()
+    onHome()
+  }
+
+  // Always-current handleSave/"is there anything unsaved" for the visibility listener below --
+  // see InformacionClienteScreen's own version of this for the full reasoning (switching tabs/
+  // apps, minimizing, and, less reliably, closing the tab or browser outright).
+  const saveLatestRef = useRef(null)
+  useLayoutEffect(() => {
+    saveLatestRef.current = handleSave
+  })
+  const unsavedRef = useRef(false)
+  unsavedRef.current = (dirty || uploadIds.length > 0) && canSave
+  useEffect(() => {
+    function saveIfUnsaved() {
+      if (unsavedRef.current) saveLatestRef.current?.()
+    }
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') saveIfUnsaved()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('pagehide', saveIfUnsaved)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('pagehide', saveIfUnsaved)
+    }
+  }, [])
+
   return (
     <div className="primer-contacto-page">
-      <NavBar onHome={onHome} />
-      <div className="screen primer-contacto-screen">
+      <NavBar onHome={handleHome} />
+      <div className="screen primer-contacto-screen" onBlur={handleBlur}>
         <div className="screen-header">
-          <BackButton onBack={onBack} />
+          <BackButton onBack={handleBack} />
           <i className="fi fi-rr-user-add" aria-hidden="true" />
           <h1 className="text-heading">Primer contacto</h1>
         </div>
