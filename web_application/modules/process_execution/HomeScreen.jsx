@@ -58,6 +58,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
+  const [resumingId, setResumingId] = useState(null)
 
   // Operación shows on both viewports (it's a status check, not a form someone fills from
   // a phone) -- Administrador-only, same tier that creates users.
@@ -127,6 +128,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
   // process with its own steps would need its own routing here, not a reuse of this one.
   async function handleResume(item) {
     setActionError('')
+    setResumingId(item.process_instance_id)
     try {
       const response = await apiFetch(`/process-instances/${item.process_instance_id}/resume`, {
         method: 'POST',
@@ -143,6 +145,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
           ? 'Esta visita ya está siendo continuada desde el escritorio.'
           : 'No se pudo reanudar la visita.',
       )
+      setResumingId(null)
     }
   }
 
@@ -250,6 +253,7 @@ export default function HomeScreen({ session, onLogout, onCreateUser, onPrimerCo
                     }
                     completionPercent={item.completion_percent}
                     resumable={item.resumable}
+                    resuming={resumingId === item.process_instance_id}
                     onResume={() => handleResume(item)}
                     onDelete={() => handleDelete(item)}
                   />

@@ -11,6 +11,7 @@ export default function InstanceCard({
   documentLabel,
   completionPercent,
   resumable,
+  resuming,
   onResume,
   onDelete,
 }) {
@@ -65,8 +66,8 @@ export default function InstanceCard({
                 style={{ width: filled ? `${completionPercent}%` : '0%', background: progressGradient(completionPercent) }}
               />
             </div>
-            <button type="button" className="btn-primary" disabled={!resumable} onClick={onResume}>
-              Reanudar
+            <button type="button" className="btn-primary" disabled={!resumable || resuming} onClick={onResume}>
+              {resuming ? <span className="spinner" aria-hidden="true" /> : 'Reanudar'}
             </button>
           </div>
         </>

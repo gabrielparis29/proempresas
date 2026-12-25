@@ -34,6 +34,7 @@ export default function LoginScreen({ onLogin, idleLoggedOut }) {
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [loadingOptions, setLoadingOptions] = useState(true)
 
   useEffect(() => {
     apiFetch('/auth/sign-in-options')
@@ -43,6 +44,7 @@ export default function LoginScreen({ onLogin, idleLoggedOut }) {
         if (remembered) setUserId(remembered.user_id)
       })
       .catch(() => setError('No se pudo cargar la lista de usuarios.'))
+      .finally(() => setLoadingOptions(false))
   }, [])
 
   // Auto-submits once the 4th digit is entered -- there's no separate submit button in the design.
@@ -82,15 +84,21 @@ export default function LoginScreen({ onLogin, idleLoggedOut }) {
 
           {idleLoggedOut && <p className="text-body-small text-negative">Tu sesión se cerró por inactividad.</p>}
 
-          <AccountSelector
-            options={options}
-            value={userId}
-            onChange={(id) => {
-              setUserId(id)
-              setPin('')
-              setError('')
-            }}
-          />
+          {loadingOptions ? (
+            <p className="text-body-small text-muted">
+              <span className="spinner" aria-hidden="true" /> Cargando usuarios activos…
+            </p>
+          ) : (
+            <AccountSelector
+              options={options}
+              value={userId}
+              onChange={(id) => {
+                setUserId(id)
+                setPin('')
+                setError('')
+              }}
+            />
+          )}
 
           {userId && (
             <div className="pin-section">
